@@ -12,6 +12,14 @@ export type TransitionRequest = {
   caption?: string
 }
 
+type TransitionProviderProps = {
+  children: ReactNode
+  /** Opt-in: show a Skip button on transition videos. */
+  showSkip?: boolean
+  /** Opt-in: show the video progress bar. */
+  showProgress?: boolean
+}
+
 type TransitionContextValue = {
   play: (request: TransitionRequest) => void
   preload: (request: TransitionRequest) => void
@@ -24,7 +32,11 @@ function videoSource(base: string): string {
   return `${base}-${suffix}.mp4`
 }
 
-export function TransitionProvider({ children }: { children: ReactNode }) {
+export function TransitionProvider({
+  children,
+  showSkip = false,
+  showProgress = false,
+}: TransitionProviderProps) {
   const navigate = useNavigate()
   const [request, setRequest] = useState<TransitionRequest | null>(null)
   const [closing, setClosing] = useState(false)
@@ -99,10 +111,14 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
             className="media-cover"
             onEnded={finish}
             onError={finish}
-            onTimeUpdate={(event) => {
-              const video = event.currentTarget
-              if (video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
-            }}
+            onTimeUpdate={
+              showProgress
+                ? (event) => {
+                    const video = event.currentTarget
+                    if (video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
+                  }
+                : undefined
+            }
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-ink-950/35" />
 
@@ -114,24 +130,28 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
                 <p className="mt-1 max-w-sm text-xs leading-5 text-bone-200">{request.caption}</p>
               ) : null}
             </div>
-            {/* <button
-              type="button"
-              onClick={finish}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-ink-950/40 px-4 text-[0.68rem] font-semibold tracking-[0.12em] text-white backdrop-blur-md transition-colors hover:border-white/50 hover:bg-ink-950/65"
-            >
-              Skip
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button> */}
+            {showSkip ? (
+              <button
+                type="button"
+                onClick={finish}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-ink-950/40 px-4 text-[0.68rem] font-semibold tracking-[0.12em] text-white backdrop-blur-md transition-colors hover:border-white/50 hover:bg-ink-950/65"
+              >
+                Skip
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </div>
 
-          {/* <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
-            <div className="h-px w-full bg-white/15">
-              <div
-                className="h-px bg-brand-400 transition-[width] duration-150"
-                style={{ width: `${Math.max(2, progress * 100)}%` }}
-              />
+          {showProgress ? (
+            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
+              <div className="h-px w-full bg-white/15">
+                <div
+                  className="h-px bg-brand-400 transition-[width] duration-150"
+                  style={{ width: `${Math.max(2, progress * 100)}%` }}
+                />
+              </div>
             </div>
-          </div> */}
+          ) : null}
         </div>
       ) : null}
     </TransitionContext.Provider>

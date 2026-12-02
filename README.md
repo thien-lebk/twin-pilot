@@ -161,10 +161,10 @@ Current `public/media` total: **~48 MB**. The initial route loads roughly **95 K
 - Desktop: master-plan panel on the left, amenity rail on the right, unit panel on the left.
 - Phone: the master-plan panel is a collapsed bottom sheet; the unit panel collapses to a header; the amenity list becomes a horizontal strip.
 - 360 controls are 44 px targets. PSV supports mouse drag, touch swipe, wheel/pinch zoom and fullscreen.
-- Room views open at maximum zoom-out and include a Unit Navigator mini-map: room hotspots plus an indicative view-direction cone driven by the camera yaw. It sits bottom-left beside the info panel on desktop and moves to the top-left on phones so it does not cover the bottom-sheet panel.
+- Room views open at maximum zoom-out and include a Unit Navigator mini-map: room hotspots plus an indicative 72° field-of-view wedge driven by the camera yaw. It sits bottom-left beside the info panel on desktop and moves to the top-left on phones so it does not cover the bottom-sheet panel.
 - `prefers-reduced-motion` skips video transitions and autorotate. `navigator.connection.saveData` also skips transitions.
 - The 360 pages are keyboard reachable through the visible room tabs and floor-plan hotspots.
-- Escape closes dialogs; the transitions include a Skip control.
+- Escape closes dialogs. Transition Skip and progress controls are opt-in using the `showSkip` and `showProgress` props on `TransitionProvider`; both are hidden by default.
 
 ---
 
@@ -178,7 +178,7 @@ npm run build
 ```
 
 - 10 data-integrity tests verify IDs, asset existence, unit/room consistency, hotspot targets, overlay bounds and transition/master-plan video files.
-- 5 Playwright tests cover the complete desktop journey, reduced-motion behavior, the mobile master-plan sheet, the looping master-plan video + reference hover outline, and the maximum-zoom Unit Navigator.
+- 6 Playwright tests cover the complete desktop journey, reduced-motion behavior, hidden-by-default transition controls, the mobile master-plan sheet, the looping master-plan video + reference hover outline, and the maximum-zoom Unit Navigator.
 - Playwright uses the installed Google Chrome via `channel: 'chrome'`. If Chrome is unavailable, change `playwright.config.ts` to a bundled browser and run `npx playwright install chromium`.
 
 Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080, mobile 390 × 844, direct deep links, browser Back, no horizontal overflow, no console errors, and no failed media requests.

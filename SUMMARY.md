@@ -54,7 +54,7 @@
 - In-panorama hotspots for adjacent rooms.
 - “How to navigate” tutorial on first visit.
 - Room views open at **maximum zoom-out** (PSV zoom level 0).
-- **Unit Navigator** mini-map: floor plan, clickable room hotspots, active room, and an indicative view-direction cone driven by the live camera yaw. It is bottom-left beside the info panel on desktop and top-left on phones, where the info panel becomes a bottom sheet.
+- **Unit Navigator** mini-map: floor plan, clickable room hotspots, active room, and an indicative 72° field-of-view wedge driven by the live camera yaw. It is bottom-left beside the info panel on desktop and top-left on phones, where the info panel becomes a bottom sheet.
 - Mobile collapsible unit panel, with the panorama visible above it.
 - Reduced-motion and save-data fallbacks.
 
@@ -62,7 +62,7 @@
 
 - Responsive layouts at 390 × 844, 1440 × 900 and 1920 × 1080.
 - Loading states for images, lazy routes and panoramas; retry state for a failed panorama.
-- Skip control and progress bar on transition videos.
+- Optional Skip control and progress bar on transition videos; both are off by default and enabled with the `showSkip` / `showProgress` props.
 - 44 px panorama controls, keyboard-operable master-plan hotspots, Escape-to-close dialogs.
 - Typed data layer and data-integrity tests.
 - Playwright end-to-end journey tests.
@@ -98,7 +98,7 @@
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
 | `npm test` | 10 data-integrity tests pass. |
-| `npm run test:e2e` | 5 Playwright tests pass: full desktop journey, reduced-motion skip, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
+| `npm run test:e2e` | 6 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |
 | Direct deep links | `/towers/sunstone`, `/towers/sunstone/amenities/pool`, `/units/unit-2br-1a-1504/tour/2bhk-09` load. |

@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function skipTransition(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip' })
-  await skip.waitFor({ state: 'visible', timeout: 4_000 }).catch(() => undefined)
+  await skip.waitFor({ state: 'visible', timeout: 1_000 }).catch(() => undefined)
   if (await skip.isVisible().catch(() => false)) {
     await skip.click()
   }
-  await page.waitForTimeout(500)
+  await expect(page.getByRole('status')).toHaveCount(0, { timeout: 8_000 })
 }
 
 test('master plan → tower → pool → promenade → 2BHK tour', async ({ page }) => {
@@ -56,6 +56,17 @@ test('reduced motion skips the transition video', async ({ page }) => {
   await page.getByRole('button', { name: 'Explore tower' }).click()
   await expect(page).toHaveURL(/\/towers\/sunstone$/)
   await expect(page.locator('video')).toHaveCount(0)
+})
+
+test('transition controls are hidden by default', async ({ page }) => {
+  await page.goto('/?tower=sunstone')
+  await page.getByRole('button', { name: 'Explore tower' }).click()
+
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay.getByRole('button', { name: 'Skip' })).toHaveCount(0)
+  await expect(overlay.locator('.h-px')).toHaveCount(0)
+  await expect(overlay).toHaveCount(0, { timeout: 8_000 })
 })
 
 test('mobile master plan stays within the viewport and opens the tower sheet', async ({ page }) => {

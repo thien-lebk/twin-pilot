@@ -8,6 +8,18 @@ type UnitNavigatorProps = {
   onSelect: (sceneId: string) => void
 }
 
+const VIEW_CONE_ANGLE = 72
+const VIEW_CONE_RADIUS = 46
+
+function viewConePath(radius: number, angleDegrees: number) {
+  const halfAngle = (angleDegrees / 2) * (Math.PI / 180)
+  const left = { x: 50 - radius * Math.sin(halfAngle), y: 50 - radius * Math.cos(halfAngle) }
+  const right = { x: 50 + radius * Math.sin(halfAngle), y: 50 - radius * Math.cos(halfAngle) }
+  return `M 50 50 L ${left.x} ${left.y} A ${radius} ${radius} 0 0 1 ${right.x} ${right.y} Z`
+}
+
+const VIEW_CONE_PATH = viewConePath(VIEW_CONE_RADIUS, VIEW_CONE_ANGLE)
+
 export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps) {
   const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? null
 
@@ -39,15 +51,15 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
                 title={room.label}
                 aria-label={`Go to ${room.label}`}
                 onClick={() => onSelect(room.sceneIds[0])}
-                className="absolute -translate-x-1/2 -translate-y-1/2 p-2"
+                className="absolute z-10 -translate-x-1/2 -translate-y-1/2 p-2"
                 style={{ left: `${room.planHotspot.x * 100}%`, top: `${room.planHotspot.y * 100}%` }}
               >
                 <span
                   className={cn(
-                    'block rounded-full border transition-all duration-300',
+                    'block rounded-full transition-all duration-300',
                     active
-                      ? 'h-3 w-3 border-white bg-brand-500 shadow-[0_0_0_3px_rgba(164,40,42,0.28)]'
-                      : 'h-2 w-2 border-white/80 bg-ink-900/70 hover:bg-brand-500',
+                      ? 'h-3.5 w-3.5 border-2 border-white bg-[#d9c09a] shadow-[0_0_0_3px_rgba(217,192,154,0.28)]'
+                      : 'h-2 w-2 border border-white/80 bg-ink-900/70 hover:bg-[#d9c09a]',
                   )}
                 />
               </button>
@@ -55,19 +67,25 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
           })}
 
           {currentRoom ? (
-            <div
-              className="pointer-events-none absolute z-10"
+            <svg
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+              className="pointer-events-none absolute z-0 h-14 w-14 -translate-x-1/2 -translate-y-1/2 overflow-visible"
               style={{
                 left: `${currentRoom.planHotspot.x * 100}%`,
                 top: `${currentRoom.planHotspot.y * 100}%`,
-                transform: 'translate(-50%, -50%)',
               }}
             >
-              <div className="relative h-14 w-14 sm:h-16 sm:w-16" style={{ transform: `rotate(${yaw}deg)` }}>
-                <div className="absolute left-1/2 top-0 h-0 w-0 -translate-x-1/2 border-x-[9px] border-b-[24px] border-x-transparent border-b-brand-500/40 sm:border-x-[10px] sm:border-b-[28px]" />
-                <div className="absolute left-1/2 top-[3px] h-7 w-px -translate-x-1/2 bg-brand-500/80" />
-              </div>
-            </div>
+              <g transform={`rotate(${yaw} 50 50)`}>
+                <path
+                  d={VIEW_CONE_PATH}
+                  fill="rgba(190, 168, 132, 0.75)"
+                  stroke="rgba(224, 203, 164, 0.95)"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </g>
+            </svg>
           ) : null}
 
           <span className="pointer-events-none absolute left-1.5 top-1.5 text-[0.45rem] font-semibold uppercase tracking-[0.14em] text-ink-700/60">
