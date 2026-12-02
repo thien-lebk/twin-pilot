@@ -31,7 +31,13 @@ export function MasterPlanPage() {
     document.title = 'The Artery — Master plan | IMKAN'
     preloadImage('/media/towers/tower-view-1920.webp')
     preloadImage('/media/cards/pool-card-960.webp')
+    preloadImage('/media/posters/master-to-promenade.webp')
   }, [])
+
+  useEffect(() => {
+    if (!selected) return
+    preloadImage('/media/posters/master-to-tower.webp')
+  }, [selected])
 
   const towerTransition = (tower: Tower) => ({
     base: '/media/transitions/master-to-tower',

@@ -62,6 +62,7 @@
 
 - Responsive layouts at 390 × 844, 1440 × 900 and 1920 × 1080.
 - Loading states for images, lazy routes and panoramas; retry state for a failed panorama.
+- Poster-first transition overlay: the cached poster shows immediately and the video fades in when it can play, avoiding a black flash.
 - Optional Skip control and progress bar on transition videos; both are off by default and enabled with the `showSkip` / `showProgress` props.
 - 44 px panorama controls, keyboard-operable master-plan hotspots, Escape-to-close dialogs.
 - Typed data layer and data-integrity tests.

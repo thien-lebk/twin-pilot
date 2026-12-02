@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
-import { preloadVideo } from '../../lib/preload'
+import { preloadImage, preloadVideo } from '../../lib/preload'
 import { ArrowRight } from '../ui/Icons'
 
 export type TransitionRequest = {
@@ -41,6 +41,7 @@ export function TransitionProvider({
   const [request, setRequest] = useState<TransitionRequest | null>(null)
   const [closing, setClosing] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [videoReady, setVideoReady] = useState(false)
   const closeTimer = useRef<number | null>(null)
 
   const finish = useCallback(() => {
@@ -50,6 +51,7 @@ export function TransitionProvider({
       setRequest(null)
       setClosing(false)
       setProgress(0)
+      setVideoReady(false)
     }, 430)
   }, [])
 
@@ -61,6 +63,8 @@ export function TransitionProvider({
       }
       setClosing(false)
       setProgress(0)
+      setVideoReady(false)
+      preloadImage(next.poster)
       setRequest(next)
       navigate(next.destination)
     },
@@ -70,6 +74,7 @@ export function TransitionProvider({
   const preload = useCallback((next: TransitionRequest) => {
     if (shouldSkipTransitionVideo()) return
     preloadVideo(videoSource(next.base))
+    preloadImage(next.poster)
   }, [])
 
   useEffect(() => {
@@ -100,6 +105,12 @@ export function TransitionProvider({
           aria-live="polite"
           aria-label={request.label}
         >
+          <img
+            src={request.poster}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
           <video
             key={src}
             src={src}
@@ -108,7 +119,12 @@ export function TransitionProvider({
             muted
             playsInline
             preload="auto"
-            className="media-cover"
+            className={`media-cover absolute inset-0 transition-opacity duration-300 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
+            onCanPlay={() => setVideoReady(true)}
+            onLoadedData={() => setVideoReady(true)}
+            onPlaying={() => setVideoReady(true)}
             onEnded={finish}
             onError={finish}
             onTimeUpdate={

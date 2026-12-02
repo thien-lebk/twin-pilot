@@ -20,6 +20,7 @@ export function TowerPage() {
     if (!tower) return
     document.title = `${tower.name} — The Artery | IMKAN`
     preloadImage('/media/panoramas/pool-2048.webp')
+    preloadImage('/media/posters/tower-to-pool.webp')
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
   }, [tower])
 

@@ -64,6 +64,7 @@ test('transition controls are hidden by default', async ({ page }) => {
 
   const overlay = page.getByRole('status')
   await expect(overlay).toBeVisible()
+  await expect(overlay.locator('img')).toHaveAttribute('src', /master-to-tower\.webp/)
   await expect(overlay.getByRole('button', { name: 'Skip' })).toHaveCount(0)
   await expect(overlay.locator('.h-px')).toHaveCount(0)
   await expect(overlay).toHaveCount(0, { timeout: 8_000 })

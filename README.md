@@ -150,7 +150,7 @@ The supplied media is very large:
 | Floor plan | 7017 × 9933 PNG, ~27 MB | 2048 + 1024 WebP, ~0.3 MB total |
 | Transitions | 8K HEVC, ~300 MB each, 5.04 s | 1080p + 720p H.264, 2.4–7.6 MB each |
 
-The transition source is 8K HEVC at roughly 500 Mbps with no audio; browsers cannot be expected to play it. `scripts/build-media.mjs` uses `ffmpeg-static` with H.264, `yuv420p`, `+faststart` and no audio track.
+The transition source is 8K HEVC at roughly 500 Mbps with no audio; browsers cannot be expected to play it. `scripts/build-media.mjs` uses `ffmpeg-static` with H.264, `yuv420p`, `+faststart` and no audio track. The overlay paints the cached poster frame beneath the video and fades the video in only after it can play, so the first frame is never black.
 
 Current `public/media` total: **~48 MB**. The initial route loads roughly **95 KB gzip of app JS**; the Photo Sphere Viewer chunk (~181 KB gzip) is lazy-loaded only when a 360 page opens. The master-plan page shows the still image first, then fades in the looping video once it can play; reduced-motion and save-data visitors keep the image.
 
