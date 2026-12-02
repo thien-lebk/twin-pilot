@@ -32,12 +32,12 @@ function GlobeFallback({ reason }: { reason: 'token' | 'error' }) {
         </h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-bone-300">
           {reason === 'token'
-            ? 'The interactive globe needs a Mapbox access token. Add VITE_MAPBOX_ACCESS_TOKEN to your local environment and restart the app.'
+            ? 'The interactive globe needs a Mapbox access token. Add MAPBOX_ACCESS_TOKEN to your local environment and restart the app.'
             : 'The globe could not load. Check the Mapbox token, network access or the configured style, then refresh the page.'}
         </p>
         {reason === 'token' ? (
           <code className="mt-4 inline-block rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[0.68rem] text-bone-200">
-            VITE_MAPBOX_ACCESS_TOKEN=your_public_token
+            MAPBOX_ACCESS_TOKEN=your_public_token
           </code>
         ) : null}
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

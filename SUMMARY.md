@@ -16,7 +16,7 @@
 - Clicking the marker opens a responsive project popup with **Explore Project**, which navigates to `/abu-dhabi/makers-district?lang=en`.
 - The globe header breadcrumb **Global projects → United Arab Emirates → Makers District** is clickable at every step for returning to the globe or re-selecting the project; the project header also links back to **Global projects**.
 - The existing master plan is now the project route; the root route is the globe.
-- Mapbox token comes from `VITE_MAPBOX_ACCESS_TOKEN`; a styled fallback is shown when it is missing or the map fails.
+- Mapbox token comes from `MAPBOX_ACCESS_TOKEN`; a styled fallback is shown when it is missing or the map fails.
 
 ### 0.1 Backend vertical slice
 
@@ -137,7 +137,7 @@
 
 These are documented in the README and should be resolved before a production launch:
 
-1. **Mapbox token** — the globe needs `VITE_MAPBOX_ACCESS_TOKEN`; a public, URL-restricted token. The no-token fallback is implemented.
+1. **Mapbox token** — the globe needs `MAPBOX_ACCESS_TOKEN`; a public, URL-restricted token. The no-token fallback is implemented.
 2. **3D building placeholder** — no Makers District GLB/GLTF was supplied; the marker uses a documented white multi-building `fill-extrusion` massing.
 3. **Tower inventory** — only Sunstone and Pixel District are evidenced; Towers 03–05 are commented out until schedules are supplied.
 4. **Hotspot calibration** — Sunstone/Pixel use the supplied reference outlines; the third supplied outline needs its parent x/y/viewBox. All need client sign-off.
