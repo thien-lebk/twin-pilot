@@ -1,0 +1,104 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { project, viewFilters } from '../data/project'
+import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
+import { towers } from '../data/towers'
+import { unit2br } from '../data/unit'
+
+const root = process.cwd()
+
+function publicFile(url: string): string {
+  return path.join(root, 'public', url.replace(/^\//, ''))
+}
+
+function assetExists(url: string): boolean {
+  return fs.existsSync(publicFile(url))
+}
+
+describe('pilot data integrity', () => {
+  it('has unique tower and scene ids', () => {
+    expect(new Set(towers.map((tower) => tower.id)).size).toBe(towers.length)
+    expect(new Set(allScenes.map((scene) => scene.id)).size).toBe(allScenes.length)
+    expect(new Set(amenities.map((amenity) => amenity.id)).size).toBe(amenities.length)
+  })
+
+  it('keeps every master-plan hotspot inside the stage', () => {
+    for (const tower of towers) {
+      expect(tower.hotspot.length).toBeGreaterThanOrEqual(3)
+      for (const [x, y] of tower.hotspot) {
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(x).toBeLessThanOrEqual(1)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(y).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  it('has valid view filters', () => {
+    const tags = new Set(viewFilters.map((filter) => filter.id))
+    for (const tower of towers) {
+      for (const view of tower.views) expect(tags.has(view)).toBe(true)
+    }
+    expect(tags.has('all')).toBe(true)
+    expect(project.towers).toBe(towers.length)
+  })
+
+  it('resolves every scene asset', () => {
+    for (const scene of allScenes) {
+      expect(assetExists(scene.src), scene.src).toBe(true)
+      expect(assetExists(scene.preview), scene.preview).toBe(true)
+    }
+  })
+
+  it('resolves every scene hotspot target', () => {
+    const ids = new Set(allScenes.map((scene) => scene.id))
+    for (const scene of allScenes) {
+      for (const hotspot of scene.hotspots) {
+        expect(ids.has(hotspot.targetSceneId), `${scene.id} → ${hotspot.targetSceneId}`).toBe(true)
+      }
+    }
+  })
+
+  it('resolves tower hero images and amenity thumbnails', () => {
+    for (const tower of towers) expect(assetExists(tower.heroImage), tower.heroImage).toBe(true)
+    for (const amenity of amenities) expect(assetExists(amenity.thumbnail), amenity.thumbnail).toBe(true)
+  })
+
+  it('keeps the unit rooms and scenes in sync', () => {
+    const unitSceneIds = new Set(unit2br.scenes)
+    expect(unitSceneIds.size).toBe(unit2br.scenes.length)
+    expect(interiorScenes.map((scene) => scene.id).sort()).toEqual([...unit2br.scenes].sort())
+
+    const roomSceneIds = new Set(unit2br.rooms.flatMap((room) => [...room.sceneIds]))
+    expect([...roomSceneIds].sort()).toEqual([...unit2br.scenes].sort())
+
+    for (const sceneId of unit2br.scenes) {
+      expect(
+        unit2br.rooms.some((room) => room.sceneIds.includes(sceneId)),
+        sceneId,
+      ).toBe(true)
+    }
+    for (const room of unit2br.rooms) {
+      expect(room.sceneIds.every((sceneId) => unitSceneIds.has(sceneId))).toBe(true)
+      expect(room.planHotspot.x).toBeGreaterThan(0)
+      expect(room.planHotspot.x).toBeLessThan(1)
+      expect(room.planHotspot.y).toBeGreaterThan(0)
+      expect(room.planHotspot.y).toBeLessThan(1)
+    }
+    expect(unitSceneIds.has(unit2br.firstSceneId)).toBe(true)
+    expect(assetExists(unit2br.planImage)).toBe(true)
+  })
+
+  it('has the three transition clips and posters', () => {
+    for (const name of ['master-to-tower', 'tower-to-pool', 'master-to-promenade']) {
+      expect(assetExists(`/media/transitions/${name}-1080.mp4`), name).toBe(true)
+      expect(assetExists(`/media/transitions/${name}-720.mp4`), name).toBe(true)
+      expect(assetExists(`/media/posters/${name}.webp`), name).toBe(true)
+    }
+  })
+
+  it('keeps the exterior scenes restricted to the two supplied amenities', () => {
+    expect(exteriorScenes.map((scene) => scene.id).sort()).toEqual(['pool', 'promenade'])
+  })
+})

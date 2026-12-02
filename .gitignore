@@ -1,0 +1,15 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+.DS_Store
+.env
+.env.*
+
+# Original client media is ~1.4 GB. Keep it locally for `npm run media`;
+# the web-ready derivatives under public/media are the shipped assets.
+Assets/
+design/
+UI Design (Figma).pdf

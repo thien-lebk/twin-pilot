@@ -1,0 +1,89 @@
+import { Link } from 'react-router-dom'
+import type { Tower } from '../../data/types'
+import { project } from '../../data/project'
+import { ArrowLeft, ArrowRight, ArrowUpRight, MapIcon } from '../../components/ui/Icons'
+import { Button } from '../../components/ui/Button'
+
+type TowerInfoPanelProps = {
+  tower: Tower
+  canTour: boolean
+  onPool: () => void
+  onPromenade: () => void
+  onUnit: () => void
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-bone-500">{label}</p>
+      <p className="mt-1 text-base font-medium text-bone-50">{value}</p>
+    </div>
+  )
+}
+
+export function TowerInfoPanel({ tower, canTour, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
+  return (
+    <section className="panel-scroll pointer-events-auto absolute inset-x-0 bottom-0 z-30 max-h-[58dvh] overflow-y-auto rounded-t-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:inset-y-0 sm:left-0 sm:right-auto sm:my-auto sm:ml-6 sm:max-h-[calc(100dvh-10rem)] sm:w-[390px] sm:rounded-[1.75rem] sm:p-7 lg:ml-10">
+      <Link
+        to={`/?tower=${tower.id}`}
+        className="inline-flex items-center gap-2 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Master plan
+      </Link>
+
+      <p className="eyebrow mt-6">Tower view</p>
+      <h1 className="mt-2 text-4xl font-medium tracking-[-0.045em] text-white">{tower.name}</h1>
+      <p className="mt-2 text-sm text-bone-300">
+        {project.name} · {project.location}
+      </p>
+
+      <div className="mt-6 grid grid-cols-3 gap-4 border-y border-white/10 py-4">
+        <Metric label="Floors" value={String(tower.floors)} />
+        <Metric label="Available" value={tower.availableUnits ? String(tower.availableUnits) : 'On request'} />
+        <Metric label="Handover" value={tower.handover} />
+      </div>
+
+      <p className="mt-4 text-[0.82rem] leading-6 text-bone-200">{tower.description}</p>
+
+      {tower.placeholder ? (
+        <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-200/5 px-3 py-2 text-[0.66rem] leading-5 text-amber-100/80">
+          Pilot placeholder. Replace this tower’s name, floor count and views in <code>src/data/towers.ts</code>.
+        </p>
+      ) : null}
+
+      <div className="mt-6 flex flex-col gap-2">
+        {canTour ? (
+          <Button size="lg" onClick={onUnit} className="w-full justify-between">
+            Explore the 2BR residence
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        ) : (
+          <div className="rounded-2xl border border-white/10 bg-white/4 px-4 py-3 text-[0.72rem] leading-5 text-bone-300">
+            Interior tour is configured at <span className="text-bone-100">Sunstone</span> for this pilot. Add a unit to
+            this tower in the data layer to enable it.
+          </div>
+        )}
+        <Button variant="secondary" size="md" onClick={onPool} className="w-full justify-between">
+          <span className="flex items-center gap-2">
+            <MapIcon className="h-4 w-4" />
+            Pool deck in 360°
+          </span>
+          <ArrowUpRight className="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onPromenade} className="w-full justify-between px-1">
+          <span>Waterfront promenade</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[0.56rem] uppercase tracking-[0.16em] text-bone-500">
+        <span>{tower.code}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-1 w-1 rounded-full bg-brand-400" />
+          Exterior view
+        </span>
+      </div>
+    </section>
+  )
+}

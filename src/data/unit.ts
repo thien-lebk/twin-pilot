@@ -1,0 +1,86 @@
+import type { Unit } from './types'
+
+export const unit2br: Unit = {
+  id: 'unit-2br-1a-1504',
+  towerId: 'sunstone',
+  code: 'Unit 1504',
+  type: '2BR Type 1A',
+  floor: 'F15',
+  bedrooms: 2,
+  bathrooms: 2,
+  parking: 2,
+  areas: {
+    saleable: 95.73,
+    balcony: 31.23,
+    total: 126.96,
+  },
+  views: ['Sea view', 'Heritage Museum view'],
+  planImage: '/media/floorplans/2bhk-type-1a-2048.webp',
+  planAspect: 7017 / 9933,
+  rooms: [
+    {
+      id: 'living',
+      label: 'Living',
+      shortLabel: 'Living',
+      sceneIds: ['2bhk-01', '2bhk-02'],
+      planHotspot: { x: 0.486, y: 0.301, label: 'Living + dining' },
+    },
+    {
+      id: 'kitchen-dining',
+      label: 'Kitchen & dining',
+      shortLabel: 'Kitchen',
+      sceneIds: ['2bhk-03'],
+      planHotspot: { x: 0.258, y: 0.286, label: 'Open kitchen' },
+    },
+    {
+      id: 'master',
+      label: 'Master bedroom',
+      shortLabel: 'Master',
+      sceneIds: ['2bhk-09', '2bhk-12'],
+      planHotspot: { x: 0.496, y: 0.51, label: 'Master bedroom' },
+    },
+    {
+      id: 'bedroom-2',
+      label: 'Bedroom 2',
+      shortLabel: 'Bedroom 2',
+      sceneIds: ['2bhk-10', '2bhk-13'],
+      planHotspot: { x: 0.506, y: 0.731, label: 'Bedroom 2' },
+    },
+    {
+      id: 'lobby',
+      label: 'Lobby',
+      shortLabel: 'Lobby',
+      sceneIds: ['2bhk-06', '2bhk-07', '2bhk-08'],
+      planHotspot: { x: 0.315, y: 0.477, label: 'Corridor' },
+    },
+    {
+      id: 'bath',
+      label: 'Bathrooms',
+      shortLabel: 'Bath',
+      sceneIds: ['2bhk-04', '2bhk-05', '2bhk-11'],
+      planHotspot: { x: 0.418, y: 0.467, label: 'Bath' },
+    },
+  ],
+  scenes: [
+    '2bhk-01',
+    '2bhk-02',
+    '2bhk-03',
+    '2bhk-04',
+    '2bhk-05',
+    '2bhk-06',
+    '2bhk-07',
+    '2bhk-08',
+    '2bhk-09',
+    '2bhk-10',
+    '2bhk-11',
+    '2bhk-12',
+    '2bhk-13',
+  ],
+  firstSceneId: '2bhk-01',
+}
+
+export const units: readonly Unit[] = [unit2br]
+
+export function getUnit(id: string | undefined): Unit | undefined {
+  return units.find((unit) => unit.id === id)
+}
