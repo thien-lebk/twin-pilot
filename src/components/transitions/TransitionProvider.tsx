@@ -104,7 +104,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
               if (video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
             }}
           />
-          {/* <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-ink-950/35" /> */}
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-ink-950/35" />
 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-6 sm:p-10">
             <div className="rise-enter">

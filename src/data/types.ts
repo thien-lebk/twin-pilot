@@ -2,6 +2,15 @@ export type ViewTag = 'sea' | 'partial-sea' | 'pool' | 'heritage'
 
 export type Point = readonly [number, number]
 
+export type TowerOverlay = {
+  path: string
+  viewBox: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export type Tower = {
   id: string
   name: string
@@ -9,6 +18,7 @@ export type Tower = {
   projectId: string
   heroImage: string
   hotspot: readonly Point[]
+  overlay?: TowerOverlay
   floors: number
   availableUnits: number | null
   handover: string

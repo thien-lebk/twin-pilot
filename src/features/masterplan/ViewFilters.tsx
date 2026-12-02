@@ -11,7 +11,7 @@ type ViewFiltersProps = {
 
 export function ViewFilters({ active, onChange }: ViewFiltersProps) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden pb-7 md:block">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden pb-7 lg:block">
       <div className="mx-auto flex max-w-[1800px] items-end justify-between gap-6 px-8 lg:px-12">
         <div className="pointer-events-auto">
           <p className="mb-2.5 text-[0.56rem] font-semibold uppercase tracking-[0.22em] text-bone-300/80">

@@ -42,14 +42,14 @@ export function BuildingPanel({
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
-    if (selected && typeof window !== 'undefined' && window.innerWidth < 640) setMobileOpen(true)
+    if (selected && typeof window !== 'undefined' && window.innerWidth < 1024) setMobileOpen(true)
   }, [selected])
 
   return (
-    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 sm:inset-y-0 sm:left-0 sm:right-auto sm:items-center sm:justify-start sm:px-6 sm:pb-0 lg:px-10">
+    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:inset-y-0 lg:left-0 lg:right-auto lg:items-center lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
       <div
         className={cn(
-          'pointer-events-auto w-full rounded-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:max-h-[calc(100dvh-10rem)] sm:w-[380px] sm:p-7',
+          'pointer-events-auto w-full rounded-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl lg:max-h-[calc(100dvh-10rem)] lg:w-[380px] lg:p-7',
           mobileOpen ? 'panel-scroll max-h-[70dvh] overflow-y-auto' : 'max-h-none',
         )}
       >
@@ -57,7 +57,7 @@ export function BuildingPanel({
           type="button"
           onClick={() => setMobileOpen((value) => !value)}
           aria-expanded={mobileOpen}
-          className="flex w-full items-center justify-between gap-4 text-left sm:hidden"
+          className="flex w-full items-center justify-between gap-4 text-left lg:hidden"
         >
           <span>
             <span className="block text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-bone-500">
@@ -75,7 +75,7 @@ export function BuildingPanel({
           />
         </button>
 
-        <div className={cn('mt-5 sm:mt-0', mobileOpen ? 'block' : 'hidden sm:block')}>
+        <div className={cn('mt-5 lg:mt-0', mobileOpen ? 'block' : 'hidden lg:block')}>
           <div className="flex items-center justify-between gap-4">
             <p className="eyebrow">Master plan</p>
             {selected ? (

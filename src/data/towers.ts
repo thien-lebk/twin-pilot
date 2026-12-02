@@ -1,3 +1,4 @@
+import { pixelDistrictOverlay, sunstoneOverlay } from './masterPlanPaths'
 import type { Tower } from './types'
 
 const heroImage = '/media/towers/tower-view-3840.webp'
@@ -9,6 +10,7 @@ export const towers: readonly Tower[] = [
     code: 'Tower 01',
     projectId: 'the-artery',
     heroImage,
+    overlay: sunstoneOverlay,
     hotspot: [
       [0.572, 0.548],
       [0.612, 0.522],
@@ -32,6 +34,7 @@ export const towers: readonly Tower[] = [
     code: 'Tower 02',
     projectId: 'the-artery',
     heroImage,
+    overlay: pixelDistrictOverlay,
     hotspot: [
       [0.651, 0.527],
       [0.693, 0.505],

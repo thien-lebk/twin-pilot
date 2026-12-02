@@ -50,6 +50,8 @@ test('master plan → tower → pool → promenade → 2BHK tour', async ({ page
 
 test('reduced motion skips the transition video', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('video')).toHaveCount(0)
   await page.goto('/?tower=sunstone')
   await page.getByRole('button', { name: 'Explore tower' }).click()
   await expect(page).toHaveURL(/\/towers\/sunstone$/)
@@ -65,4 +67,50 @@ test('mobile master plan stays within the viewport and opens the tower sheet', a
   await page.getByRole('button', { name: /Master plan The Artery/ }).click()
   await page.getByRole('button', { name: /Sunstone Tower 01/ }).click()
   await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
+})
+
+test('master plan uses the looping video and the reference hover outline', async ({ page }) => {
+  await page.goto('/')
+  const video = page.locator('video')
+  await expect(video).toHaveCount(1)
+  await expect
+    .poll(() => video.evaluate((element) => (element as HTMLVideoElement).readyState), { timeout: 15_000 })
+    .toBeGreaterThan(2)
+  await expect.poll(() => video.evaluate((element) => !(element as HTMLVideoElement).paused)).toBe(true)
+
+  const hotspot = page.locator('.hotspot-group').first()
+  await hotspot.hover()
+  await page.waitForTimeout(400)
+  const fillOpacity = await hotspot
+    .locator('.hotspot-shape')
+    .evaluate((element) => getComputedStyle(element).fillOpacity)
+  const strokeOpacity = await hotspot
+    .locator('.hotspot-shape')
+    .evaluate((element) => getComputedStyle(element).strokeOpacity)
+  expect(fillOpacity).toBe('0.5')
+  expect(strokeOpacity).toBe('1')
+})
+
+test('room view opens at maximum zoom-out with a working Unit Navigator', async ({ page }) => {
+  await page.goto('/units/unit-2br-1a-1504/tour/2bhk-09')
+  await expect(page.getByText('Unit navigator')).toBeVisible()
+
+  const hint = page.getByRole('dialog', { name: 'How to navigate' })
+  await hint.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined)
+  if (await hint.isVisible().catch(() => false)) {
+    await hint.getByRole('button', { name: 'Start exploring' }).click()
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const viewer = (window as Window & { __psv?: { getZoomLevel?: () => number } }).__psv
+        return viewer?.getZoomLevel?.()
+      }),
+    )
+    .toBe(0)
+
+  await page.getByRole('button', { name: 'Go to Living' }).click()
+  await expect(page).toHaveURL(/2bhk-01$/)
+  await expect(page.getByText('Unit navigator')).toBeVisible()
 })

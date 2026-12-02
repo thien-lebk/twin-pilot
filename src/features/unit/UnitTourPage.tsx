@@ -11,6 +11,7 @@ import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
 import { FloorPlanModal } from './FloorPlanModal'
 import { HowToNavigate } from './HowToNavigate'
 import { UnitInfoPanel } from './UnitInfoPanel'
+import { UnitNavigator } from './UnitNavigator'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 
 export function UnitTourPage() {
@@ -20,6 +21,7 @@ export function UnitTourPage() {
   const scene = getScene(sceneId ?? unit?.firstSceneId)
   const [planOpen, setPlanOpen] = useState(false)
   const [hintOpen, setHintOpen] = useState(() => !hasSeenTourHint())
+  const [view, setView] = useState({ yaw: 0, pitch: 0 })
 
   const validScene = scene && unit?.scenes.includes(scene.id) ? scene : null
 
@@ -81,8 +83,12 @@ export function UnitTourPage() {
         scene={validScene}
         onNavigate={goToScene}
         onHelp={() => setHintOpen(true)}
+        onViewChange={setView}
+        initialZoom={0}
         controlsClassName="bottom-24 sm:bottom-6"
       />
+
+      <UnitNavigator unit={unit} scene={validScene} yaw={view.yaw} onSelect={goToScene} />
 
       <UnitInfoPanel
         unit={unit}
@@ -97,11 +103,6 @@ export function UnitTourPage() {
         <div className="rounded-full border border-white/12 bg-ink-950/35 px-4 py-1.5 backdrop-blur-md">
           <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-bone-200">{validScene.title}</p>
         </div>
-      </div>
-
-      <div className="pointer-events-none absolute bottom-6 left-6 z-20 hidden items-center gap-2 text-[0.58rem] uppercase tracking-[0.18em] text-bone-300 lg:flex">
-        <span className="h-1 w-1 rounded-full bg-brand-400" />
-        Drag to look around · scroll to zoom
       </div>
 
       <FloorPlanModal open={planOpen} unit={unit} onClose={() => setPlanOpen(false)} onSelectRoom={goToScene} />

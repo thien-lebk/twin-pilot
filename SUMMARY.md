@@ -9,8 +9,9 @@
 
 ### 1. Master plan
 
-- Full-screen The Artery master plan with the supplied aerial render.
-- Five building hotspots drawn as normalized SVG polygons over the plan.
+- Full-screen The Artery master plan with the supplied aerial render and the new looping `Master Plan View Video.mp4` (image fallback/poster; video fades in when ready).
+- Five building hotspots: the two supplied reference SVG outlines for Sunstone and Pixel District, plus normalized polygons for Towers 03–05.
+- Hotspot outlines are invisible at rest, fill to 50% and show a 100% stroke on hover/focus/selection, with pulsing white location markers.
 - Hover/focus turns a building brand red with a label.
 - Click/tap selects the building and opens the left project panel.
 - Panel shows project facts (5 towers, 612 available, handover 2027) and tower facts.
@@ -52,6 +53,8 @@
 - Floor-plan modal using the supplied 2BR Type 1A plan, with six room hotspots placed from the plan’s OCR coordinates.
 - In-panorama hotspots for adjacent rooms.
 - “How to navigate” tutorial on first visit.
+- Room views open at **maximum zoom-out** (PSV zoom level 0).
+- **Unit Navigator** mini-map: floor plan, clickable room hotspots, active room, and an indicative view-direction cone driven by the live camera yaw. It is bottom-left beside the info panel on desktop and top-left on phones, where the info panel becomes a bottom sheet.
 - Mobile collapsible unit panel, with the panorama visible above it.
 - Reduced-motion and save-data fallbacks.
 
@@ -80,7 +83,9 @@
 | **Route changes before video playback** | The transition is an overlay, so the destination is already loaded and Back/refresh are never blocked by a video. |
 | **H.264 transcodes** | The supplied 8K HEVC clips are ~300 MB each and not web-playable; 1080p/720p H.264 versions are 2.4–7.6 MB. |
 | **WebP derivatives** | The 9000 px panoramas are reduced to 4096 px WebP (and a preview) to keep payloads practical. |
-| **Lazy-loaded 360 chunk** | The initial app is ~93 KB gzip; the 181 KB gzip viewer chunk loads only when a 360 page opens. |
+| **Lazy-loaded 360 chunk** | The initial app is ~95 KB gzip; the 181 KB gzip viewer chunk loads only when a 360 page opens. |
+| **Master-plan video** | The 15 s, 1080p H.264 loop is only 4.1 MB (720p is 0.84 MB). The page uses the still render as poster/fallback and keeps the image for reduced-motion/save-data visitors. |
+| **Reference hotspot outlines** | The supplied SVG paths are positioned in normalized space assuming a 3840 × 2160 reference overlay; the third path had no parent coordinates and is kept for a later pass. |
 | **StrictMode-safe viewer lifecycle** | Photo Sphere Viewer is created one task after mount so React StrictMode’s development double-effect does not destroy the WebGL canvas mid-load. |
 | **Marker yaw in degrees** | PSV interprets numeric yaw as radians. Scene data stores degrees and the viewer appends `deg` when creating markers. |
 
@@ -92,14 +97,14 @@
 |---|---|
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
-| `npm test` | 9 data-integrity tests pass. |
-| `npm run test:e2e` | 3 Playwright tests pass: full desktop journey, reduced-motion skip, mobile master-plan sheet. |
+| `npm test` | 10 data-integrity tests pass. |
+| `npm run test:e2e` | 5 Playwright tests pass: full desktop journey, reduced-motion skip, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
-| 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms. |
+| 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |
 | Direct deep links | `/towers/sunstone`, `/towers/sunstone/amenities/pool`, `/units/unit-2br-1a-1504/tour/2bhk-09` load. |
 | Responsive | No horizontal overflow at 390, 1440 or 1920. |
 | Console/network | No console errors and no failed media requests in the tested journey. |
-| Media weight | `public/media` is ~43 MB total, slightly above the 40 MB planning target to preserve 1080p transition quality; initial route JS ~93 KB gzip; PSV chunk ~181 KB gzip. |
+| Media weight | `public/media` is ~48 MB total, slightly above the 40 MB planning target to preserve 1080p transition quality; initial route JS ~95 KB gzip; PSV chunk ~181 KB gzip. |
 
 ---
 
@@ -108,7 +113,7 @@
 These are documented in the README and should be resolved before a production launch:
 
 1. **Tower inventory** — only Sunstone and Pixel District are evidenced; Towers 03–05 use placeholders.
-2. **Hotspot calibration** — the five master-plan polygons are a best-effort pass and need client sign-off against the rendered buildings.
+2. **Hotspot calibration** — Sunstone/Pixel use the supplied reference outlines; the third supplied outline needs its parent x/y/viewBox, and Towers 03–05 remain best-effort polygons. All need client sign-off.
 3. **Room mapping** — the 13 interior renders were unlabeled; the mapping follows Appendix A and needs confirmation.
 4. **Missing assets** — Mini Golf Course, brochure PDF, furnished floor plan, balcony/laundry/maid renders.
 5. **Brand assets** — logo is styled type; body font is Inter instead of the unknown brand font.
@@ -122,7 +127,7 @@ These are documented in the README and should be resolved before a production la
 ## Suggested next steps
 
 1. Confirm tower names, floor counts, availability and view tags; replace the placeholders.
-2. Calibrate the five master-plan hotspots and the room-to-render mapping with the client.
+2. Calibrate the master-plan hotspots (including positioning the third supplied outline) and the room-to-render mapping with the client.
 3. Supply the missing Mini Golf panorama, brochure and furnished plan.
 4. Replace the wordmark/font with the brand SVG and font files.
 5. Add master-plan zoom/pan if the client wants map-style exploration.

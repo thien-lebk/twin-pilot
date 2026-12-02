@@ -115,30 +115,27 @@
     background: color-mix(in srgb, white 20%, transparent);
   }
 
-  .hotspot-polygon {
-    transition:
-      fill 220ms ease,
-      stroke 220ms ease,
-      opacity 220ms ease;
-    fill: rgba(255, 255, 255, 0.015);
-    stroke: rgba(255, 255, 255, 0.28);
-    stroke-width: 1.5;
+  .hotspot-shape {
+    fill: #a4282a;
+    stroke: #a4282a;
+    stroke-width: 2;
+    fill-opacity: 0;
+    stroke-opacity: 0;
     vector-effect: non-scaling-stroke;
+    transition:
+      fill-opacity 250ms ease,
+      stroke-opacity 250ms ease;
   }
 
-  .hotspot-polygon:hover,
-  .hotspot-polygon:focus-visible,
-  .hotspot-polygon[data-active='true'],
-  .hotspot-group:hover .hotspot-polygon,
-  .hotspot-group:focus-visible .hotspot-polygon,
-  .hotspot-group[data-active='true'] .hotspot-polygon {
-    fill: color-mix(in srgb, var(--color-brand-500) 52%, transparent);
-    stroke: var(--color-brand-400);
-    stroke-width: 2.5;
+  .hotspot-group:hover .hotspot-shape,
+  .hotspot-group:focus-visible .hotspot-shape,
+  .hotspot-group[data-active='true'] .hotspot-shape {
+    fill-opacity: 0.5;
+    stroke-opacity: 1;
   }
 
-  .hotspot-polygon[data-dimmed='true'] {
-    opacity: 0.25;
+  .hotspot-group[data-dimmed='true'] {
+    opacity: 0.2;
   }
 
   .marker-dot {

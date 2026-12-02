@@ -12,6 +12,7 @@ const videosOnly = process.argv.includes('--videos-only')
 
 const files = {
   masterplan: 'Assets/Exterior Views/Master Plan View.jpg',
+  masterplanVideo: 'Assets/Exterior Views/Master Plan View Video.mp4',
   tower: 'Assets/Exterior Views/Tower View.jpg',
   pool: 'Assets/Exterior Views/Pool Amenity 360 View.jpg',
   promenade: 'Assets/Exterior Views/Promenade View 360.jpg',
@@ -102,6 +103,28 @@ function runFfmpeg(args) {
   execFileSync(ffmpegPath, args, { stdio: 'inherit' })
 }
 
+function buildMasterplanVideo() {
+  ensure('masterplan')
+  const source = path.join(root, files.masterplanVideo)
+  const outputs = [
+    ['masterplan-loop-1080.mp4', ['-c', 'copy']],
+    [
+      'masterplan-loop-720.mp4',
+      ['-vf', 'scale=1280:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p'],
+    ],
+  ]
+  for (const [name, encode] of outputs) {
+    const target = path.join(out, 'masterplan', name)
+    if (!force && fs.existsSync(target) && fs.statSync(target).mtimeMs > fs.statSync(source).mtimeMs) {
+      console.log(`skip ${path.relative(root, target)}`)
+      continue
+    }
+    console.log(`master plan video ${name} …`)
+    runFfmpeg(['-y', '-i', source, ...encode, '-movflags', '+faststart', '-an', target])
+    console.log(`video ${path.relative(root, target)} ${formatMB(fs.statSync(target).size)}`)
+  }
+}
+
 async function buildVideo(name, src) {
   ensure('transitions')
   ensure('posters')
@@ -155,6 +178,7 @@ console.log('Building web media from supplied assets…')
 if (!videosOnly) {
   for (const job of outputs) await buildImage(job)
   await buildCards()
+  buildMasterplanVideo()
 }
 for (const [name, src] of files.videos) await buildVideo(name, src)
 console.log('Media build complete.')

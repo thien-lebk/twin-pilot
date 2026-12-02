@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Viewer } from '@photo-sphere-viewer/core'
-import { MarkersPlugin, events } from '@photo-sphere-viewer/markers-plugin'
+import { Viewer, events as coreEvents } from '@photo-sphere-viewer/core'
+import { MarkersPlugin, events as markerEvents } from '@photo-sphere-viewer/markers-plugin'
 import { AutorotatePlugin } from '@photo-sphere-viewer/autorotate-plugin'
 import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
@@ -12,6 +12,8 @@ type PanoramaViewerProps = {
   scene: Scene
   onNavigate: (sceneId: string) => void
   onHelp?: () => void
+  onViewChange?: (view: { yaw: number; pitch: number }) => void
+  initialZoom?: number
   controlsClassName?: string
 }
 
@@ -40,13 +42,23 @@ function markerHtml(label: string): string {
   </div>`
 }
 
-export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }: PanoramaViewerProps) {
+export function PanoramaViewer({
+  scene,
+  onNavigate,
+  onHelp,
+  onViewChange,
+  initialZoom: initialZoomProp,
+  controlsClassName,
+}: PanoramaViewerProps) {
+  const zoomLevel = initialZoomProp ?? initialZoom()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const viewerRef = useRef<Viewer | null>(null)
   const markersRef = useRef<MarkersPlugin | null>(null)
   const sceneRef = useRef(scene)
   const loadedSceneIdRef = useRef(scene.id)
   const navigateRef = useRef(onNavigate)
+  const viewChangeRef = useRef(onViewChange)
+  const lastViewEmit = useRef(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
@@ -55,6 +67,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
 
   sceneRef.current = scene
   navigateRef.current = onNavigate
+  viewChangeRef.current = onViewChange
 
   const applyMarkers = useCallback((nextScene: Scene) => {
     const plugin = markersRef.current
@@ -99,7 +112,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
         loadingImg: current.preview,
         defaultYaw: 0,
         defaultPitch: 0,
-        defaultZoomLvl: initialZoom(),
+        defaultZoomLvl: zoomLevel,
         minFov: 32,
         maxFov: 95,
         moveSpeed: 1.1,
@@ -131,7 +144,15 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
         setLoading(false)
         setError(true)
       }
-      const onMarkerSelect = (event: events.SelectMarkerEvent) => {
+      const onPositionUpdated = (event: coreEvents.PositionUpdatedEvent) => {
+        if (!viewChangeRef.current) return
+        const now = performance.now()
+        if (now - lastViewEmit.current < 90) return
+        lastViewEmit.current = now
+        const yaw = ((((event.position.yaw * 180) / Math.PI) % 360) + 360) % 360
+        viewChangeRef.current({ yaw, pitch: (event.position.pitch * 180) / Math.PI })
+      }
+      const onMarkerSelect = (event: markerEvents.SelectMarkerEvent) => {
         const hotspot = sceneRef.current.hotspots.find((item) => item.id === event.marker.id)
         if (hotspot) navigateRef.current(hotspot.targetSceneId)
       }
@@ -140,6 +161,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
       createdViewer.addEventListener('ready', onReady)
       createdViewer.addEventListener('panorama-loaded', onLoaded)
       createdViewer.addEventListener('panorama-error', onPanoramaError)
+      createdViewer.addEventListener('position-updated', onPositionUpdated)
       createdViewer.getPlugin(MarkersPlugin).addEventListener('select-marker', onMarkerSelect)
       document.addEventListener('fullscreenchange', onFullscreen)
     }, 0)
@@ -152,7 +174,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
       viewerRef.current = null
       markersRef.current = null
     }
-  }, [applyMarkers, retryKey])
+  }, [applyMarkers, retryKey, zoomLevel])
 
   useEffect(() => {
     if (loadedSceneIdRef.current === scene.id) return
@@ -164,7 +186,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
     viewer
       .setPanorama(scene.src, {
         position: { yaw: 0, pitch: 0 },
-        zoom: initialZoom(),
+        zoom: zoomLevel,
         transition: { effect: 'fade', speed: 520, rotation: false },
         showLoader: false,
       })
@@ -182,7 +204,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
     return () => {
       cancelled = true
     }
-  }, [applyMarkers, scene])
+  }, [applyMarkers, scene, zoomLevel])
 
   const toggleAutorotate = () => {
     const viewer = viewerRef.current
@@ -203,14 +225,14 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
 
       {loading ? (
         <div className="pointer-events-none absolute inset-0 z-10">
-          {/* <img src={scene.preview} alt="" className="media-cover opacity-55 blur-sm" />
+          <img src={scene.preview} alt="" className="media-cover opacity-55 blur-sm" />
           <div className="absolute inset-0 bg-ink-950/35" />
           <div className="absolute inset-0 grid place-items-center">
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-ink-950/55 px-6 py-5 backdrop-blur-md">
               <Spinner className="h-6 w-6 animate-spin text-brand-400" />
               <p className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-bone-200">Loading 360°</p>
             </div>
-          </div> */}
+          </div>
         </div>
       ) : null}
 
@@ -252,7 +274,7 @@ export function PanoramaViewer({ scene, onNavigate, onHelp, controlsClassName }:
         </button>
         <button
           type="button"
-          onClick={() => viewerRef.current?.animate({ yaw: 0, pitch: 0, zoom: initialZoom(), speed: '1.2rpm' })}
+          onClick={() => viewerRef.current?.animate({ yaw: 0, pitch: 0, zoom: zoomLevel, speed: '1.2rpm' })}
           aria-label="Reset view"
           title="Reset view"
           className="grid h-11 w-11 place-items-center rounded-full text-bone-100 transition-colors hover:bg-white/10 hover:text-white"

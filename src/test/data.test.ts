@@ -32,6 +32,15 @@ describe('pilot data integrity', () => {
         expect(y).toBeGreaterThanOrEqual(0)
         expect(y).toBeLessThanOrEqual(1)
       }
+      if (tower.overlay) {
+        const { x, y, width, height } = tower.overlay
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(width).toBeGreaterThan(0)
+        expect(height).toBeGreaterThan(0)
+        expect(x + width).toBeLessThanOrEqual(1)
+        expect(y + height).toBeLessThanOrEqual(1)
+      }
     }
   })
 
@@ -88,6 +97,11 @@ describe('pilot data integrity', () => {
     }
     expect(unitSceneIds.has(unit2br.firstSceneId)).toBe(true)
     expect(assetExists(unit2br.planImage)).toBe(true)
+  })
+
+  it('has the looping master-plan video variants', () => {
+    expect(assetExists('/media/masterplan/masterplan-loop-1080.mp4')).toBe(true)
+    expect(assetExists('/media/masterplan/masterplan-loop-720.mp4')).toBe(true)
   })
 
   it('has the three transition clips and posters', () => {

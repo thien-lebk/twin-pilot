@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Tower, ViewTag } from '../../data/types'
+import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
 
 type FilterId = 'all' | ViewTag
@@ -12,9 +13,15 @@ type MasterPlanStageProps = {
   onPreload: (tower: Tower) => void
 }
 
-function centroid(points: Tower['hotspot']): { x: number; y: number } {
-  const total = points.reduce((sum, [x, y]) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
-  return { x: (total.x / points.length) * 100, y: (total.y / points.length) * 100 }
+function towerCenter(tower: Tower): { x: number; y: number } {
+  if (tower.overlay) {
+    return {
+      x: (tower.overlay.x + tower.overlay.width / 2) * 100,
+      y: (tower.overlay.y + tower.overlay.height / 2) * 100,
+    }
+  }
+  const total = tower.hotspot.reduce((sum, [x, y]) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
+  return { x: (total.x / tower.hotspot.length) * 100, y: (total.y / tower.hotspot.length) * 100 }
 }
 
 function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
@@ -22,9 +29,15 @@ function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
 }
 
 export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
-  const [loaded, setLoaded] = useState(false)
+  const [imageLoaded, setImageLoaded] = useState(false)
+  const [videoReady, setVideoReady] = useState(false)
+  const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const leaveTimer = useRef<number | null>(null)
+  const videoSrc =
+    typeof window !== 'undefined' && window.innerWidth < 900
+      ? '/media/masterplan/masterplan-loop-720.mp4'
+      : '/media/masterplan/masterplan-loop-1080.mp4'
 
   const labelTower = useMemo(
     () => towers.find((tower) => tower.id === (hoveredId ?? selectedId)) ?? null,
@@ -52,24 +65,39 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
           height: 'min(100dvh, calc(100vw * 9 / 16))',
         }}
       >
-        <div
-          className={cn(
-            'absolute inset-0 bg-ink-900 transition-opacity duration-700',
-            loaded ? 'opacity-100' : 'opacity-0',
-          )}
-        >
+        <div className="absolute inset-0 bg-ink-900">
           <img
             src="/media/masterplan/master-plan-view-1920.webp"
             srcSet="/media/masterplan/master-plan-view-1920.webp 1920w, /media/masterplan/master-plan-view-3840.webp 3840w"
             sizes="100vw"
             alt="Aerial view of The Artery master plan on Al Reem Island"
-            className="media-cover"
+            className="media-cover absolute inset-0"
             fetchPriority="high"
-            onLoad={() => setLoaded(true)}
+            onLoad={() => setImageLoaded(true)}
           />
+          {videoEnabled ? (
+            <video
+              src={videoSrc}
+              poster="/media/masterplan/master-plan-view-1920.webp"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              tabIndex={-1}
+              onCanPlay={() => setVideoReady(true)}
+              onPlaying={() => setVideoReady(true)}
+              onError={() => setVideoReady(false)}
+              className={cn(
+                'media-cover absolute inset-0 pointer-events-none transition-opacity duration-[1200ms]',
+                videoReady ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+          ) : null}
         </div>
 
-        {!loaded ? <div className="absolute inset-0 animate-pulse bg-ink-800" /> : null}
+        {!imageLoaded ? <div className="absolute inset-0 animate-pulse bg-ink-800" /> : null}
 
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(8,11,16,0.42)_100%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink-950/80 to-transparent" />
@@ -85,7 +113,6 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
             const selected = tower.id === selectedId
             const dimmed = isDimmed(tower, activeFilter)
             const points = tower.hotspot.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')
-            const center = centroid(tower.hotspot)
             return (
               <g
                 key={tower.id}
@@ -95,6 +122,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
                 aria-pressed={selected}
                 className="hotspot-group outline-none"
                 data-active={selected}
+                data-dimmed={dimmed}
                 onClick={() => onSelect(tower)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -107,31 +135,63 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
                 onFocus={() => handleEnter(tower)}
                 onBlur={handleLeave}
               >
-                <polygon
-                  points={points}
-                  className="hotspot-polygon"
-                  data-active={selected}
-                  data-dimmed={dimmed}
-                  style={{ cursor: 'pointer' }}
-                />
-                <circle
-                  cx={center.x}
-                  cy={center.y}
-                  r={3.1}
-                  fill="transparent"
-                  stroke={selected ? 'rgba(210,28,39,0.8)' : 'transparent'}
-                  strokeWidth={0.45}
-                  style={{ pointerEvents: 'none' }}
-                />
+                {tower.overlay ? (
+                  <svg
+                    x={tower.overlay.x * 100}
+                    y={tower.overlay.y * 100}
+                    width={tower.overlay.width * 100}
+                    height={tower.overlay.height * 100}
+                    viewBox={tower.overlay.viewBox}
+                    preserveAspectRatio="none"
+                    overflow="visible"
+                  >
+                    <path d={tower.overlay.path} className="hotspot-shape" style={{ pointerEvents: 'none' }} />
+                    <path
+                      d={tower.overlay.path}
+                      fill="transparent"
+                      style={{ cursor: 'pointer', pointerEvents: 'all' }}
+                    />
+                  </svg>
+                ) : (
+                  <>
+                    <polygon points={points} className="hotspot-shape" style={{ pointerEvents: 'none' }} />
+                    <polygon points={points} fill="transparent" style={{ cursor: 'pointer', pointerEvents: 'all' }} />
+                  </>
+                )}
               </g>
             )
           })}
         </svg>
 
+        <div className="pointer-events-none absolute inset-0 z-[5]">
+          {towers.map((tower, index) => {
+            const center = towerCenter(tower)
+            const dimmed = isDimmed(tower, activeFilter)
+            return (
+              <span
+                key={tower.id}
+                className={cn(
+                  'absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300',
+                  dimmed ? 'opacity-20' : 'opacity-100',
+                )}
+                style={{ left: `${center.x}%`, top: `${center.y}%` }}
+              >
+                <span className="relative flex h-5 w-5 items-center justify-center">
+                  <span
+                    className="absolute inline-flex h-5 w-5 animate-ping rounded-full bg-white/45"
+                    style={{ animationDelay: `${index * 0.45}s`, animationDuration: '2.6s' }}
+                  />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-white/90 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
+                </span>
+              </span>
+            )
+          })}
+        </div>
+
         {labelTower ? (
           <div
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+18px)]"
-            style={{ left: `${centroid(labelTower.hotspot).x}%`, top: `${centroid(labelTower.hotspot).y}%` }}
+            style={{ left: `${towerCenter(labelTower).x}%`, top: `${towerCenter(labelTower).y}%` }}
           >
             <div className="flex items-center gap-2 rounded-full border border-white/20 bg-ink-950/80 px-3 py-1.5 shadow-xl backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
