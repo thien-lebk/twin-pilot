@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UnitStatus {
+  available
+  reserved
+  sold
+  coming_soon
+}
+
+enum EnquiryStatus {
+  received
+  contacted
+  closed
+}
+
+model Project {
+  id             String     @id
+  slug           String     @unique
+  name           String
+  location       String
+  city           String
+  district       String
+  country        String
+  latitude       Float
+  longitude      Float
+  handover       String
+  totalTowers    Int
+  availableUnits Int
+  heroImage      String?
+  published      Boolean    @default(true)
+  towers         Tower[]
+  masterplan     Masterplan?
+  amenities      Amenity[]
+  enquiries      Enquiry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Tower {
+  id             String   @id
+  slug           String   @unique
+  projectId      String
+  name           String
+  code           String
+  heroImage      String
+  hotspot        Json
+  overlay        Json?
+  websiteUrl     String?
+  floors         Int
+  availableUnits Int?
+  handover       String
+  views          String[]
+  description    String
+  sortOrder      Int      @default(0)
+  published      Boolean  @default(true)
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units          Unit[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, sortOrder])
+}
+
+model Unit {
+  id           String     @id
+  towerId      String
+  code         String
+  type         String
+  floor        String
+  bedrooms     Int
+  bathrooms    Int
+  parking      Int
+  saleable     Float
+  balcony      Float
+  totalArea    Float
+  views        String[]
+  planImage    String
+  planAspect   Float
+  rooms        Json
+  scenes       String[]
+  firstSceneId String
+  status       UnitStatus @default(available)
+  price        Float?
+  currency     String     @default("AED")
+  published    Boolean    @default(true)
+  tower        Tower      @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  history      UnitStatusHistory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([towerId, status])
+}
+
+model UnitStatusHistory {
+  id             String     @id @default(cuid())
+  unitId         String
+  previousStatus UnitStatus?
+  status         UnitStatus
+  price          Float?
+  actor          String?
+  note           String?
+  unit           Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdAt      DateTime   @default(now())
+
+  @@index([unitId, createdAt])
+}
+
+model Scene {
+  id        String   @id
+  kind      String   @default("panorama")
+  src       String
+  preview   String
+  title     String
+  roomId    String?
+  caption   String
+  hotspots  Json
+  published Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Amenity {
+  id          String   @id
+  projectId   String
+  name        String
+  category    String
+  sceneId     String
+  thumbnail   String
+  description String
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, sortOrder])
+}
+
+model Masterplan {
+  id        String   @id
+  projectId String   @unique
+  image     String
+  video     String?
+  poster    String?
+  published Boolean  @default(true)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  url       String
+  mimeType  String
+  width     Int?
+  height    Int?
+  duration  Float?
+  alt       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Enquiry {
+  id         String        @id @default(cuid())
+  projectId  String?
+  unitId     String?
+  name       String
+  email      String?
+  phone      String?
+  message    String?
+  consent    Boolean
+  language   String        @default("en")
+  source     String?
+  status     EnquiryStatus @default(received)
+  project    Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([projectId, createdAt])
+}

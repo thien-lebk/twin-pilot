@@ -1,0 +1,96 @@
+import 'dotenv/config'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { buildApp } from '../src/app.js'
+import { prisma } from '../src/db.js'
+
+const app = await buildApp({ logger: false })
+
+beforeAll(async () => {
+  await app.ready()
+})
+
+afterAll(async () => {
+  await app.close()
+  await prisma.$disconnect()
+})
+
+describe('public API', () => {
+  it('reports database health', async () => {
+    const response = await app.inject({ method: 'GET', url: '/v1/health' })
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ status: 'ok', database: 'up' })
+  })
+
+  it('returns the project bootstrap payload', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/v1/projects/makers-district/bootstrap?lang=en',
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['cache-control']).toContain('stale-while-revalidate')
+    const payload = response.json()
+    expect(payload.project.coordinates).toEqual({
+      latitude: 24.50458480971878,
+      longitude: 54.41129199179293,
+    })
+    expect(payload.towers.map((tower: { id: string }) => tower.id)).toEqual([
+      'sunstone',
+      'pixel-district',
+    ])
+    expect(payload.masterplan.video).toBe('/media/masterplan/masterplan-loop-1080.mp4')
+  })
+
+  it('returns a unit and its tour scenes', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/v1/units/unit-2br-1a-1504/tour',
+    })
+    expect(response.statusCode).toBe(200)
+    const payload = response.json()
+    expect(payload.unit.code).toBe('Unit 1504')
+    expect(payload.scenes).toHaveLength(13)
+    expect(payload.scenes[0].src).toContain('/media/panoramas/')
+  })
+
+  it('rejects an enquiry without a contact or consent', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/enquiries',
+      payload: {
+        name: 'No Contact',
+        consent: false,
+        language: 'en',
+      },
+    })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('stores a valid enquiry', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/enquiries',
+      payload: {
+        projectId: 'the-artery',
+        unitId: 'unit-2br-1a-1504',
+        name: 'API Test Buyer',
+        email: `api-test-${Date.now()}@example.com`,
+        consent: true,
+        language: 'en',
+        source: 'backend-test',
+      },
+    })
+    expect(response.statusCode).toBe(201)
+    const payload = response.json()
+    expect(payload.status).toBe('received')
+
+    await prisma.enquiry.delete({ where: { id: payload.id } })
+  })
+
+  it('serves an OpenAPI document', async () => {
+    const response = await app.inject({ method: 'GET', url: '/openapi.json' })
+    expect(response.statusCode).toBe(200)
+    const spec = response.json()
+    expect(spec.openapi).toBe('3.0.3')
+    expect(spec.paths['/v1/projects/{slug}/bootstrap']).toBeDefined()
+  })
+})

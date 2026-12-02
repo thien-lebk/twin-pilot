@@ -10,7 +10,11 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "media": "node scripts/build-media.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:build": "npm --prefix backend run build",
+    "backend:test": "npm --prefix backend test",
+    "backend:db:seed": "npm --prefix backend run db:seed"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

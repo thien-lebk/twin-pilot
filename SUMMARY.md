@@ -18,6 +18,15 @@
 - The existing master plan is now the project route; the root route is the globe.
 - Mapbox token comes from `VITE_MAPBOX_ACCESS_TOKEN`; a styled fallback is shown when it is missing or the map fails.
 
+### 0.1 Backend vertical slice
+
+- Added `backend/` with a Fastify 5 + Prisma 6 + PostgreSQL API.
+- Added an initial Prisma migration and a seed script that imports the current typed pilot fixtures.
+- Implemented project discovery, tower, unit, unit-tour, amenity and enquiry endpoints.
+- Added Zod validation, CORS, enquiry rate limiting, cache headers and generated OpenAPI/Swagger documentation.
+- Added six backend API tests covering health, bootstrap, tour, enquiry validation/storage and OpenAPI.
+- The public Vite app still runs from fixtures by default; the API adapter is the next frontend step.
+
 ### 1. Master plan
 
 - Full-screen The Artery master plan with the supplied aerial render and the new looping `Master Plan View Video.mp4` (image fallback/poster; video fades in when ready).
@@ -112,6 +121,8 @@
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
 | `npm test` | 12 data-integrity tests pass. |
+| `npm run backend:build` | Backend TypeScript build passes. |
+| `npm run backend:test` | 6 backend API tests pass against PostgreSQL. |
 | `npm run test:e2e` | 13 Playwright tests pass: globe landing fallback, globe → UAE → Makers District popup → project journey and clickable breadcrumb when a token is configured, direct project URL and browser Back, full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, full-bleed master-plan framing, master-plan video/hover outline, selected-only tower hover, Pixel District website link, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |

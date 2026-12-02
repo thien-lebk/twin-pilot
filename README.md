@@ -4,7 +4,7 @@ A client-only React pilot that demonstrates the project discovery and four-step 
 
 **Mapbox globe → Master plan → Tower selection → Exterior amenities → 360° virtual tour**
 
-The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Content lives in typed local data files; there is no backend, authentication, database or CMS.
+The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. The public pilot still runs from typed local fixtures; a PostgreSQL/Fastify backend vertical slice now lives in [`backend/`](backend/README.md) and is ready for the frontend adapter.
 
 ---
 
@@ -33,6 +33,10 @@ The generated web media is already included in `public/media/`. The original 1.4
 | `npm run lint` | Run oxlint over `src/`. |
 | `npm test` | Run Vitest data-integrity tests. |
 | `npm run test:e2e` | Run the Playwright journey tests against Chrome. |
+| `npm run backend:dev` | Start the Fastify API on `http://127.0.0.1:8787`. |
+| `npm run backend:db:seed` | Seed PostgreSQL from the current typed fixture data. |
+| `npm run backend:test` | Run the backend API tests. |
+| `npm run backend:build` | Type-check the backend. |
 | `npm run media` | Regenerate every web image/poster/video from `Assets/` (slow). |
 | `node scripts/build-media.mjs --videos-only --force` | Regenerate only the transition videos and posters. |
 
@@ -50,8 +54,9 @@ The generated web media is already included in `public/media/`. The original 1.4
 | 360 viewer | Photo Sphere Viewer 5 | Actively maintained, WebGL, touch/zoom, markers and scene transitions. Marzipano is effectively unmaintained; Three.js would require rebuilding a viewer. |
 | Video | Native MP4 playback | Three short clips do not justify a video player dependency. |
 | Media | `sharp` + `ffmpeg-static` | Converts the 8K HEVC clips and 9000 px panoramas into web-ready derivatives. |
+| Backend | Fastify + Prisma + PostgreSQL | One TypeScript API with Zod validation and OpenAPI; the first read-only vertical slice is in `backend/`. |
 
-The globe and Abu Dhabi project discovery are implemented in the pilot. City-map overlays, Google Places search/filters, PostgreSQL, CMS, CRM, auth and analytics remain production-platform concerns; the data layer is isolated so they can replace local JSON later.
+The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed and enquiry endpoint are implemented as the first backend slice. City-map overlays, Google Places search/filters, CMS/admin, CRM, auth and analytics remain production-platform concerns; the frontend still uses fixtures by default until the adapter is switched to `VITE_DATA_SOURCE=api`.
 
 ---
 
@@ -248,7 +253,7 @@ These are deliberate, documented gaps rather than hidden assumptions:
 9. **Balcony / laundry / maid’s room.** These rooms appear on the floor plan but have no supplied render. They are shown as plan context in the floor-plan modal but are not navigable scenes.
 10. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 11. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
-12. **No backend.** Favourites, register-interest submission, CRM, analytics, auth and admin are intentionally out of scope.
+12. **Backend is a first slice.** The Fastify/Prisma/PostgreSQL API, seed and enquiry endpoint are implemented in `backend/`. CMS/admin, CRM, analytics, auth, frontend API adapter and production media storage are still pending.
 13. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 14. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
 
