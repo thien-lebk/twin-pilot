@@ -11,12 +11,13 @@
 
 - Full-screen The Artery master plan with the supplied aerial render and the new looping `Master Plan View Video.mp4` (image fallback/poster; video fades in when ready).
 - Five building hotspots: the two supplied reference SVG outlines for Sunstone and Pixel District, plus normalized polygons for Towers 03–05.
-- Hotspot outlines are invisible at rest, fill to 50% and show a 100% stroke on hover/focus/selection, with pulsing white location markers.
+- Hotspot outlines are invisible at rest, fill to 50% and show a 100% stroke on hover/focus/selection, with pulsing white location markers. Once a tower is selected, hovering another tower does not highlight it; the selected tower keeps the outline and label.
 - Hover/focus turns a building brand red with a label.
 - Click/tap selects the building and opens the left project panel.
 - Panel shows project facts (5 towers, 612 available, handover 2027) and tower facts.
 - View-filter chips (All, Sea view, Pool view, Partial sea view, Heritage museum) dim non-matching towers.
 - “Explore tower” starts the master-plan-to-tower transition video.
+- Pixel District has no tower 3D view; its panel links to `https://www.imkan.ae/projects/pixel` with a **Visit website** button instead of **Explore tower**.
 - The tower **Master plan** back action plays the reversed master-plan-to-tower clip.
 - “Walk the promenade” starts the master-plan-to-promenade transition.
 - Selected tower is preserved in the URL (`/?tower=sunstone`) when returning from a tower.
@@ -100,7 +101,7 @@
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
 | `npm test` | 10 data-integrity tests pass. |
-| `npm run test:e2e` | 7 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
+| `npm run test:e2e` | 10 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, full-bleed master-plan framing, master-plan video/hover outline, selected-only tower hover, Pixel District website link, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |
 | Direct deep links | `/towers/sunstone`, `/towers/sunstone/amenities/pool`, `/units/unit-2br-1a-1504/tour/2bhk-09` load. |
@@ -120,7 +121,7 @@ These are documented in the README and should be resolved before a production la
 4. **Missing assets** — Mini Golf Course, brochure PDF, furnished floor plan, balcony/laundry/maid renders.
 5. **Brand assets** — logo is styled type; body font is Inter instead of the unknown brand font.
 6. **Unit identity** — design inconsistency between Unit 1504 and 1404; the pilot uses 1504.
-7. **Master-plan zoom/pan** — fit-to-screen selection is implemented; geographic zoom/pan is a next step.
+7. **Master-plan zoom/pan** — full-bleed 16:9 cover framing matches the transition video; geographic zoom/pan is a next step.
 8. **Backend features** — favourites, register interest, CRM, auth, analytics and admin are out of scope.
 9. **Visual sign-off** — layout/text follow the 23-page PDF and programme checks, but final aesthetic review should be against the Figma source.
 

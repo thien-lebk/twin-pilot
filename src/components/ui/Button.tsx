@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'icon'
@@ -27,6 +27,18 @@ const sizes: Record<Size, string> = {
 
 export function Button({ variant = 'primary', size = 'md', className, type = 'button', ...props }: ButtonProps) {
   return <button type={type} className={cn(base, variants[variant], sizes[size], className)} {...props} />
+}
+
+export function LinkButton({
+  variant = 'primary',
+  size = 'md',
+  className,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  variant?: Variant
+  size?: Size
+}) {
+  return <a className={cn(base, variants[variant], sizes[size], className)} {...props} />
 }
 
 export function IconButton({

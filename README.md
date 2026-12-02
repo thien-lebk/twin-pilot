@@ -56,7 +56,7 @@ The world map, city map, Mapbox/Google Places, PostgreSQL, CMS, CRM, auth and an
 
 | Route | Experience |
 |---|---|
-| `/` | Master plan. Select/hover a tower, filter by view, open the project/tower panel. |
+| `/` | Master plan. Hover a tower before selection; once selected, only that tower stays highlighted. Filter by view and open the project/tower panel. Pixel District shows its external website link instead of an Explore tower button. |
 | `/?tower=:towerId` | Master plan with a tower preselected (used when returning from a tower). |
 | `/towers/:towerId` | Tower hero, tower facts and amenity rail. |
 | `/towers/:towerId/amenities/:amenityId` | Exterior 360° scene (pool deck or promenade). |
@@ -114,6 +114,7 @@ public/media/
 3. Point `heroImage` at a derivative (reuse `/media/towers/tower-view-3840.webp` until a new render is supplied).
 4. Add unit IDs if the tower has an interior tour.
 5. Add view tags (`sea`, `pool`, `partial-sea`, `heritage`) to make it respond to the filter chips.
+6. If the tower has no 3D experience, set `websiteUrl`. The panel then shows the external link and a **Visit website** button instead of **Explore tower**, and `/towers/:id` redirects back to the master plan.
 
 ### Add an exterior amenity
 
@@ -178,7 +179,7 @@ npm run build
 ```
 
 - 10 data-integrity tests verify IDs, asset existence, unit/room consistency, hotspot targets, overlay bounds and transition/master-plan video files.
-- 7 Playwright tests cover the complete desktop journey, reduced-motion behavior, hidden-by-default transition controls, the reverse tower → master transition, the mobile master-plan sheet, the looping master-plan video + reference hover outline, and the maximum-zoom Unit Navigator.
+- 10 Playwright tests cover the complete desktop journey, reduced-motion behavior, hidden-by-default transition controls, the reverse tower → master transition, the mobile master-plan sheet, full-bleed master-plan framing, the looping master-plan video + reference hover outline, selected-only tower hover, the Pixel District website link, and the maximum-zoom Unit Navigator.
 - Playwright uses the installed Google Chrome via `channel: 'chrome'`. If Chrome is unavailable, change `playwright.config.ts` to a bundled browser and run `npx playwright install chromium`.
 
 Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080, mobile 390 × 844, direct deep links, browser Back, no horizontal overflow, no console errors, and no failed media requests.
@@ -211,7 +212,7 @@ These are deliberate, documented gaps rather than hidden assumptions:
 8. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 9. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
 10. **No backend.** Favourites, register-interest submission, CRM, analytics, auth and admin are intentionally out of scope.
-11. **Master-plan zoom/pan.** The stage is fit-to-screen with hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
+11. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 12. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
 
 See [SUMMARY.md](./SUMMARY.md) for the implemented feature list, technical decisions and verification results, and [PLAN.md](./PLAN.md) for the original architecture plan and decision log.

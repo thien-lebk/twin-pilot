@@ -50,7 +50,8 @@ describe('pilot data integrity', () => {
       for (const view of tower.views) expect(tags.has(view)).toBe(true)
     }
     expect(tags.has('all')).toBe(true)
-    expect(project.towers).toBe(towers.length)
+    // project.towers is the development total; only some towers are interactive in the pilot.
+    expect(project.towers).toBeGreaterThanOrEqual(towers.length)
   })
 
   it('resolves every scene asset', () => {

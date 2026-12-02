@@ -47,7 +47,13 @@ export function MasterPlanPage() {
     caption: 'Master plan to tower view',
   })
 
-  const handleExplore = (tower: Tower) => play(towerTransition(tower))
+  const handleExplore = (tower: Tower) => {
+    if (tower.websiteUrl) {
+      window.open(tower.websiteUrl, '_blank', 'noopener,noreferrer')
+      return
+    }
+    play(towerTransition(tower))
+  }
 
   const handlePromenade = () => {
     const towerId = selected?.id ?? 'sunstone'

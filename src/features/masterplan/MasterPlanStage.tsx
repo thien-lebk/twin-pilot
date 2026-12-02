@@ -40,7 +40,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
       : '/media/masterplan/masterplan-loop-1080.mp4'
 
   const labelTower = useMemo(
-    () => towers.find((tower) => tower.id === (hoveredId ?? selectedId)) ?? null,
+    () => towers.find((tower) => tower.id === (selectedId ?? hoveredId)) ?? null,
     [hoveredId, selectedId, towers],
   )
 
@@ -48,6 +48,13 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
     setHoveredId(tower.id)
     onPreload(tower)
+  }
+
+  function handlePointerEnter(tower: Tower) {
+    if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
+    onPreload(tower)
+    if (selectedId && tower.id !== selectedId) return
+    setHoveredId(tower.id)
   }
 
   function handleLeave() {
@@ -61,8 +68,8 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
       <div
         className="relative shrink-0 overflow-hidden"
         style={{
-          width: 'min(100vw, calc(100dvh * 16 / 9))',
-          height: 'min(100dvh, calc(100vw * 9 / 16))',
+          width: 'max(100vw, calc(100dvh * 16 / 9))',
+          height: 'max(100dvh, calc(100vw * 9 / 16))',
         }}
       >
         <div className="absolute inset-0 bg-ink-900">
@@ -99,7 +106,6 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
 
         {!imageLoaded ? <div className="absolute inset-0 animate-pulse bg-ink-800" /> : null}
 
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(8,11,16,0.42)_100%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink-950/80 to-transparent" />
 
         <svg
@@ -123,6 +129,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
                 className="hotspot-group outline-none"
                 data-active={selected}
                 data-dimmed={dimmed}
+                data-hover-disabled={Boolean(selectedId) && !selected}
                 onClick={() => onSelect(tower)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -130,7 +137,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
                     onSelect(tower)
                   }
                 }}
-                onPointerEnter={() => handleEnter(tower)}
+                onPointerEnter={() => handlePointerEnter(tower)}
                 onPointerLeave={handleLeave}
                 onFocus={() => handleEnter(tower)}
                 onBlur={handleLeave}
@@ -190,6 +197,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
 
         {labelTower ? (
           <div
+            data-testid="tower-label"
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+18px)]"
             style={{ left: `${towerCenter(labelTower).x}%`, top: `${towerCenter(labelTower).y}%` }}
           >

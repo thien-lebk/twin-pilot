@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState } from '../../components/ui/Feedback'
@@ -39,6 +39,10 @@ export function TowerPage() {
         />
       </main>
     )
+  }
+
+  if (tower.websiteUrl) {
+    return <Navigate to={`/?tower=${tower.id}`} replace />
   }
 
   const unit = tower.unitIds.includes(unit2br.id) ? unit2br : null

@@ -19,6 +19,7 @@ export type Tower = {
   heroImage: string
   hotspot: readonly Point[]
   overlay?: TowerOverlay
+  websiteUrl?: string
   floors: number
   availableUnits: number | null
   handover: string

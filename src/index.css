@@ -134,6 +134,11 @@
     stroke-opacity: 1;
   }
 
+  .hotspot-group[data-hover-disabled='true']:hover .hotspot-shape {
+    fill-opacity: 0;
+    stroke-opacity: 0;
+  }
+
   .hotspot-group[data-dimmed='true'] {
     opacity: 0.2;
   }

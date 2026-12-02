@@ -94,6 +94,18 @@ test('mobile master plan stays within the viewport and opens the tower sheet', a
   await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
 })
 
+test('master plan fills the viewport without the vignette overlay', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+
+  const stage = page.locator('.relative.shrink-0.overflow-hidden').first()
+  const box = await stage.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box?.width).toBeGreaterThanOrEqual(1440)
+  expect(box?.height).toBeGreaterThanOrEqual(900)
+  await expect(page.locator('div[class*="radial-gradient"]')).toHaveCount(0)
+})
+
 test('master plan uses the looping video and the reference hover outline', async ({ page }) => {
   await page.goto('/')
   const video = page.locator('video')
@@ -114,6 +126,40 @@ test('master plan uses the looping video and the reference hover outline', async
     .evaluate((element) => getComputedStyle(element).strokeOpacity)
   expect(fillOpacity).toBe('0.5')
   expect(strokeOpacity).toBe('1')
+})
+
+test('a selected tower keeps the only hover outline', async ({ page }) => {
+  await page.goto('/?tower=sunstone')
+  const selected = page.locator('[aria-label="Sunstone"]')
+  const other = page.locator('[aria-label="Pixel District"]')
+
+  await expect
+    .poll(() => selected.locator('.hotspot-shape').evaluate((element) => getComputedStyle(element).fillOpacity))
+    .toBe('0.5')
+
+  await other.hover({ force: true })
+  await page.waitForTimeout(400)
+  expect(await other.evaluate((element) => element.matches(':hover'))).toBe(true)
+  expect(
+    await other.locator('.hotspot-shape').evaluate((element) => getComputedStyle(element).fillOpacity),
+  ).toBe('0')
+  expect(
+    await selected.locator('.hotspot-shape').evaluate((element) => getComputedStyle(element).fillOpacity),
+  ).toBe('0.5')
+  await expect(page.getByTestId('tower-label')).toContainText('Sunstone')
+})
+
+test('pixel district links to its website instead of a tower view', async ({ page }) => {
+  await page.goto('/?tower=pixel-district')
+
+  const visit = page.getByRole('link', { name: 'Visit website' })
+  await expect(visit).toBeVisible()
+  await expect(visit).toHaveAttribute('href', 'https://www.imkan.ae/projects/pixel')
+  await expect(page.getByRole('link', { name: /imkan\.ae\/projects\/pixel/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore tower' })).toHaveCount(0)
+
+  await page.goto('/towers/pixel-district')
+  await expect(page).toHaveURL(/\/\?tower=pixel-district$/)
 })
 
 test('room view opens at maximum zoom-out with a working Unit Navigator', async ({ page }) => {

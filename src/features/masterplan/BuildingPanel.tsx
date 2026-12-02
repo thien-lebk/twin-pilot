@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Project, Tower, ViewTag } from '../../data/types'
 import { ArrowRight, ArrowUpRight, Building, ChevronDown, MapIcon } from '../../components/ui/Icons'
-import { Button } from '../../components/ui/Button'
+import { Button, LinkButton } from '../../components/ui/Button'
 import { cn } from '../../lib/cn'
 
 const viewLabels: Record<ViewTag, string> = {
@@ -128,18 +128,48 @@ export function BuildingPanel({
                 </p>
               ) : null}
 
+              {selected.websiteUrl ? (
+                <div className="mt-4">
+                  <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-bone-500">Website</p>
+                  <a
+                    href={selected.websiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[0.7rem] text-bone-200 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white"
+                  >
+                    {selected.websiteUrl}
+                    <ArrowUpRight className="h-3 w-3 shrink-0" />
+                  </a>
+                </div>
+              ) : null}
+
               <div className="mt-6 flex flex-col gap-2">
-                <Button size="lg" onClick={() => onExplore(selected)} className="w-full justify-between">
-                  Explore tower
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="md" onClick={onPromenade} className="w-full justify-between">
-                  <span className="flex items-center gap-2">
-                    <MapIcon className="h-4 w-4" />
-                    Walk the promenade
-                  </span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </Button>
+                {selected.websiteUrl ? (
+                  <LinkButton
+                    href={selected.websiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    size="lg"
+                    className="w-full justify-between"
+                  >
+                    Visit website
+                    <ArrowUpRight className="h-4 w-4" />
+                  </LinkButton>
+                ) : (
+                  <>
+                    <Button size="lg" onClick={() => onExplore(selected)} className="w-full justify-between">
+                      Explore tower
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                    <Button variant="secondary" size="md" onClick={onPromenade} className="w-full justify-between">
+                      <span className="flex items-center gap-2">
+                        <MapIcon className="h-4 w-4" />
+                        Walk the promenade
+                      </span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           ) : (
