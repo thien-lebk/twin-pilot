@@ -6,16 +6,27 @@ import { Logo } from './Logo'
 export type Crumb = {
   label: string
   to?: string
+  onClick?: () => void
 }
 
 type TopNavProps = {
   crumbs?: Crumb[]
   showMasterPlanLink?: boolean
   masterPlanHref?: string
+  onMasterPlanClick?: () => void
   className?: string
 }
 
-export function TopNav({ crumbs = [], showMasterPlanLink = true, masterPlanHref = '/', className }: TopNavProps) {
+const masterPlanClass =
+  'hidden h-9 items-center gap-2 rounded-full border border-white/20 bg-ink-950/30 px-4 text-[0.68rem] font-semibold tracking-[0.08em] text-bone-100 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:inline-flex'
+
+export function TopNav({
+  crumbs = [],
+  showMasterPlanLink = true,
+  masterPlanHref = '/',
+  onMasterPlanClick,
+  className,
+}: TopNavProps) {
   return (
     <header className={cn('pointer-events-none absolute inset-x-0 top-0 z-40', className)}>
       <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink-950/85 via-ink-950/35 to-transparent" />
@@ -32,7 +43,15 @@ export function TopNav({ crumbs = [], showMasterPlanLink = true, masterPlanHref 
             {crumbs.map((crumb, index) => (
               <span key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-2">
                 {index > 0 ? <span className="text-white/25">/</span> : null}
-                {crumb.to ? (
+                {crumb.onClick ? (
+                  <button
+                    type="button"
+                    onClick={crumb.onClick}
+                    className="truncate transition-colors hover:text-white"
+                  >
+                    {crumb.label}
+                  </button>
+                ) : crumb.to ? (
                   <Link to={crumb.to} className="truncate transition-colors hover:text-white">
                     {crumb.label}
                   </Link>
@@ -46,13 +65,17 @@ export function TopNav({ crumbs = [], showMasterPlanLink = true, masterPlanHref 
 
         <div className="pointer-events-auto flex items-center gap-2">
           {showMasterPlanLink ? (
-            <Link
-              to={masterPlanHref}
-              className="hidden h-9 items-center gap-2 rounded-full border border-white/20 bg-ink-950/30 px-4 text-[0.68rem] font-semibold tracking-[0.08em] text-bone-100 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:inline-flex"
-            >
-              <MapIcon className="h-3.5 w-3.5" />
-              Master plan
-            </Link>
+            onMasterPlanClick ? (
+              <button type="button" onClick={onMasterPlanClick} className={masterPlanClass}>
+                <MapIcon className="h-3.5 w-3.5" />
+                Master plan
+              </button>
+            ) : (
+              <Link to={masterPlanHref} className={masterPlanClass}>
+                <MapIcon className="h-3.5 w-3.5" />
+                Master plan
+              </Link>
+            )
           ) : null}
           <span className="grid h-9 min-w-9 place-items-center rounded-full border border-white/15 bg-ink-950/30 px-3 text-[0.65rem] font-semibold tracking-[0.16em] text-bone-300 backdrop-blur-md">
             EN

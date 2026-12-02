@@ -17,6 +17,7 @@
 - Panel shows project facts (5 towers, 612 available, handover 2027) and tower facts.
 - View-filter chips (All, Sea view, Pool view, Partial sea view, Heritage museum) dim non-matching towers.
 - “Explore tower” starts the master-plan-to-tower transition video.
+- The tower **Master plan** back action plays the reversed master-plan-to-tower clip.
 - “Walk the promenade” starts the master-plan-to-promenade transition.
 - Selected tower is preserved in the URL (`/?tower=sunstone`) when returning from a tower.
 - Mobile: the panel becomes a collapsed bottom sheet and expands on selection.
@@ -99,13 +100,13 @@
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
 | `npm test` | 10 data-integrity tests pass. |
-| `npm run test:e2e` | 6 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
+| `npm run test:e2e` | 7 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, master-plan video/hover outline, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |
 | Direct deep links | `/towers/sunstone`, `/towers/sunstone/amenities/pool`, `/units/unit-2br-1a-1504/tour/2bhk-09` load. |
 | Responsive | No horizontal overflow at 390, 1440 or 1920. |
 | Console/network | No console errors and no failed media requests in the tested journey. |
-| Media weight | `public/media` is ~48 MB total, slightly above the 40 MB planning target to preserve 1080p transition quality; initial route JS ~95 KB gzip; PSV chunk ~181 KB gzip. |
+| Media weight | `public/media` is ~57 MB total, above the 40 MB planning target to preserve 1080p transition quality and include the reverse clip; initial route JS ~95 KB gzip; PSV chunk ~181 KB gzip. |
 
 ---
 

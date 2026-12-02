@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import type { Tower } from '../../data/types'
 import { project } from '../../data/project'
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapIcon } from '../../components/ui/Icons'
@@ -7,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 type TowerInfoPanelProps = {
   tower: Tower
   canTour: boolean
+  onBack: () => void
   onPool: () => void
   onPromenade: () => void
   onUnit: () => void
@@ -21,16 +21,17 @@ function Metric({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function TowerInfoPanel({ tower, canTour, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
+export function TowerInfoPanel({ tower, canTour, onBack, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
   return (
     <section className="panel-scroll pointer-events-auto absolute inset-x-0 bottom-0 z-30 max-h-[58dvh] overflow-y-auto rounded-t-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:inset-y-0 sm:left-0 sm:right-auto sm:my-auto sm:ml-6 sm:max-h-[calc(100dvh-10rem)] sm:w-[390px] sm:rounded-[1.75rem] sm:p-7 lg:ml-10">
-      <Link
-        to={`/?tower=${tower.id}`}
+      <button
+        type="button"
+        onClick={onBack}
         className="inline-flex items-center gap-2 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Master plan
-      </Link>
+      </button>
 
       <p className="eyebrow mt-6">Tower view</p>
       <h1 className="mt-2 text-4xl font-medium tracking-[-0.045em] text-white">{tower.name}</h1>

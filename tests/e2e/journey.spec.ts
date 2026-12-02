@@ -70,6 +70,19 @@ test('transition controls are hidden by default', async ({ page }) => {
   await expect(overlay).toHaveCount(0, { timeout: 8_000 })
 })
 
+test('tower back to master plan plays the reverse transition', async ({ page }) => {
+  await page.goto('/towers/sunstone')
+  await page.locator('section').getByRole('button', { name: 'Master plan' }).click()
+
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay.locator('img')).toHaveAttribute('src', /master-to-tower-reverse\.webp/)
+  await expect(overlay.locator('video')).toHaveAttribute('src', /master-to-tower-reverse-1080\.mp4/)
+  await expect(page).toHaveURL(/\/\?tower=sunstone$/)
+  await expect(overlay).toHaveCount(0, { timeout: 8_000 })
+  await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
+})
+
 test('mobile master plan stays within the viewport and opens the tower sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')

@@ -99,7 +99,7 @@ public/media/
 ├─ panoramas/            # 4096 + preview WebP
 ├─ floorplans/           # 2048 + thumbnail WebP
 ├─ cards/                # Amenity card crops
-├─ transitions/          # 1080p + 720p H.264 MP4
+├─ transitions/          # 1080p + 720p H.264 MP4, including the reverse tower → master clip
 └─ posters/              # First-frame WebP posters
 ```
 
@@ -121,7 +121,7 @@ public/media/
 2. Add a `Scene` to `exteriorScenes` in `src/data/scenes.ts`.
 3. Add an `Amenity` entry that points at the scene and a card thumbnail.
 4. Add scene hotspots to link it to the other exterior scenes.
-5. If it needs its own video transition, add the source clip to `scripts/build-media.mjs`, run the media script, and call `play(...)` from the tower/master-plan page.
+5. If it needs its own video transition, add the source clip to `scripts/build-media.mjs`, run the media script, and call `play(...)` from the tower/master-plan page. Reverse clips are generated with `buildReverseVideo`; the tower back action uses `master-to-tower-reverse`.
 
 ### Add a room or 360 scene
 
@@ -152,7 +152,7 @@ The supplied media is very large:
 
 The transition source is 8K HEVC at roughly 500 Mbps with no audio; browsers cannot be expected to play it. `scripts/build-media.mjs` uses `ffmpeg-static` with H.264, `yuv420p`, `+faststart` and no audio track. The overlay paints the cached poster frame beneath the video and fades the video in only after it can play, so the first frame is never black.
 
-Current `public/media` total: **~48 MB**. The initial route loads roughly **95 KB gzip of app JS**; the Photo Sphere Viewer chunk (~181 KB gzip) is lazy-loaded only when a 360 page opens. The master-plan page shows the still image first, then fades in the looping video once it can play; reduced-motion and save-data visitors keep the image.
+Current `public/media` total: **~57 MB**. The initial route loads roughly **95 KB gzip of app JS**; the Photo Sphere Viewer chunk (~181 KB gzip) is lazy-loaded only when a 360 page opens. The master-plan page shows the still image first, then fades in the looping video once it can play; reduced-motion and save-data visitors keep the image.
 
 ---
 
@@ -178,7 +178,7 @@ npm run build
 ```
 
 - 10 data-integrity tests verify IDs, asset existence, unit/room consistency, hotspot targets, overlay bounds and transition/master-plan video files.
-- 6 Playwright tests cover the complete desktop journey, reduced-motion behavior, hidden-by-default transition controls, the mobile master-plan sheet, the looping master-plan video + reference hover outline, and the maximum-zoom Unit Navigator.
+- 7 Playwright tests cover the complete desktop journey, reduced-motion behavior, hidden-by-default transition controls, the reverse tower → master transition, the mobile master-plan sheet, the looping master-plan video + reference hover outline, and the maximum-zoom Unit Navigator.
 - Playwright uses the installed Google Chrome via `channel: 'chrome'`. If Chrome is unavailable, change `playwright.config.ts` to a bundled browser and run `npx playwright install chromium`.
 
 Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080, mobile 390 × 844, direct deep links, browser Back, no horizontal overflow, no console errors, and no failed media requests.

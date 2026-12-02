@@ -21,6 +21,7 @@ export function TowerPage() {
     document.title = `${tower.name} — The Artery | IMKAN`
     preloadImage('/media/panoramas/pool-2048.webp')
     preloadImage('/media/posters/tower-to-pool.webp')
+    preloadImage('/media/posters/master-to-tower-reverse.webp')
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
   }, [tower])
 
@@ -42,6 +43,16 @@ export function TowerPage() {
 
   const unit = tower.unitIds.includes(unit2br.id) ? unit2br : null
   const canTour = Boolean(unit)
+
+  const handleMasterPlan = () => {
+    play({
+      base: '/media/transitions/master-to-tower-reverse',
+      poster: '/media/posters/master-to-tower-reverse.webp',
+      destination: `/?tower=${tower.id}`,
+      label: 'Back to the master plan',
+      caption: 'Tower view to master plan',
+    })
+  }
 
   const handlePool = () => {
     play({
@@ -74,13 +85,15 @@ export function TowerPage() {
       </div>
 
       <TopNav
-        crumbs={[{ label: project.name, to: `/?tower=${tower.id}` }, { label: tower.name }]}
+        crumbs={[{ label: project.name, onClick: handleMasterPlan }, { label: tower.name }]}
         masterPlanHref={`/?tower=${tower.id}`}
+        onMasterPlanClick={handleMasterPlan}
       />
 
       <TowerInfoPanel
         tower={tower}
         canTour={canTour}
+        onBack={handleMasterPlan}
         onPool={handlePool}
         onPromenade={handlePromenade}
         onUnit={handleUnit}

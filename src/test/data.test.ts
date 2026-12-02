@@ -104,12 +104,15 @@ describe('pilot data integrity', () => {
     expect(assetExists('/media/masterplan/masterplan-loop-720.mp4')).toBe(true)
   })
 
-  it('has the three transition clips and posters', () => {
+  it('has the transition clips, posters and the reverse tower-to-master clip', () => {
     for (const name of ['master-to-tower', 'tower-to-pool', 'master-to-promenade']) {
       expect(assetExists(`/media/transitions/${name}-1080.mp4`), name).toBe(true)
       expect(assetExists(`/media/transitions/${name}-720.mp4`), name).toBe(true)
       expect(assetExists(`/media/posters/${name}.webp`), name).toBe(true)
     }
+    expect(assetExists('/media/transitions/master-to-tower-reverse-1080.mp4')).toBe(true)
+    expect(assetExists('/media/transitions/master-to-tower-reverse-720.mp4')).toBe(true)
+    expect(assetExists('/media/posters/master-to-tower-reverse.webp')).toBe(true)
   })
 
   it('keeps the exterior scenes restricted to the two supplied amenities', () => {

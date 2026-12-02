@@ -172,6 +172,60 @@ async function buildVideo(name, src) {
   }
 }
 
+async function buildReverseVideo(name) {
+  for (const label of ['1080', '720']) {
+    const source = path.join(out, 'transitions', `${name}-${label}.mp4`)
+    const target = path.join(out, 'transitions', `${name}-reverse-${label}.mp4`)
+    if (!force && fs.existsSync(target) && fs.statSync(target).mtimeMs > fs.statSync(source).mtimeMs) {
+      console.log(`skip ${path.relative(root, target)}`)
+      continue
+    }
+    console.log(`reverse video ${name} ${label}p …`)
+    runFfmpeg([
+      '-y',
+      '-i',
+      source,
+      '-vf',
+      'reverse',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '24',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+      '-an',
+      target,
+    ])
+    console.log(`video ${path.relative(root, target)} ${formatMB(fs.statSync(target).size)}`)
+  }
+
+  const poster = path.join(out, 'posters', `${name}-reverse.webp`)
+  if (force || !fs.existsSync(poster)) {
+    const tmp = path.join(out, 'posters', `${name}-reverse.jpg`)
+    runFfmpeg([
+      '-y',
+      '-ss',
+      '0.05',
+      '-i',
+      path.join(out, 'transitions', `${name}-reverse-1080.mp4`),
+      '-frames:v',
+      '1',
+      '-vf',
+      'scale=1920:-2',
+      '-q:v',
+      '2',
+      tmp,
+    ])
+    await sharp(tmp).webp({ quality: 82 }).toFile(poster)
+    fs.rmSync(tmp, { force: true })
+    console.log(`poster ${path.relative(root, poster)} ${formatMB(fs.statSync(poster).size)}`)
+  }
+}
+
 if (!ffmpegPath) throw new Error('ffmpeg-static did not provide a binary')
 
 console.log('Building web media from supplied assets…')
@@ -181,4 +235,5 @@ if (!videosOnly) {
   buildMasterplanVideo()
 }
 for (const [name, src] of files.videos) await buildVideo(name, src)
+await buildReverseVideo('master-to-tower')
 console.log('Media build complete.')
