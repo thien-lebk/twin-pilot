@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState } from '../../components/ui/Feedback'
@@ -8,22 +8,26 @@ import { project } from '../../data/project'
 import { getTower } from '../../data/towers'
 import { unit2br } from '../../data/unit'
 import { preloadImage } from '../../lib/preload'
+import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { TowerInfoPanel } from './TowerInfoPanel'
 
 export function TowerPage() {
   const { towerId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { play } = useTransition()
   const tower = getTower(towerId)
+  const lang = langFrom(searchParams)
 
   useEffect(() => {
     if (!tower) return
     document.title = `${tower.name} — The Artery | IMKAN`
+    document.documentElement.lang = lang
     preloadImage('/media/panoramas/pool-2048.webp')
     preloadImage('/media/posters/tower-to-pool.webp')
     preloadImage('/media/posters/master-to-tower-reverse.webp')
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
-  }, [tower])
+  }, [lang, tower])
 
   if (!tower) {
     return (
@@ -32,7 +36,7 @@ export function TowerPage() {
           title="Tower not found"
           message="This tower is not part of the pilot data set."
           action={
-            <Button onClick={() => navigate('/')} variant="secondary">
+            <Button onClick={() => navigate(projectHref({ lang }))} variant="secondary">
               Return to the master plan
             </Button>
           }
@@ -42,7 +46,7 @@ export function TowerPage() {
   }
 
   if (tower.websiteUrl) {
-    return <Navigate to={`/?tower=${tower.id}`} replace />
+    return <Navigate to={projectHref({ tower: tower.id, lang })} replace />
   }
 
   const unit = tower.unitIds.includes(unit2br.id) ? unit2br : null
@@ -52,7 +56,7 @@ export function TowerPage() {
     play({
       base: '/media/transitions/master-to-tower-reverse',
       poster: '/media/posters/master-to-tower-reverse.webp',
-      destination: `/?tower=${tower.id}`,
+      destination: projectHref({ tower: tower.id, lang }),
       label: 'Back to the master plan',
       caption: 'Tower view to master plan',
     })
@@ -62,17 +66,17 @@ export function TowerPage() {
     play({
       base: '/media/transitions/tower-to-pool',
       poster: '/media/posters/tower-to-pool.webp',
-      destination: `/towers/${tower.id}/amenities/pool`,
+      destination: withLang(`/towers/${tower.id}/amenities/pool`, lang),
       label: 'Pool deck',
       caption: 'Tower view to pool amenity',
     })
   }
 
-  const handlePromenade = () => navigate(`/towers/${tower.id}/amenities/promenade`)
+  const handlePromenade = () => navigate(withLang(`/towers/${tower.id}/amenities/promenade`, lang))
 
   const handleUnit = () => {
     if (!unit) return
-    navigate(`/units/${unit.id}/tour/${unit.firstSceneId}`)
+    navigate(withLang(`/units/${unit.id}/tour/${unit.firstSceneId}`, lang))
   }
 
   return (
@@ -90,7 +94,7 @@ export function TowerPage() {
 
       <TopNav
         crumbs={[{ label: project.name, onClick: handleMasterPlan }, { label: tower.name }]}
-        masterPlanHref={`/?tower=${tower.id}`}
+        masterPlanHref={projectHref({ tower: tower.id, lang })}
         onMasterPlanClick={handleMasterPlan}
       />
 

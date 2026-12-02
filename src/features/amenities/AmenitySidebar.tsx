@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { Amenity } from '../../data/types'
 import { ArrowLeft, ArrowUpRight } from '../../components/ui/Icons'
 import { cn } from '../../lib/cn'
+import { langFrom, withLang } from '../../lib/projectRoutes'
 
 type AmenitySidebarProps = {
   towerId: string
@@ -48,6 +49,8 @@ function AmenityRow({ amenity, active, onSelect }: { amenity: Amenity; active: b
 }
 
 export function AmenitySidebar({ towerId, currentId, amenities, onSelect, canTour }: AmenitySidebarProps) {
+  const [searchParams] = useSearchParams()
+  const lang = langFrom(searchParams)
   const exterior = amenities.filter((amenity) => amenity.category === 'exterior')
   const interior = amenities.filter((amenity) => amenity.category === 'interior')
 
@@ -57,7 +60,7 @@ export function AmenitySidebar({ towerId, currentId, amenities, onSelect, canTou
         <div className="pointer-events-auto rounded-[1.5rem] border border-white/12 bg-ink-950/68 p-4 shadow-2xl backdrop-blur-2xl">
           <div className="flex items-center justify-between">
             <Link
-              to={`/towers/${towerId}`}
+              to={withLang(`/towers/${towerId}`, lang)}
               className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -105,7 +108,7 @@ export function AmenitySidebar({ towerId, currentId, amenities, onSelect, canTou
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 lg:hidden">
         <div className="pointer-events-auto flex gap-2 overflow-x-auto border-t border-white/10 bg-ink-950/72 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl">
           <Link
-            to={`/towers/${towerId}`}
+            to={withLang(`/towers/${towerId}`, lang)}
             className="grid h-[72px] w-[66px] shrink-0 place-items-center rounded-2xl border border-white/12 bg-white/4 text-[0.55rem] font-semibold uppercase tracking-[0.1em] text-bone-200"
           >
             <ArrowLeft className="mb-1 h-4 w-4" />

@@ -7,6 +7,7 @@ playwright-report/
 .DS_Store
 .env
 .env.*
+!.env.example
 
 # Original client media is ~1.4 GB. Keep it locally for `npm run media`;
 # the web-ready derivatives under public/media are the shipped assets.

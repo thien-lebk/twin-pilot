@@ -5,6 +5,7 @@ import { project, viewFilters } from '../data/project'
 import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
 import { towers } from '../data/towers'
 import { unit2br } from '../data/unit'
+import { makersDistrict, projectMassing } from '../features/discovery/discoveryData'
 
 const root = process.cwd()
 
@@ -98,6 +99,22 @@ describe('pilot data integrity', () => {
     }
     expect(unitSceneIds.has(unit2br.firstSceneId)).toBe(true)
     expect(assetExists(unit2br.planImage)).toBe(true)
+  })
+
+  it('has the Makers District discovery location and route', () => {
+    expect(makersDistrict.coordinates).toEqual([54.41129199179293, 24.50458480971878])
+    expect(makersDistrict.address).toBe('Makers District Al Reem Island, Abu Dhabi, UAE')
+    expect(makersDistrict.route).toBe('/abu-dhabi/makers-district?lang=en')
+  })
+
+  it('builds a white multi-building Makers District placeholder', () => {
+    const massing = projectMassing(makersDistrict)
+    expect(massing.features.length).toBeGreaterThan(10)
+    expect(
+      massing.features.every((feature) => /^#(?:f[0-9a-f]|e[0-9a-f])/i.test(feature.properties.color)),
+    ).toBe(true)
+    expect(Math.max(...massing.features.map((feature) => feature.properties.height))).toBeGreaterThan(150)
+    expect(massing.features.some((feature) => feature.properties.base !== undefined)).toBe(true)
   })
 
   it('has the looping master-plan video variants', () => {

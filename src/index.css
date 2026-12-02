@@ -214,6 +214,223 @@
   }
 }
 
+.globe-map .mapboxgl-ctrl-top-right {
+  top: 5.5rem;
+  right: 1rem;
+}
+
+@media (max-width: 640px) {
+  .globe-map .mapboxgl-ctrl-top-right {
+    top: 6.75rem;
+  }
+}
+
+.globe-map .mapboxgl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(8, 11, 16, 0.72);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(14px);
+}
+
+.globe-map .mapboxgl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}
+
+.globe-map .mapboxgl-ctrl-group button + button {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.globe-map .mapboxgl-ctrl-icon {
+  filter: invert(1) opacity(0.85);
+}
+
+.globe-map .mapboxgl-ctrl-attrib {
+  border-radius: 8px;
+  background: rgba(8, 11, 16, 0.55);
+  color: rgba(249, 246, 240, 0.7);
+  backdrop-filter: blur(8px);
+}
+
+.globe-map .mapboxgl-ctrl-attrib a {
+  color: rgba(249, 246, 240, 0.78);
+}
+
+.globe-map .mapboxgl-ctrl-logo {
+  opacity: 0.55;
+}
+
+.globe-flag-marker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(8, 11, 16, 0.74);
+  color: #f9f6f0;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.globe-flag-marker:hover,
+.globe-flag-marker:focus-visible {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(8, 11, 16, 0.88);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+
+.globe-flag-marker__pulse {
+  position: absolute;
+  inset: -7px;
+  border: 1px solid rgba(217, 192, 154, 0.55);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: marker-pulse 2.8s ease-out infinite;
+}
+
+.globe-flag-marker__flag {
+  display: block;
+  width: 32px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.globe-flag-marker__flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.globe-flag-marker__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.globe-flag-marker__label {
+  white-space: nowrap;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.globe-flag-marker__hint {
+  white-space: nowrap;
+  font-size: 0.48rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(249, 246, 240, 0.55);
+}
+
+.project-3d-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f9f6f0;
+  cursor: pointer;
+  transition: opacity 300ms ease;
+}
+
+.project-3d-marker__visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.project-3d-marker__pulse {
+  position: absolute;
+  inset: -9px;
+  border: 1px solid rgba(217, 192, 154, 0.65);
+  border-radius: 18px;
+  pointer-events: none;
+  animation: marker-pulse 2.8s ease-out infinite;
+}
+
+.project-3d-marker__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(243, 226, 194, 0.8);
+  border-radius: 15px;
+  background: rgba(8, 11, 16, 0.8);
+  color: #f3e2c2;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.project-3d-marker__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.project-3d-marker__label {
+  white-space: nowrap;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(8, 11, 16, 0.72);
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(10px);
+}
+
+.project-3d-marker:hover .project-3d-marker__icon,
+.project-3d-marker:focus-visible .project-3d-marker__icon {
+  border-color: #ffffff;
+  background: rgba(8, 11, 16, 0.94);
+}
+
+.project-3d-marker:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .globe-flag-marker {
+    padding: 5px;
+    gap: 0;
+  }
+
+  .globe-flag-marker__copy {
+    display: none;
+  }
+
+  .globe-flag-marker__flag {
+    width: 30px;
+    height: 20px;
+  }
+}
+
+@keyframes marker-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

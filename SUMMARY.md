@@ -7,10 +7,21 @@
 
 ## What was delivered
 
+### 0. Project discovery
+
+- New full-screen Mapbox GL JS globe at `/`, centered on the UAE at a closer initial zoom that shows roughly three quarters of the globe.
+- UAE flag marker and highlighted country fill.
+- Clicking the UAE runs a two-stage camera flight from the globe to Abu Dhabi and then to a closer Makers District view (zoom `16.8`, pitch `58`, bearing `-24`).
+- Makers District is marked at `54.41129199179293, 24.50458480971878` with a white `fill-extrusion` district placeholder (podiums, seven towers, roof caps and a spire) and a labelled project marker.
+- Clicking the marker opens a responsive project popup with **Explore Project**, which navigates to `/abu-dhabi/makers-district?lang=en`.
+- The globe header breadcrumb **Global projects → United Arab Emirates → Makers District** is clickable at every step for returning to the globe or re-selecting the project; the project header also links back to **Global projects**.
+- The existing master plan is now the project route; the root route is the globe.
+- Mapbox token comes from `VITE_MAPBOX_ACCESS_TOKEN`; a styled fallback is shown when it is missing or the map fails.
+
 ### 1. Master plan
 
 - Full-screen The Artery master plan with the supplied aerial render and the new looping `Master Plan View Video.mp4` (image fallback/poster; video fades in when ready).
-- Five building hotspots: the two supplied reference SVG outlines for Sunstone and Pixel District, plus normalized polygons for Towers 03–05.
+- Two active building hotspots using the supplied reference SVG outlines for Sunstone and Pixel District; Towers 03–05 remain as commented placeholders in the data until their schedules are supplied.
 - Hotspot outlines are invisible at rest, fill to 50% and show a 100% stroke on hover/focus/selection, with pulsing white location markers. Once a tower is selected, hovering another tower does not highlight it; the selected tower keeps the outline and label.
 - Hover/focus turns a building brand red with a label.
 - Click/tap selects the building and opens the left project panel.
@@ -20,7 +31,7 @@
 - Pixel District has no tower 3D view; its panel links to `https://www.imkan.ae/projects/pixel` with a **Visit website** button instead of **Explore tower**.
 - The tower **Master plan** back action plays the reversed master-plan-to-tower clip.
 - “Walk the promenade” starts the master-plan-to-promenade transition.
-- Selected tower is preserved in the URL (`/?tower=sunstone`) when returning from a tower.
+- Selected tower is preserved in the project URL (`/abu-dhabi/makers-district?lang=en&tower=sunstone`) when returning from a tower.
 - Mobile: the panel becomes a collapsed bottom sheet and expands on selection.
 
 ### 2. Tower selection
@@ -62,12 +73,12 @@
 
 ### Supporting work
 
-- Responsive layouts at 390 × 844, 1440 × 900 and 1920 × 1080.
+- Responsive layouts for the globe, project pages and 360 experiences at 390 × 844, 1440 × 900 and 1920 × 1080.
 - Loading states for images, lazy routes and panoramas; retry state for a failed panorama.
 - Poster-first transition overlay: the cached poster shows immediately and the video fades in when it can play, avoiding a black flash.
 - Optional Skip control and progress bar on transition videos; both are off by default and enabled with the `showSkip` / `showProgress` props.
 - 44 px panorama controls, keyboard-operable master-plan hotspots, Escape-to-close dialogs.
-- Typed data layer and data-integrity tests.
+- Typed data layer, central project-route helper and data-integrity tests.
 - Playwright end-to-end journey tests.
 - Media build pipeline.
 - README and this summary.
@@ -100,14 +111,14 @@
 |---|---|
 | `npm run build` | Passes; Vite production build completes. |
 | `npm run lint` | Passes. |
-| `npm test` | 10 data-integrity tests pass. |
-| `npm run test:e2e` | 10 Playwright tests pass: full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, full-bleed master-plan framing, master-plan video/hover outline, selected-only tower hover, Pixel District website link, and maximum-zoom Unit Navigator. |
+| `npm test` | 12 data-integrity tests pass. |
+| `npm run test:e2e` | 13 Playwright tests pass: globe landing fallback, globe → UAE → Makers District popup → project journey and clickable breadcrumb when a token is configured, direct project URL and browser Back, full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, full-bleed master-plan framing, master-plan video/hover outline, selected-only tower hover, Pixel District website link, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |
-| Direct deep links | `/towers/sunstone`, `/towers/sunstone/amenities/pool`, `/units/unit-2br-1a-1504/tour/2bhk-09` load. |
+| Direct deep links | `/abu-dhabi/makers-district?lang=en`, `/towers/sunstone`, `/towers/sunstone/amenities/pool` and `/units/unit-2br-1a-1504/tour/2bhk-09` load. |
 | Responsive | No horizontal overflow at 390, 1440 or 1920. |
 | Console/network | No console errors and no failed media requests in the tested journey. |
-| Media weight | `public/media` is ~57 MB total, above the 40 MB planning target to preserve 1080p transition quality and include the reverse clip; initial route JS ~95 KB gzip; PSV chunk ~181 KB gzip. |
+| Bundle/Media | Project shell JS ~95 KB gzip; Mapbox globe chunk ~533 KB gzip; PSV chunk ~181 KB gzip; `public/media` ~57 MB. |
 
 ---
 
@@ -115,24 +126,27 @@
 
 These are documented in the README and should be resolved before a production launch:
 
-1. **Tower inventory** — only Sunstone and Pixel District are evidenced; Towers 03–05 use placeholders.
-2. **Hotspot calibration** — Sunstone/Pixel use the supplied reference outlines; the third supplied outline needs its parent x/y/viewBox, and Towers 03–05 remain best-effort polygons. All need client sign-off.
-3. **Room mapping** — the 13 interior renders were unlabeled; the mapping follows Appendix A and needs confirmation.
-4. **Missing assets** — Mini Golf Course, brochure PDF, furnished floor plan, balcony/laundry/maid renders.
-5. **Brand assets** — logo is styled type; body font is Inter instead of the unknown brand font.
-6. **Unit identity** — design inconsistency between Unit 1504 and 1404; the pilot uses 1504.
-7. **Master-plan zoom/pan** — full-bleed 16:9 cover framing matches the transition video; geographic zoom/pan is a next step.
-8. **Backend features** — favourites, register interest, CRM, auth, analytics and admin are out of scope.
-9. **Visual sign-off** — layout/text follow the 23-page PDF and programme checks, but final aesthetic review should be against the Figma source.
+1. **Mapbox token** — the globe needs `VITE_MAPBOX_ACCESS_TOKEN`; a public, URL-restricted token. The no-token fallback is implemented.
+2. **3D building placeholder** — no Makers District GLB/GLTF was supplied; the marker uses a documented white multi-building `fill-extrusion` massing.
+3. **Tower inventory** — only Sunstone and Pixel District are evidenced; Towers 03–05 are commented out until schedules are supplied.
+4. **Hotspot calibration** — Sunstone/Pixel use the supplied reference outlines; the third supplied outline needs its parent x/y/viewBox. All need client sign-off.
+5. **Room mapping** — the 13 interior renders were unlabeled; the mapping follows Appendix A and needs confirmation.
+6. **Missing assets** — Mini Golf Course, brochure PDF, furnished floor plan, balcony/laundry/maid renders.
+7. **Brand assets** — logo is styled type; body font is Inter instead of the unknown brand font.
+8. **Unit identity** — design inconsistency between Unit 1504 and 1404; the pilot uses 1504.
+9. **Master-plan zoom/pan** — full-bleed 16:9 cover framing matches the transition video; geographic zoom/pan is a next step.
+10. **Backend features** — favourites, register interest, CRM, auth, analytics and admin are out of scope.
+11. **Visual sign-off** — layout/text follow the 23-page PDF and programme checks, but final aesthetic review should be against the Figma source.
 
 ---
 
 ## Suggested next steps
 
-1. Confirm tower names, floor counts, availability and view tags; replace the placeholders.
-2. Calibrate the master-plan hotspots (including positioning the third supplied outline) and the room-to-render mapping with the client.
-3. Supply the missing Mini Golf panorama, brochure and furnished plan.
-4. Replace the wordmark/font with the brand SVG and font files.
+1. Provide the final Makers District GLB/GLTF and replace the documented massing placeholder.
+2. Confirm tower names, floor counts, availability and view tags; restore Towers 03–05 when the schedule arrives.
+3. Calibrate the master-plan hotspots (including positioning the third supplied outline) and the room-to-render mapping with the client.
+4. Supply the missing Mini Golf panorama, brochure and furnished plan.
+5. Replace the wordmark/font with the brand SVG and font files.
 5. Add master-plan zoom/pan if the client wants map-style exploration.
 6. Move media to object storage/CDN and add range-request caching for production.
 7. Replace the local data modules with the planned TypeScript REST API when the backend is ready.

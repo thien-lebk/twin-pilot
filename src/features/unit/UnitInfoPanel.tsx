@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { Scene, Unit } from '../../data/types'
 import { ArrowLeft, ChevronDown, Help, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
 import { cn } from '../../lib/cn'
+import { langFrom, withLang } from '../../lib/projectRoutes'
 
 type UnitInfoPanelProps = {
   unit: Unit
@@ -24,6 +25,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpenPlan, onHelp }: UnitInfoPanelProps) {
+  const [searchParams] = useSearchParams()
+  const lang = langFrom(searchParams)
   const [open, setOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 640))
   const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? unit.rooms[0]
   const roomScenes = currentRoom.sceneIds
@@ -54,7 +57,7 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
         )}
       >
         <Link
-          to={`/towers/${unit.towerId}`}
+          to={withLang(`/towers/${unit.towerId}`, lang)}
           className="inline-flex items-center gap-2 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

@@ -4,7 +4,11 @@ import { TransitionProvider } from '../components/transitions/TransitionProvider
 import { LoadingScreen } from '../components/ui/Feedback'
 import { MasterPlanPage } from '../features/masterplan/MasterPlanPage'
 import { TowerPage } from '../features/tower/TowerPage'
+import { PROJECT_PATH } from '../lib/projectRoutes'
 
+const GlobeLandingPage = lazy(() =>
+  import('../features/discovery/GlobeLandingPage').then((module) => ({ default: module.GlobeLandingPage })),
+)
 const AmenityPage = lazy(() =>
   import('../features/amenities/AmenityPage').then((module) => ({ default: module.AmenityPage })),
 )
@@ -26,12 +30,12 @@ function NotFound() {
       <div className="max-w-md text-center">
         <p className="eyebrow mb-3">404</p>
         <h1 className="text-4xl font-medium tracking-[-0.04em] text-white">This view is not on the plan.</h1>
-        <p className="mt-3 text-sm leading-6 text-bone-300">Return to the master plan to continue the journey.</p>
+        <p className="mt-3 text-sm leading-6 text-bone-300">Return to project discovery to continue the journey.</p>
         <Link
           to="/"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-brand-500 px-6 text-sm font-medium text-white transition-colors hover:bg-brand-400"
         >
-          Back to the master plan
+          Back to project discovery
         </Link>
       </div>
     </main>
@@ -45,7 +49,8 @@ export default function App() {
       <TransitionProvider>
         <Suspense fallback={<LoadingScreen label="Loading 360°" />}>
           <Routes>
-            <Route path="/" element={<MasterPlanPage />} />
+            <Route path="/" element={<GlobeLandingPage />} />
+            <Route path={PROJECT_PATH} element={<MasterPlanPage />} />
             <Route path="/towers/:towerId" element={<TowerPage />} />
             <Route path="/towers/:towerId/amenities/:amenityId" element={<AmenityPage />} />
             <Route path="/units/:unitId" element={<UnitTourPage />} />

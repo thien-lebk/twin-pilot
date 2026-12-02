@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MapIcon } from '../ui/Icons'
 import { cn } from '../../lib/cn'
+import { projectHref } from '../../lib/projectRoutes'
 import { Logo } from './Logo'
 
 export type Crumb = {
@@ -23,7 +24,7 @@ const masterPlanClass =
 export function TopNav({
   crumbs = [],
   showMasterPlanLink = true,
-  masterPlanHref = '/',
+  masterPlanHref = projectHref(),
   onMasterPlanClick,
   className,
 }: TopNavProps) {

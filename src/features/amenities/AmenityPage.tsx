@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { ErrorState } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
@@ -8,12 +8,15 @@ import { amenities, getAmenity, getScene } from '../../data/scenes'
 import { getTower } from '../../data/towers'
 import { unit2br } from '../../data/unit'
 import { preloadImage } from '../../lib/preload'
+import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 import { AmenitySidebar } from './AmenitySidebar'
 
 export function AmenityPage() {
   const { towerId, amenityId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const lang = langFrom(searchParams)
   const tower = getTower(towerId)
   const amenity = getAmenity(amenityId)
   const scene = getScene(amenity?.sceneId)
@@ -23,13 +26,14 @@ export function AmenityPage() {
   useEffect(() => {
     if (!tower || !amenity) return
     document.title = `${amenity.name} — ${tower.name} | IMKAN`
+    document.documentElement.lang = lang
     amenities.forEach((item) => preloadImage(item.thumbnail))
-  }, [amenity, tower])
+  }, [amenity, lang, tower])
 
   useEffect(() => {
     if (!amenity || amenity.category !== 'interior' || !canTour) return
-    navigate(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`, { replace: true })
-  }, [amenity, canTour, navigate])
+    navigate(withLang(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`, lang), { replace: true })
+  }, [amenity, canTour, lang, navigate])
 
   if (!tower || !amenity || !scene) {
     return (
@@ -38,7 +42,7 @@ export function AmenityPage() {
           title="Amenity not found"
           message="This scene is not part of the pilot data set."
           action={
-            <Button variant="secondary" onClick={() => navigate('/')}>
+            <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
               Return to the master plan
             </Button>
           }
@@ -49,10 +53,10 @@ export function AmenityPage() {
 
   const handleAmenity = (nextId: string) => {
     if (nextId === '2bhk-tour') {
-      navigate(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`)
+      navigate(withLang(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`, lang))
       return
     }
-    navigate(`/towers/${tower.id}/amenities/${nextId}`)
+    navigate(withLang(`/towers/${tower.id}/amenities/${nextId}`, lang))
   }
 
   const handleScene = (nextSceneId: string) => {
@@ -63,10 +67,10 @@ export function AmenityPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
-        masterPlanHref={`/?tower=${tower.id}`}
+        masterPlanHref={projectHref({ tower: tower.id, lang })}
         crumbs={[
-          { label: project.name, to: `/?tower=${tower.id}` },
-          { label: tower.name, to: `/towers/${tower.id}` },
+          { label: project.name, to: projectHref({ tower: tower.id, lang }) },
+          { label: tower.name, to: withLang(`/towers/${tower.id}`, lang) },
           { label: amenity.name },
         ]}
       />

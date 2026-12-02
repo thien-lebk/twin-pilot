@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { ErrorState } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
@@ -7,6 +7,7 @@ import { project } from '../../data/project'
 import { getScene } from '../../data/scenes'
 import { getUnit } from '../../data/unit'
 import { preloadImage } from '../../lib/preload'
+import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
 import { FloorPlanModal } from './FloorPlanModal'
 import { HowToNavigate } from './HowToNavigate'
@@ -16,7 +17,9 @@ import { PanoramaViewer } from '../tour/PanoramaViewer'
 
 export function UnitTourPage() {
   const { unitId, sceneId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const lang = langFrom(searchParams)
   const unit = getUnit(unitId)
   const scene = getScene(sceneId ?? unit?.firstSceneId)
   const [planOpen, setPlanOpen] = useState(false)
@@ -28,16 +31,17 @@ export function UnitTourPage() {
   useEffect(() => {
     if (!unit) return
     document.title = `${unit.code} — 360 tour | IMKAN`
+    document.documentElement.lang = lang
     unit.scenes.forEach((id) => preloadImage(`/media/panoramas/${id}-1024.webp`))
-  }, [unit])
+  }, [lang, unit])
 
   useEffect(() => {
     if (!unit) return
     const target = validScene?.id ?? unit.firstSceneId
     if (sceneId !== target) {
-      navigate(`/units/${unit.id}/tour/${target}`, { replace: true })
+      navigate(withLang(`/units/${unit.id}/tour/${target}`, lang), { replace: true })
     }
-  }, [navigate, sceneId, unit, validScene?.id])
+  }, [lang, navigate, sceneId, unit, validScene?.id])
 
   if (!unit) {
     return (
@@ -46,7 +50,7 @@ export function UnitTourPage() {
           title="Unit not found"
           message="This residence is not part of the pilot data set."
           action={
-            <Button variant="secondary" onClick={() => navigate('/')}>
+            <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
               Return to the master plan
             </Button>
           }
@@ -60,7 +64,7 @@ export function UnitTourPage() {
   }
 
   const goToScene = (nextSceneId: string) => {
-    navigate(`/units/${unit.id}/tour/${nextSceneId}`, { replace: true })
+    navigate(withLang(`/units/${unit.id}/tour/${nextSceneId}`, lang), { replace: true })
   }
 
   const closeHint = () => {
@@ -71,9 +75,9 @@ export function UnitTourPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
-        masterPlanHref={`/?tower=${unit.towerId}`}
+        masterPlanHref={projectHref({ tower: unit.towerId, lang })}
         crumbs={[
-          { label: project.name, to: `/?tower=${unit.towerId}` },
+          { label: project.name, to: projectHref({ tower: unit.towerId, lang }) },
           { label: `Floor ${unit.floor}` },
           { label: unit.code },
         ]}
