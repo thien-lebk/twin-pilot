@@ -19,7 +19,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173`. The root route is the Mapbox globe. Without `MAPBOX_ACCESS_TOKEN` the page shows a configuration fallback with a direct link to the project experience.
+Open `http://localhost:5173`. The root route is the Mapbox globe. Without `VITE_MAPBOX_ACCESS_TOKEN` the page shows a configuration fallback with a direct link to the project experience.
 
 The generated web media is already included in `public/media/`. The original 1.4 GB `Assets/` folder is not required to run the app, only to rebuild the media.
 
@@ -118,7 +118,7 @@ public/media/
 
 The root route is a full-screen Mapbox GL JS globe.
 
-- **Token:** set `MAPBOX_ACCESS_TOKEN` in `.env`. Use a public token restricted to your local and deployed domains. It is a Vite client variable and will be present in the browser bundle; do not use a secret token. `.env` is ignored by git.
+- **Token:** set `VITE_MAPBOX_ACCESS_TOKEN` in `.env`. Use a public token restricted to your local and deployed domains. It is a Vite client variable and will be present in the browser bundle; do not use a secret token. `.env` is ignored by git.
 - **Style:** `mapbox://styles/mapbox/satellite-streets-v12` with `projection: 'globe'`.
 - **Initial camera:** centred on the UAE at zoom `3.1`, showing roughly three quarters of the globe rather than the whole sphere.
 - **UAE interaction:** the flag marker and the highlighted country fill run a two-stage camera flight: UAE → Abu Dhabi → Makers District.
@@ -232,7 +232,7 @@ Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080
 npm run build
 ```
 
-Set `MAPBOX_ACCESS_TOKEN` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+Set `VITE_MAPBOX_ACCESS_TOKEN` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
 
 For a production launch, move `public/media` to object storage/CDN and update the paths in `src/data` and the `media` helpers. The local pipeline is intentionally simple for the pilot.
 
@@ -242,7 +242,7 @@ For a production launch, move `public/media` to object storage/CDN and update th
 
 These are deliberate, documented gaps rather than hidden assumptions:
 
-1. **Mapbox token.** The globe requires `MAPBOX_ACCESS_TOKEN`. Without it, the landing page shows a configuration fallback and a direct project link. Use a public, URL-restricted token; Vite exposes client variables in the bundle.
+1. **Mapbox token.** The globe requires `VITE_MAPBOX_ACCESS_TOKEN`. Without it, the landing page shows a configuration fallback and a direct project link. Use a public, URL-restricted token; Vite exposes client variables in the bundle.
 2. **3D building placeholder.** No Makers District GLB/GLTF was supplied. The current marker is a documented `fill-extrusion` massing at the exact coordinates. Replace it with the final model as described above.
 3. **Tower inventory.** The design states 5 towers, 612 available units and a 2027 handover. Only “Sunstone” and “Pixel District” are evidenced. Towers 03–05 are commented out in `src/data/towers.ts` until their schedules are supplied.
 4. **Master-plan hotspots.** Sunstone and Pixel District use the two reference SVG outlines that included parent coordinates (assuming a 3840 × 2160 overlay space). The third supplied outline had no parent x/y/viewBox and is kept in `src/data/masterPlanPaths.ts` for positioning.

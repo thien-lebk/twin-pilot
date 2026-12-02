@@ -1,5 +1,5 @@
 interface ImportMetaEnv {
-  readonly MAPBOX_ACCESS_TOKEN?: string
+  readonly VITE_MAPBOX_ACCESS_TOKEN?: string
 }
 
 interface ImportMeta {

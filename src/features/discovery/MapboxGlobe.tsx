@@ -19,7 +19,7 @@ type MapboxGlobeProps = {
   onStateChange: (state: GlobeMapState) => void
 }
 
-const accessToken = import.meta.env.MAPBOX_ACCESS_TOKEN?.trim()
+const accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN?.trim()
 
 export function hasMapboxToken(): boolean {
   return Boolean(accessToken)
