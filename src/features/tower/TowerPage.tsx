@@ -8,7 +8,6 @@ import { project } from '../../data/project'
 import { getTower } from '../../data/towers'
 import { unit2br } from '../../data/unit'
 import { preloadImage } from '../../lib/preload'
-import { AmenityRail } from './AmenityRail'
 import { TowerInfoPanel } from './TowerInfoPanel'
 
 export function TowerPage() {
@@ -71,8 +70,6 @@ export function TowerPage() {
           className="media-cover"
           fetchPriority="high"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/20 to-ink-950/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink-950/75 via-transparent to-ink-950/35" />
       </div>
 
       <TopNav
@@ -87,8 +84,6 @@ export function TowerPage() {
         onPromenade={handlePromenade}
         onUnit={handleUnit}
       />
-
-      <AmenityRail canTour={canTour} onPool={handlePool} onPromenade={handlePromenade} onUnit={handleUnit} />
 
       <div className="pointer-events-none absolute right-6 top-28 z-20 hidden text-right lg:block">
         <p className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-bone-300/80">Exterior view</p>
