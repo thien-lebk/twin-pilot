@@ -21,8 +21,8 @@ enum EnquiryStatus {
 }
 
 model Project {
-  id             String     @id
-  slug           String     @unique
+  id             String      @id
+  slug           String      @unique
   name           String
   location       String
   city           String
@@ -36,7 +36,7 @@ model Project {
   heroImage      String?
   translations   Json?
   seo            Json?
-  published      Boolean    @default(true)
+  published      Boolean     @default(true)
   towers         Tower[]
   masterplan     Masterplan?
   amenities      Amenity[]
@@ -47,8 +47,8 @@ model Project {
 }
 
 model Tower {
-  id             String   @id
-  slug           String   @unique
+  id             String  @id
+  slug           String  @unique
   projectId      String
   name           String
   code           String
@@ -63,9 +63,9 @@ model Tower {
   description    String
   translations   Json?
   seo            Json?
-  sortOrder      Int      @default(0)
-  published      Boolean  @default(true)
-  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sortOrder      Int     @default(0)
+  published      Boolean @default(true)
+  project        Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   units          Unit[]
 
   createdAt DateTime @default(now())
@@ -75,7 +75,7 @@ model Tower {
 }
 
 model Unit {
-  id           String     @id
+  id           String              @id
   towerId      String
   unitTypeId   String?
   code         String
@@ -95,12 +95,12 @@ model Unit {
   firstSceneId String
   translations Json?
   seo          Json?
-  status       String     @default("available")
+  status       String              @default("available")
   price        Float?
-  currency     String     @default("AED")
-  published    Boolean    @default(true)
-  tower        Tower      @relation(fields: [towerId], references: [id], onDelete: Cascade)
-  unitType     UnitType?  @relation(fields: [unitTypeId], references: [id], onDelete: SetNull)
+  currency     String              @default("AED")
+  published    Boolean             @default(true)
+  tower        Tower               @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  unitType     UnitType?           @relation(fields: [unitTypeId], references: [id], onDelete: SetNull)
   history      UnitStatusHistory[]
 
   createdAt DateTime @default(now())
@@ -110,49 +110,49 @@ model Unit {
 }
 
 model UnitStatusHistory {
-  id             String     @id @default(cuid())
+  id             String   @id @default(cuid())
   unitId         String
   previousStatus String?
   status         String
   price          Float?
   actor          String?
   note           String?
-  unit           Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  createdAt      DateTime   @default(now())
+  unit           Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
 
   @@index([unitId, createdAt])
 }
 
 model Scene {
-  id        String   @id
-  kind      String   @default("panorama")
-  src       String
-  preview   String
-  title     String
-  roomId    String?
-  caption   String
-  hotspots  Json
+  id           String  @id
+  kind         String  @default("panorama")
+  src          String
+  preview      String
+  title        String
+  roomId       String?
+  caption      String
+  hotspots     Json
   translations Json?
-  seo       Json?
-  published Boolean  @default(true)
+  seo          Json?
+  published    Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Amenity {
-  id          String   @id
-  projectId   String
-  name        String
-  category    String
-  sceneId     String
-  thumbnail   String
-  description String
+  id           String  @id
+  projectId    String
+  name         String
+  category     String
+  sceneId      String
+  thumbnail    String
+  description  String
   translations Json?
   seo          Json?
-  sortOrder    Int      @default(0)
-  published    Boolean  @default(true)
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sortOrder    Int     @default(0)
+  published    Boolean @default(true)
+  project      Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -161,21 +161,21 @@ model Amenity {
 }
 
 model Masterplan {
-  id        String   @id
-  projectId String   @unique
+  id        String  @id
+  projectId String  @unique
   image     String
   video     String?
   poster    String?
-  published Boolean  @default(true)
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  published Boolean @default(true)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model UnitType {
-  id           String     @id
-  code         String     @unique
+  id           String      @id
+  code         String      @unique
   name         String
   projectId    String?
   bedrooms     Int
@@ -186,7 +186,7 @@ model UnitType {
   rooms        Json?
   scenes       Json?
   firstSceneId String
-  published    Boolean    @default(true)
+  published    Boolean     @default(true)
   units        Unit[]
   floorPlans   FloorPlan[]
 
@@ -212,7 +212,7 @@ model FloorPlan {
 }
 
 model TransitionClip {
-  id        String   @id
+  id        String  @id
   projectId String?
   fromView  String
   toView    String
@@ -220,18 +220,18 @@ model TransitionClip {
   poster    String
   label     String
   caption   String
-  sortOrder Int      @default(0)
-  published Boolean  @default(true)
+  sortOrder Int     @default(0)
+  published Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model ViewFilter {
-  id        String   @id
+  id        String  @id
   label     String
-  sortOrder Int      @default(0)
-  published Boolean  @default(true)
+  sortOrder Int     @default(0)
+  published Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -248,35 +248,100 @@ model SiteSettings {
 }
 
 model MediaAsset {
-  id        String   @id @default(cuid())
-  key       String   @unique
+  id        String     @id @default(cuid())
+  key       String     @unique
   url       String
   mimeType  String
   width     Int?
   height    Int?
   duration  Float?
   alt       String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  blob      MediaBlob?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model MediaBlob {
+  key       String      @id
+  data      Bytes
+  mimeType  String
+  size      Int
+  asset     MediaAsset? @relation(fields: [key], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  createdAt DateTime    @default(now())
 }
 
 model Enquiry {
-  id         String        @id @default(cuid())
-  projectId  String?
-  unitId     String?
-  name       String
-  email      String?
-  phone      String?
-  message    String?
-  consent    Boolean
-  language   String        @default("en")
-  source     String?
-  status     String        @default("received")
-  project    Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  id        String   @id @default(cuid())
+  projectId String?
+  unitId    String?
+  name      String
+  email     String?
+  phone     String?
+  message   String?
+  consent   Boolean
+  language  String   @default("en")
+  source    String?
+  status    String   @default("received")
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([projectId, createdAt])
+}
+
+model AdminRole {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  permissions Json        @default("{}")
+  users       AdminUser[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model AdminUser {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String
+  roleId       String
+  active       Boolean         @default(true)
+  lastLoginAt  DateTime?
+  role         AdminRole       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions     AdminSession[]
+  auditLogs    AdminAuditLog[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  csrfToken String
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AdminAuditLog {
+  id        String     @id @default(cuid())
+  actorId   String?
+  actor     AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime   @default(now())
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
 }

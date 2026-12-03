@@ -16,6 +16,7 @@ const AmenityPage = lazy(() =>
 const UnitTourPage = lazy(() =>
   import('../features/unit/UnitTourPage').then((module) => ({ default: module.UnitTourPage })),
 )
+const AdminApp = lazy(() => import('../admin/AdminApp'))
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -51,6 +52,7 @@ export default function App() {
         <Suspense fallback={<LoadingScreen label="Loading 360°" />}>
           <Routes>
             <Route path="/" element={<GlobeLandingPage />} />
+            <Route path="/admin/*" element={<AdminApp />} />
             <Route element={<ProjectDataLayout />}>
               <Route path={PROJECT_PATH} element={<MasterPlanPage />} />
               <Route path="/towers/:towerId" element={<TowerPage />} />

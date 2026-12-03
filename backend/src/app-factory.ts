@@ -1,3 +1,4 @@
+import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
@@ -5,6 +6,8 @@ import { PrismaClient } from '@prisma/client'
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify'
 import { ZodError } from 'zod'
 import { prisma as defaultPrisma } from './db.js'
+import { registerAdminRoutes } from './admin/routes.js'
+import { registerMediaRoutes } from './admin/media.js'
 import {
   amenityDto,
   masterplanDto,
@@ -114,7 +117,12 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
   await app.register(rateLimit, { global: false })
 
+  await app.register(cookie)
+
   await app.register(cors, {
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'X-CSRF-Token'],
     origin: (origin, callback) => {
       if (!origin || origins.has(origin)) {
         callback(null, true)
@@ -143,6 +151,9 @@ export async function buildApp(options: BuildAppOptions = {}) {
     },
   })
 
+
+  await registerAdminRoutes(app, db)
+  await registerMediaRoutes(app, db)
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
