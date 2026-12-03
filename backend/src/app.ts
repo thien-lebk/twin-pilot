@@ -10,7 +10,15 @@ const fastify = Fastify({
 
 await buildApp({ instance: fastify })
 
-await fastify.listen({
-  port: Number(process.env.PORT ?? 3000),
-  host: '0.0.0.0',
-})
+// Vercel stubs http.Server.listen() while importing the entrypoint and
+// captures the server instance. Do not await this call: the stub never emits
+// the listening event, so awaiting would block module initialization.
+fastify
+  .listen({
+    port: Number(process.env.PORT ?? 3000),
+    host: '0.0.0.0',
+  })
+  .catch((error: unknown) => {
+    fastify.log.error(error)
+    process.exitCode = 1
+  })

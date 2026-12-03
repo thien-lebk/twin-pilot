@@ -51,10 +51,10 @@ MEDIA_BASE_URL=
 Vercel's native Fastify integration detects an entrypoint named `src/app.ts`, `src/index.ts` or `src/server.ts` and expects it to create the Fastify instance and call `listen()`. The project is structured as:
 
 - `src/app-factory.ts` — route registration and the reusable `buildApp()` factory.
-- `src/app.ts` — Vercel entrypoint: creates the Fastify instance directly, passes it to `buildApp({ instance })`, and calls `fastify.listen()` so Vercel's Fastify detection can identify it.
+- `src/app.ts` — Vercel entrypoint: creates the Fastify instance directly, passes it to `buildApp({ instance })`, and calls `fastify.listen()` so Vercel's Fastify detection can identify it. Do not `await` this call: Vercel temporarily stubs `http.Server.listen()` during entrypoint import, so awaiting would block initialization.
 - `src/server.ts` — local development server with signal handling.
 
-Do not put the custom Lambda adapter back into `app-factory.ts`; native Vercel Fastify integration manages the HTTP lifecycle. The direct `import Fastify from 'fastify'` and `fastify.listen()` in `src/app.ts` are intentional: Vercel's framework detection uses them to discover the entrypoint.
+Do not put the custom Lambda adapter back into `app-factory.ts`; native Vercel Fastify integration manages the HTTP lifecycle. The direct `import Fastify from 'fastify'`, the `Fastify()` instance and the non-awaited `fastify.listen()` in `src/app.ts` are intentional: Vercel's framework detection uses them to discover the entrypoint, and its runtime intercepts `listen()` to capture the server.
 
 Required Vercel environment variables:
 
