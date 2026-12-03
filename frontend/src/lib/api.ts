@@ -18,6 +18,12 @@ import type {
 import { projectHref } from './projectRoutes'
 import { apiBaseUrl } from './dataSource'
 
+// Uploaded files are served by this API (/v1/media/...), while design media and
+// the generated web derivatives stay on the frontend origin (/media/...).
+function apiMediaUrl(url: string): string {
+  return url.startsWith('/v1/') ? `${apiBaseUrl}${url}` : url
+}
+
 type ApiCoordinates = {
   latitude: number
   longitude: number
@@ -188,7 +194,7 @@ function toTower(dto: ApiTower): Tower {
     name: dto.name,
     code: dto.code,
     projectId: dto.projectId,
-    heroImage: dto.heroImage,
+    heroImage: dto.heroImage ? apiMediaUrl(dto.heroImage) : dto.heroImage,
     hotspot: dto.hotspot,
     overlay: dto.overlay ?? undefined,
     websiteUrl: dto.websiteUrl ?? undefined,
@@ -207,7 +213,7 @@ function toAmenity(dto: ApiAmenity): Amenity {
     name: dto.name,
     category: dto.category,
     sceneId: dto.sceneId,
-    thumbnail: dto.thumbnail,
+    thumbnail: apiMediaUrl(dto.thumbnail),
     description: dto.description,
   }
 }
@@ -216,8 +222,8 @@ function toScene(dto: ApiScene): Scene {
   return {
     id: dto.id,
     kind: 'panorama',
-    src: dto.src,
-    preview: dto.preview,
+    src: apiMediaUrl(dto.src),
+    preview: apiMediaUrl(dto.preview),
     title: dto.title,
     roomId: dto.roomId ?? undefined,
     caption: dto.caption,
@@ -245,7 +251,7 @@ function toUnit(dto: ApiUnit): Unit {
     parking: dto.parking,
     areas: dto.areas,
     views: dto.views,
-    planImage: dto.planImage,
+    planImage: apiMediaUrl(dto.planImage),
     planAspect: dto.planAspect,
     rooms: dto.rooms,
     scenes: dto.scenes,
@@ -255,9 +261,9 @@ function toUnit(dto: ApiUnit): Unit {
 
 function toMasterplan(dto: ApiMasterplan | null): Masterplan {
   return {
-    image: dto?.image ?? '/media/masterplan/master-plan-view-1920.webp',
-    video: dto?.video ?? undefined,
-    poster: dto?.poster ?? undefined,
+    image: dto?.image ? apiMediaUrl(dto.image) : '/media/masterplan/master-plan-view-1920.webp',
+    video: dto?.video ? apiMediaUrl(dto.video) : undefined,
+    poster: dto?.poster ? apiMediaUrl(dto.poster) : undefined,
   }
 }
 

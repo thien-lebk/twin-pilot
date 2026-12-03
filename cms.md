@@ -14,8 +14,7 @@ duplicated content model.
 - **Arabic-ready.** `translations` and `seo` JSON columns stay editable per record, so a second
   language does not require a second admin.
 
-Directus is no longer required. The `cms/` folder and `cms:*` scripts remain in the repository for
-comparison only.
+Directus is no longer required, and its tooling has been removed from the repository.
 
 ## Setup
 
@@ -73,14 +72,52 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 |---|---|---|
 | Dashboard | `/admin` | Record counts per collection. |
 | Country | `/admin/Country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
-| Project, Tower, Unit, Unit Type, Amenity, Scene, Masterplan, Floor Plan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
+| Project, Tower, Unit, Amenity, Scene, Masterplan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
 | 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
 | Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
-| Floor plans | `/admin/FloorPlan/<id>` | Room hotspots on the plan, each with its 360 scenes. |
+| Unit floor plan | `/admin/Unit/<id>` | Room hotspots on the unit plan, each with its 360 scenes. |
+| Unit status history | `/admin/UnitStatusHistory` | Read-only log. A row is written automatically whenever a unit's status or price changes: previous status, new status, price, admin email and time. |
 | Media | `/admin/MediaAsset` | Uploads create the asset and store the file. |
 | Users | `/admin/users` | Create, rename, change role, deactivate, reset password. |
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
+
+Collection URLs are lowercase slugs derived from the model name — `/admin/unit`,
+`/admin/unit-status-history`, `/admin/transition-clip` — and the older
+`/admin/Unit/...` spelling still resolves.
+
+Fields with a fixed set of values render as a select instead of a free text box. The API publishes
+the options in the admin schema, taken from the Prisma enums, so `Unit.status`
+(`available`, `reserved`, `sold`, `coming_soon`) and `Enquiry.status`
+(`received`, `contacted`, `closed`) cannot drift from the database. `Unit.currency` offers the
+short list in [`catalog.ts`](backend/src/admin/catalog.ts). `Unit.price` is marked `format: money`
+and is edited with a thousands separator (`1,250,000`) while the stored value stays a number.
+
+JSON columns that hold a plain list of strings are picked, not typed:
+
+| Field | Widget | Options from |
+|---|---|---|
+| `Unit.views` | chips | the unit view labels in the catalogue (`Sea view`, `Partial sea view`, `Pool view`, `Heritage Museum view`) |
+| `Tower.views` | chips | `ViewFilter` records (`sea`, `pool`, `partial-sea`, `heritage`), which is what the master-plan filter bar matches; the `all` filter is excluded |
+| `Unit.scenes` | checkbox list | the `Scene` collection |
+
+A value that is stored but missing from the option list still appears, marked *not in the list*, so
+saving never silently drops content. `translations` and `seo` stay in the schema but are hidden in
+every form until the Arabic and SEO phases start.
+
+`UnitStatusHistory` is **append-only and read-only**. It is written by the API, not by editors: a
+`Unit` save that changes `status` or `price` inserts a row with the previous status, the new status,
+the price, the admin's email and a timestamp. The CMS lists it, and the record view, the collection's
+New button and the write/delete ticks in Roles are all disabled — the API answers 403 to any
+create, update or delete on it. It is the sales-facing counterpart to the technical Activity log:
+one answers "why does this unit read sold at 1.2M", the other "which record changed at 14:32".
+
+`UnitType` and `FloorPlan` are deliberately **not** exposed in the CMS. Everything the public app
+renders — plan image, room positions, 360 scenes, bedrooms, bathrooms and areas — is stored on the
+`Unit` record itself, so a unit type record would only duplicate it. The two tables stay in the
+Prisma schema with their data, and `Unit.unitTypeId` is hidden from the form rather than deleted, so
+exposing them later (once a type is shared by many units, or one type spans several floor plans) is
+two lines in [`backend/src/admin/catalog.ts`](backend/src/admin/catalog.ts) plus a roles pass.
 
 ### Countries and the globe
 
@@ -114,8 +151,8 @@ Records that use a generated id (`Media Asset`) hide the field entirely.
 
   `Tower.hotspot` is a legacy fallback for towers without an overlay and is no longer edited here —
   the field is kept in the payload untouched and defaults to `[]` for new towers.
-- **Unit rooms** (`Unit.rooms`) and **floor-plan rooms** (`FloorPlan.rooms`): the same editor draws the
-  room pins on the floor plan (`Unit.planImage` / `FloorPlan.image`). Two ways to add a room:
+- **Unit rooms** (`Unit.rooms`): the editor draws the room pins on the unit plan (`Unit.planImage`).
+  Two ways to add a room:
   - fill in the **New room** card first (label, short label, 360 scenes), press **Place a room**, then
     click the plan — the room is created with exactly those values at that position;
   - or just click the plan for a quick room, then complete its details in the list.
@@ -132,7 +169,7 @@ the UI.
 
 | Storage | When | How |
 |---|---|---|
-| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. |
+| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. `BLOB_ACCESS` must match the store: `public` (default) stores the blob URL directly, `private` stores `/v1/media/blob/<pathname>` and the API streams the bytes, because a private store answers 403 to anyone else. |
 | `database` | No token (local development) | `POST /v1/admin/media/upload` takes a base64 data URL, capped at 6 MB, stores the bytes in `MediaBlob` and serves them from `/v1/media/<key>`. |
 
 Both paths reject anything that is not PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM and write a `MediaAsset`
@@ -143,7 +180,11 @@ so `POST /v1/admin/media/upload-session` (cookie + CSRF) exchanges the admin ses
 10-minute HMAC token that the upload route accepts as `Authorization: Bearer`. The session is
 re-checked on every mint, so a revoked user cannot upload.
 
-`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery.
+`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery. Blob
+pathnames carry a random suffix, so a private-store file is not guessable even though its proxy
+route is open. Media stored in a record (`heroImage`, `planImage`, `src`) is either a `/media/...`
+design asset or a `/v1/media/...` upload; the public adapter in `frontend/src/lib/api.ts` turns the
+latter into an absolute API URL, which is what makes an uploaded file render on the site.
 
 ## Permissions
 

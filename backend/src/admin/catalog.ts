@@ -9,8 +9,6 @@ export const ADMIN_MODELS = [
   'Scene',
   'Amenity',
   'Masterplan',
-  'UnitType',
-  'FloorPlan',
   'TransitionClip',
   'ViewFilter',
   'SiteSettings',
@@ -20,11 +18,17 @@ export const ADMIN_MODELS = [
 
 export type AdminModel = (typeof ADMIN_MODELS)[number]
 
+// Collections the CMS may display but never write: rows are produced by the API itself.
+const READ_ONLY_MODELS = new Set<string>(['UnitStatusHistory'])
+
+export function isReadOnlyModel(name: string): boolean {
+  return READ_ONLY_MODELS.has(name)
+}
+
 const relationTargets: Record<string, string> = {
   countryId: 'Country',
   projectId: 'Project',
   towerId: 'Tower',
-  unitTypeId: 'UnitType',
   unitId: 'Unit',
   sceneId: 'Scene',
 }
@@ -38,8 +42,6 @@ const displayFields: Record<string, string> = {
   Scene: 'title',
   Amenity: 'name',
   Masterplan: 'id',
-  UnitType: 'name',
-  FloorPlan: 'name',
   TransitionClip: 'label',
   ViewFilter: 'label',
   SiteSettings: 'id',
@@ -56,13 +58,41 @@ const listFields: Record<string, string[]> = {
   Scene: ['title', 'roomId', 'published'],
   Amenity: ['name', 'category', 'sceneId', 'published'],
   Masterplan: ['projectId', 'image', 'published'],
-  UnitType: ['name', 'code', 'bedrooms', 'published'],
-  FloorPlan: ['name', 'unitTypeId', 'level', 'published'],
   TransitionClip: ['label', 'fromView', 'toView', 'published'],
   ViewFilter: ['label', 'sortOrder', 'published'],
   SiteSettings: ['id', 'defaultLanguage', 'defaultProjectSlug'],
   MediaAsset: ['key', 'mimeType', 'url'],
   Enquiry: ['name', 'email', 'status', 'createdAt'],
+}
+
+// Columns stay `String` in the database so the API and the public filters can
+// keep comparing plain strings, but the admin offers the values that exist.
+function enumValues(name: string): string[] {
+  return Prisma.dmmf.datamodel.enums.find((item) => item.name === name)?.values.map((value) => value.name) ?? []
+}
+
+const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'INR']
+
+// Unit.views stores the label shown on the unit panel; Tower.views stores the
+// ViewFilter ids the master-plan filter bar uses.
+const UNIT_VIEW_LABELS = ['Sea view', 'Partial sea view', 'Pool view', 'Heritage Museum view']
+
+const fieldOptions: Record<string, Record<string, readonly string[]>> = {
+  Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES, views: UNIT_VIEW_LABELS },
+  Enquiry: { status: enumValues('EnquiryStatus') },
+}
+
+// Widget hints for JSON columns that hold a simple list of strings.
+// `tags` uses the options above, `view-filters` and `scene-ids` load their
+// options from the ViewFilter and Scene collections.
+const fieldFormats: Record<string, Record<string, string>> = {
+  Unit: { price: 'money', views: 'tags', scenes: 'scene-ids' },
+  Tower: { views: 'view-filters' },
+}
+
+/** URL-friendly collection name: UnitStatusHistory → unit-status-history. */
+export function modelSlug(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
 const modelMap = new Map(Prisma.dmmf.datamodel.models.map((model) => [model.name, model]))
@@ -95,6 +125,8 @@ export function adminSchema() {
     const idField = model.fields.find((field) => field.isId)?.name ?? 'id'
     return {
       name,
+      slug: modelSlug(name),
+      readOnly: isReadOnlyModel(name),
       displayField: modelDisplayField(name),
       listFields: modelListFields(name),
       idField,
@@ -115,6 +147,8 @@ export function adminSchema() {
               : null,
           editable: field.name !== 'createdAt' && field.name !== 'updatedAt',
           relation: targetForField(field.name) ?? null,
+          options: fieldOptions[name]?.[field.name] ?? null,
+          format: fieldFormats[name]?.[field.name] ?? null,
         })),
     }
   })

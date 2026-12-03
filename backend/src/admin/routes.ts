@@ -6,6 +6,7 @@ import {
   adminSchema,
   getModel,
   isAdminModel,
+  isReadOnlyModel,
   modelDisplayField,
   modelListFields,
   targetForField,
@@ -441,6 +442,7 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
   app.post('/v1/admin/:collection', { preHandler: (request, reply) => requireAdmin(db, request, reply) }, async (request, reply) => {
     const collection = (request.params as { collection: string }).collection
     if (!isAdminModel(collection) || !request.adminContext) return reply.code(404).send({ error: 'Unknown collection' })
+    if (isReadOnlyModel(collection)) return reply.code(403).send({ error: `${collection} is read-only` })
     if (!requirePermission(request.adminContext, collection, 'write', reply) || !requireCsrf(request, reply)) return
 
     try {
@@ -456,6 +458,7 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
   app.patch('/v1/admin/:collection/:id', { preHandler: (request, reply) => requireAdmin(db, request, reply) }, async (request, reply) => {
     const { collection, id } = request.params as { collection: string; id: string }
     if (!isAdminModel(collection) || !request.adminContext) return reply.code(404).send({ error: 'Unknown collection' })
+    if (isReadOnlyModel(collection)) return reply.code(403).send({ error: `${collection} is read-only` })
     if (!requirePermission(request.adminContext, collection, 'write', reply) || !requireCsrf(request, reply)) return
 
     const delegate = modelDelegate(db, collection)
@@ -493,6 +496,7 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
   app.delete('/v1/admin/:collection/:id', { preHandler: (request, reply) => requireAdmin(db, request, reply) }, async (request, reply) => {
     const { collection, id } = request.params as { collection: string; id: string }
     if (!isAdminModel(collection) || !request.adminContext) return reply.code(404).send({ error: 'Unknown collection' })
+    if (isReadOnlyModel(collection)) return reply.code(403).send({ error: `${collection} is read-only` })
     if (!requirePermission(request.adminContext, collection, 'delete', reply) || !requireCsrf(request, reply)) return
 
     const delegate = modelDelegate(db, collection)

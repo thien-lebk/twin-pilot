@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { upload as uploadToBlob } from '@vercel/blob/client'
 import {
   listCollection,
@@ -20,6 +20,21 @@ type Props = {
   disabled?: boolean
 }
 
+// Blob pathnames end up in URLs and `src` attributes, so drop spaces and any
+// punctuation a browser would have to escape.
+function safeMediaName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot).toLowerCase() : ''
+  const slug = base
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 60)
+  return `${slug || 'asset'}${extension}`
+}
+
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -36,6 +51,13 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [maxBytes, setMaxBytes] = useState<number | null>(null)
+
+  useEffect(() => {
+    mediaConfig()
+      .then((config) => setMaxBytes(config.maxBytes))
+      .catch(() => setMaxBytes(null))
+  }, [])
 
   const openLibrary = async () => {    setError('')
     try {
@@ -65,24 +87,26 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
         // The file goes straight to Vercel Blob, so serverless body limits and
         // the API instance never see the bytes.
         const session = await uploadSession()
-        const blob = await uploadToBlob(file.name, file, {
-          access: 'public',
+        const blob = await uploadToBlob(safeMediaName(file.name), file, {
+          access: config.access ?? 'public',
           handleUploadUrl: uploadEndpoint(),
           headers: { authorization: `Bearer ${session.token}` },
           multipart: file.size > 8 * 1024 * 1024,
           onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
         })
-        await registerUploadedMedia({
+        const registered = await registerUploadedMedia({
           url: blob.url,
           pathname: blob.pathname,
           contentType: blob.contentType ?? file.type,
         })
-        onChange(blob.url)
+        // A private store rejects anonymous reads, so the API returns the URL
+        // content should store (a /v1/media/blob path) instead of blob.url.
+        onChange(registered.asset.url)
         return
       }
 
       const dataUrl = await readAsDataUrl(file)
-      const result = await uploadMedia({ filename: file.name, dataUrl })
+      const result = await uploadMedia({ filename: safeMediaName(file.name), dataUrl })
       onChange(result.asset.url)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Upload failed')
@@ -124,7 +148,10 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
             Clear
           </button>
         ) : null}
-        <span className="text-[0.6rem] text-bone-500">PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM · max 6 MB</span>
+        <span className="text-[0.6rem] text-bone-500">
+          PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM
+          {maxBytes ? ` · max ${Math.round(maxBytes / (1024 * 1024))} MB` : ''}
+        </span>
       </div>
 
       {url ? (
