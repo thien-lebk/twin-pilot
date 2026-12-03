@@ -40,7 +40,7 @@ ADMIN_PASSWORD=change-me-please
 ADMIN_NAME=CMS Administrator
 ```
 
-Frontend environment (`.env`):
+Frontend environment (`frontend/.env`):
 
 ```env
 VITE_API_URL=http://localhost:8787

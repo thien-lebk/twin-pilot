@@ -6,6 +6,8 @@ import ffmpegPath from 'ffmpeg-static'
 import sharp from 'sharp'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+// The original 1.4 GB `Assets/` folder stays at the repository root, outside frontend/.
+const repoRoot = path.resolve(root, '..')
 const out = path.join(root, 'public', 'media')
 const force = process.argv.includes('--force')
 const videosOnly = process.argv.includes('--videos-only')
@@ -65,12 +67,12 @@ async function buildImage(job) {
     if (
       !force &&
       fs.existsSync(target) &&
-      fs.statSync(target).mtimeMs > fs.statSync(path.join(root, job.src)).mtimeMs
+      fs.statSync(target).mtimeMs > fs.statSync(path.join(repoRoot, job.src)).mtimeMs
     ) {
       console.log(`skip ${path.relative(root, target)}`)
       continue
     }
-    await sharp(path.join(root, job.src))
+    await sharp(path.join(repoRoot, job.src))
       .rotate()
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: job.quality, effort: 5 })
@@ -90,7 +92,7 @@ async function buildCards() {
   for (const [name, src] of cards) {
     const target = path.join(out, 'cards', `${name}-960.webp`)
     if (!force && fs.existsSync(target)) continue
-    await sharp(path.join(root, src))
+    await sharp(path.join(repoRoot, src))
       .rotate()
       .resize({ width: 960, height: 640, fit: 'cover', position: 'centre' })
       .webp({ quality: 80, effort: 5 })
@@ -105,7 +107,7 @@ function runFfmpeg(args) {
 
 function buildMasterplanVideo() {
   ensure('masterplan')
-  const source = path.join(root, files.masterplanVideo)
+  const source = path.join(repoRoot, files.masterplanVideo)
   const outputs = [
     ['masterplan-loop-1080.mp4', ['-c', 'copy']],
     [
@@ -128,7 +130,7 @@ function buildMasterplanVideo() {
 async function buildVideo(name, src) {
   ensure('transitions')
   ensure('posters')
-  const source = path.join(root, src)
+  const source = path.join(repoRoot, src)
   const variants = [
     ['1080', 1920],
     ['720', 1280],

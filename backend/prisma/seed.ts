@@ -1,10 +1,10 @@
 import 'dotenv/config'
 import { PrismaClient, type Prisma } from '@prisma/client'
-import { project, viewFilters } from '../../src/data/project'
-import { towers } from '../../src/data/towers'
-import { unit2br } from '../../src/data/unit'
-import { allScenes, amenities } from '../../src/data/scenes'
-import { makersDistrict, uae } from '../../src/features/discovery/discoveryData'
+import { project, viewFilters } from '../../frontend/src/data/project'
+import { towers } from '../../frontend/src/data/towers'
+import { unit2br } from '../../frontend/src/data/unit'
+import { allScenes, amenities } from '../../frontend/src/data/scenes'
+import { makersDistrict, uae } from '../../frontend/src/features/discovery/discoveryData'
 
 const prisma = new PrismaClient()
 
