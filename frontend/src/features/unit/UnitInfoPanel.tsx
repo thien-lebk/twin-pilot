@@ -44,8 +44,10 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
   const [searchParams] = useSearchParams()
   const lang = langFrom(searchParams)
   const [open, setOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 640))
-  const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? unit.rooms[0]
-  const roomScenes = currentRoom.sceneIds
+  // A unit can exist without rooms yet (Rooms is optional in the CMS), so the
+  // panel must survive an empty room list instead of blanking the page.
+  const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? unit.rooms[0] ?? null
+  const roomScenes = (currentRoom?.sceneIds ?? [])
     .map((id) => (unit.scenes.includes(id) ? id : null))
     .filter((id): id is string => Boolean(id))
 
@@ -156,7 +158,7 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
 
         <div className="mt-3 grid grid-cols-2 gap-1.5">
           {unit.rooms.map((room) => {
-            const active = room.id === currentRoom.id
+            const active = room.id === currentRoom?.id
             return (
               <button
                 key={room.id}
@@ -182,7 +184,7 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
         {roomScenes.length > 1 ? (
           <div className="mt-4">
             <p className="text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-bone-500">
-              Views in {currentRoom.shortLabel}
+              Views in {currentRoom?.shortLabel}
             </p>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
               {roomScenes.map((sceneId, index) => {
