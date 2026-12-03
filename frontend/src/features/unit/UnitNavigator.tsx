@@ -26,7 +26,7 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
   return (
     <aside
       aria-label="Unit navigator"
-      className="pointer-events-auto absolute left-3 top-20 z-20 w-[132px] sm:bottom-24 sm:left-[430px] sm:top-auto sm:w-[190px] lg:bottom-6 lg:left-[450px]"
+      className="pointer-events-auto absolute left-3  top-20 z-20 w-[132px] sm:bottom-24 sm:left-[430px] sm:top-auto sm:w-[190px] lg:bottom-24 lg:left-auto lg:right-6"
     >
       <div className="rounded-2xl border border-white/12 bg-ink-950/72 p-2.5 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-3.5">
         <div className="flex items-center justify-between gap-2">

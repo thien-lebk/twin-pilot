@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Scene, Unit } from '../../data/types'
-import { ArrowLeft, ChevronDown, Help, MapIcon } from '../../components/ui/Icons'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Help, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
 import { cn } from '../../lib/cn'
 import { langFrom, withLang } from '../../lib/projectRoutes'
@@ -34,12 +34,19 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
     .filter((id): id is string => Boolean(id))
 
   return (
-    <section className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 rounded-t-[1.75rem] border border-white/12 bg-ink-950/76 shadow-[0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:inset-y-0 sm:left-0 sm:right-auto sm:my-auto sm:ml-6 sm:max-h-[calc(100dvh-10rem)] sm:w-[385px] sm:rounded-[1.75rem] lg:ml-10">
+    <section
+      className={cn(
+        'pointer-events-auto absolute inset-x-0 bottom-0 z-30 rounded-t-[1.75rem] border border-white/12 bg-ink-950/76 shadow-[0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-2xl',
+        'sm:inset-x-auto sm:bottom-auto sm:left-0 sm:right-auto sm:top-1/2 sm:ml-6 sm:-translate-y-1/2 sm:rounded-[1.75rem] lg:ml-10',
+        open ? 'sm:w-[385px] sm:max-h-[calc(100dvh-10rem)]' : 'sm:w-auto',
+      )}
+    >
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between gap-4 px-5 pb-3 pt-4 text-left sm:hidden"
         aria-expanded={open}
+        aria-controls="unit-info-panel"
       >
         <span>
           <span className="block text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-brand-400">
@@ -50,10 +57,28 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
         <ChevronDown className={cn('h-4 w-4 text-bone-300 transition-transform', open ? 'rotate-180' : '')} />
       </button>
 
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          aria-controls="unit-info-panel"
+          aria-label="Expand unit information"
+          className="hidden w-full items-center gap-2.5 rounded-[1.75rem] px-4 py-3 text-left transition-colors hover:bg-white/6 sm:flex"
+        >
+          <ChevronRight className="h-4 w-4 shrink-0 text-bone-300" />
+          <span className="text-sm font-medium whitespace-nowrap text-white">{unit.code}</span>
+          <span className="truncate text-[0.56rem] font-semibold uppercase tracking-[0.16em] text-bone-500">
+            {scene.title}
+          </span>
+        </button>
+      ) : null}
+
       <div
+        id="unit-info-panel"
         className={cn(
-          'panel-scroll max-h-[48dvh] overflow-y-auto px-5 pb-5 sm:max-h-[calc(100dvh-10rem)] sm:p-7',
-          open ? 'block' : 'hidden sm:block',
+          'panel-scroll max-h-[48dvh] overflow-y-auto px-5 pb-5 sm:max-h-[calc(100dvh-10rem)] sm:p-3',
+          open ? 'block' : 'hidden',
         )}
       >
         <Link
@@ -169,6 +194,19 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
 
         <p className="mt-4 text-[0.6rem] leading-5 text-bone-500">{scene.caption}</p>
       </div>
+
+      {open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Collapse unit information"
+          aria-expanded={true}
+          aria-controls="unit-info-panel"
+          className="absolute right-3 top-4 hidden h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-ink-950/60 text-bone-200 transition-colors hover:border-white/30 hover:bg-ink-950/80 hover:text-white sm:flex"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+      ) : null}
     </section>
   )
 }

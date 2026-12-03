@@ -51,6 +51,13 @@ Both values must use the **same host spelling** (`localhost` for both, or `127.0
 The admin session is an `HttpOnly` cookie, so mixing the two spellings means the browser will not
 send it and every write fails with “Authentication required”.
 
+### Deployed cookie
+
+On the two Vercel projects the admin UI and the API are different sites, so the session cookie is
+issued with `Secure; SameSite=None` when `NODE_ENV=production`. That requires HTTPS on both hosts and
+`CORS_ORIGIN` on the API set to the exact frontend origin. When the admin UI and the API are served
+from one site instead, set `ADMIN_COOKIE_SAMESITE=lax` on the API.
+
 ## Signing in
 
 1. Run the API (`npm run backend:dev`) and the app (`npm run dev`).

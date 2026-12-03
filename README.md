@@ -277,7 +277,16 @@ Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080
 npm run build
 ```
 
-Set `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL` and `VITE_DATA_SOURCE=api` in the build environment, then serve `frontend/dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `frontend/dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+Set `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL` and `VITE_DATA_SOURCE=api` in the build environment, then serve `frontend/dist/` with an SPA fallback to `index.html` for routes such as `/admin/login`, `/abu-dhabi/makers-district` and `/towers/sunstone`; without it the host answers those deep links with its own 404. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `frontend/dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+
+### Vercel
+
+The frontend and the API are two Vercel projects that both deploy from this repository, the frontend with **Root Directory** `frontend` and the API with **Root Directory** `backend`.
+
+- [`frontend/vercel.json`](frontend/vercel.json) rewrites every unmatched path to `/index.html`, so `/admin/login`, `/abu-dhabi/:projectSlug` and the other client routes survive a refresh or a direct link. Static files (`/assets/*`, `/media/*`) are still served by the filesystem first. If the frontend project's Root Directory is the repository root instead, move the same file there.
+- Frontend environment: `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL=https://<api-project>.vercel.app`, `VITE_DATA_SOURCE=api`.
+- API environment: `DATABASE_URL`, `CORS_ORIGIN=https://twin-pilot.vercel.app` (the exact frontend origin, including any preview origin used for testing), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BLOB_READ_WRITE_TOKEN`.
+- The admin UI and the API are on different sites, so the session cookie is issued `Secure; SameSite=None` in production. Preview origins are not covered by `CORS_ORIGIN` unless you add them, and cross-site cookies require both hosts to be HTTPS.
 
 The backend deploys to Vercel with Vercel's native Fastify integration. Vercel detects `backend/src/app.ts`, which creates the Fastify instance and calls `listen()`; `backend/src/server.ts` is only the local development server. See [`backend/README.md`](backend/README.md#vercel-deployment).
 
