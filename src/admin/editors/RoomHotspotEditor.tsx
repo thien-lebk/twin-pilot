@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Button } from '../../components/ui/Button'
 import { Notice, inputClass, labelClass } from '../ui'
 
 type Room = {
@@ -26,11 +27,45 @@ function normalize(value: unknown): Room[] {
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
+const emptyDraft = { label: '', shortLabel: '', sceneIds: [] as string[] }
+
+function ScenePicker({ selected, options, onChange, disabled }: {
+  selected: string[]
+  options: Option[]
+  onChange: (next: string[]) => void
+  disabled?: boolean
+}) {
+  return (
+    <div className="mt-1 max-h-36 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-ink-950/60 p-2">
+      {options.length === 0 ? <p className="text-bone-500">No scenes available.</p> : null}
+      {options.map((scene) => {
+        const checked = selected.includes(scene.value)
+        return (
+          <label key={scene.value} className="flex items-center gap-2 text-bone-200">
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={disabled}
+              onChange={(event) =>
+                onChange(event.target.checked ? [...selected, scene.value] : selected.filter((id) => id !== scene.value))
+              }
+              className="h-3.5 w-3.5 accent-brand-500"
+            />
+            <span className="truncate">{scene.label}</span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
 export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabled }: Props) {
   const rooms = useMemo(() => normalize(value), [value])
   const surfaceRef = useRef<HTMLDivElement | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
+  const [draft, setDraft] = useState(emptyDraft)
+  const [placing, setPlacing] = useState(false)
 
   const pointFromEvent = (event: ReactPointerEvent) => {
     const surface = surfaceRef.current
@@ -55,16 +90,20 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
     if (disabled || dragging !== null) return
     const point = pointFromEvent(event)
     if (!point) return
+
     const index = rooms.length
+    const fallback = draft.label.trim() || `Room ${index + 1}`
     const room: Room = {
-      id: `room-${Date.now().toString(36)}`,
-      label: `Room ${index + 1}`,
-      shortLabel: `Room ${index + 1}`,
-      sceneIds: [],
-      planHotspot: { x: point.x, y: point.y, label: `Room ${index + 1}` },
+      id: roomIdFor(draft.label, rooms),
+      label: fallback,
+      shortLabel: draft.shortLabel.trim() || fallback,
+      sceneIds: draft.sceneIds,
+      planHotspot: { x: point.x, y: point.y, label: fallback },
     }
     onChange([...rooms, room])
     setSelected(index)
+    setDraft(emptyDraft)
+    setPlacing(false)
   }
 
   const movePoint = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -76,6 +115,24 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div>
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          {placing ? (
+            <>
+              <span className="rounded-full bg-brand-500/15 px-3 py-1.5 font-semibold text-brand-300">
+                Click the plan to place “{draft.label.trim() || 'new room'}”
+              </span>
+              <button type="button" onClick={() => setPlacing(false)} className="text-bone-400 hover:text-white">
+                Cancel
+              </button>
+            </>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => setPlacing(true)} disabled={disabled}>
+              Place a room
+            </Button>
+          )}
+          <span className="text-bone-500">or click anywhere on the plan to drop a room and fill it in afterwards</span>
+        </div>
+
         {image ? (
           <div
             ref={surfaceRef}
@@ -83,7 +140,9 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
             onPointerMove={movePoint}
             onPointerUp={() => setDragging(null)}
             onPointerLeave={() => setDragging(null)}
-            className="relative max-h-[520px] cursor-crosshair select-none overflow-hidden rounded-2xl border border-white/12 bg-ink-950"
+            className={`relative max-h-[520px] select-none overflow-hidden rounded-2xl border border-white/12 bg-ink-950 ${
+              placing ? 'ring-2 ring-brand-500' : ''
+            } cursor-crosshair`}
           >
             <img src={image} alt="Floor plan" className="mx-auto block max-h-[520px] w-auto" draggable={false} />
             {rooms.map((room, index) => {
@@ -115,11 +174,48 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
           <Notice tone="info">Set a floor plan image to place room hotspots.</Notice>
         )}
         <p className="mt-2 text-xs text-bone-400">
-          Click the plan to add a room, drag a label to reposition it. Each room lists the 360 scenes that belong to it.
+          Each room stores its plan position, the labels shown on the plan and in the navigator, and the 360 scenes
+          that belong to it. Drag a marker to reposition it.
         </p>
       </div>
 
-      <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1 text-xs">
+      <div className="max-h-[620px] space-y-2 overflow-y-auto pr-1 text-xs">
+        <div className={`rounded-xl border p-3 ${placing ? 'border-brand-400/60 bg-white/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}>
+          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-400">New room</p>
+          <label className="mt-2 block">
+            <span className={labelClass}>Label</span>
+            <input
+              value={draft.label}
+              onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+              placeholder="Living room"
+              className={`mt-1 h-9 ${inputClass}`}
+              disabled={disabled}
+            />
+          </label>
+          <label className="mt-2 block">
+            <span className={labelClass}>Short label</span>
+            <input
+              value={draft.shortLabel}
+              onChange={(event) => setDraft({ ...draft, shortLabel: event.target.value })}
+              placeholder="Living"
+              className={`mt-1 h-9 ${inputClass}`}
+              disabled={disabled}
+            />
+          </label>
+          <div className="mt-2">
+            <span className={labelClass}>360 scenes</span>
+            <ScenePicker
+              selected={draft.sceneIds}
+              options={sceneOptions}
+              onChange={(sceneIds) => setDraft({ ...draft, sceneIds })}
+              disabled={disabled}
+            />
+          </div>
+          <p className="mt-2 text-[0.6rem] text-bone-500">
+            Fill this in, then press “Place a room” and click the plan. A plain click on the plan skips the form.
+          </p>
+        </div>
+
         {rooms.map((room, index) => (
           <div
             key={room.id}
@@ -199,29 +295,12 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
             </div>
             <div className="mt-2">
               <span className={labelClass}>360 scenes</span>
-              <div className="mt-1 max-h-32 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-ink-950/60 p-2">
-                {sceneOptions.length === 0 ? <p className="text-bone-500">No scenes available.</p> : null}
-                {sceneOptions.map((scene) => {
-                  const checked = room.sceneIds?.includes(scene.value) ?? false
-                  return (
-                    <label key={scene.value} className="flex items-center gap-2 text-bone-200">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={disabled}
-                        onChange={(event) => {
-                          const next = event.target.checked
-                            ? [...(room.sceneIds ?? []), scene.value]
-                            : (room.sceneIds ?? []).filter((id) => id !== scene.value)
-                          updateRoom(index, { sceneIds: next })
-                        }}
-                        className="h-3.5 w-3.5 accent-brand-500"
-                      />
-                      <span className="truncate">{scene.label}</span>
-                    </label>
-                  )
-                })}
-              </div>
+              <ScenePicker
+                selected={room.sceneIds ?? []}
+                options={sceneOptions}
+                onChange={(sceneIds) => updateRoom(index, { sceneIds })}
+                disabled={disabled}
+              />
             </div>
           </div>
         ))}
@@ -233,4 +312,21 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
       </div>
     </div>
   )
+}
+
+/** Stable, readable room ids that follow the CMS conventions (`living`, `bedroom-2`). */
+function roomIdFor(label: string, rooms: readonly Room[]): string {
+  const base =
+    label
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || `room-${Date.now().toString(36)}`
+
+  if (!rooms.some((room) => room.id === base)) return base
+
+  let index = 2
+  while (rooms.some((room) => room.id === `${base}-${index}`)) index += 1
+  return `${base}-${index}`
 }

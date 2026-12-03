@@ -188,7 +188,7 @@ export function RecordEditorPage() {
         .finally(() => setLoading(false))
     }
 
-    if (collection.name === 'Scene' || collection.name === 'FloorPlan') {
+    if (collection.name === 'Scene' || collection.name === 'FloorPlan' || collection.name === 'Unit') {
       fetchOptions('Scene').then((result) => setSceneOptions(result.options)).catch(() => setSceneOptions([]))
     }
   }, [collection, id, isNew])
@@ -334,12 +334,13 @@ export function RecordEditorPage() {
         />
       )
     }
-    if (collection.name === 'FloorPlan' && field.name === 'rooms') {
+    if (field.name === 'rooms' && (collection.name === 'FloorPlan' || collection.name === 'Unit')) {
+      const planImage = collection.name === 'Unit' ? values.planImage : values.image
       return (
         <RoomHotspotEditor
           value={structuredValue(field.name) as never}
           onChange={(next) => setValue(field.name, next)}
-          image={typeof values.image === 'string' ? values.image : ''}
+          image={typeof planImage === 'string' ? planImage : ''}
           sceneOptions={sceneOptions}
           disabled={disabled}
         />

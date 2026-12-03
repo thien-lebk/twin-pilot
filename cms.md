@@ -107,8 +107,14 @@ Records that use a generated id (`Media Asset`) hide the field entirely.
 
   `Tower.hotspot` is a legacy fallback for towers without an overlay and is no longer edited here —
   the field is kept in the payload untouched and defaults to `[]` for new towers.
-- **Floor-plan rooms** (`FloorPlan.rooms`): click the plan to add a room, drag to reposition, set the
-  labels, and tick the 360 scenes that belong to it.
+- **Unit rooms** (`Unit.rooms`) and **floor-plan rooms** (`FloorPlan.rooms`): the same editor draws the
+  room pins on the floor plan (`Unit.planImage` / `FloorPlan.image`). Two ways to add a room:
+  - fill in the **New room** card first (label, short label, 360 scenes), press **Place a room**, then
+    click the plan — the room is created with exactly those values at that position;
+  - or just click the plan for a quick room, then complete its details in the list.
+
+  Each room stores its plan position (`planHotspot.x/y`), the three labels (room, short, plan) and the
+  scenes it links to, and the marker can be dragged to reposition it.
 
 Every visual editor also exposes the underlying JSON under “Raw JSON”, so nothing is locked behind
 the UI.
