@@ -1,16 +1,16 @@
 # Twin 360 — Real Estate Interactive Experience (Pilot)
 
-A React pilot with a Fastify/PostgreSQL API and Directus CMS that demonstrates the project discovery and four-step experience:
+A React pilot with a Fastify/PostgreSQL API and a built-in content studio that demonstrates the project discovery and four-step experience:
 
 **Mapbox globe → Master plan → Tower selection → Exterior amenities → 360° virtual tour**
 
-The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Project, tower, amenity and 360 content is read from the PostgreSQL/Fastify API in [`backend/`](backend/README.md) and edited through the Directus CMS in [`cms/`](cms/README.md). The typed fixtures remain available for offline development and the Playwright suite.
+The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Project, tower, amenity and 360 content is read from the PostgreSQL/Fastify API in [`backend/`](backend/README.md) and edited through the CMS at `/admin` (see [`cms.md`](cms.md)). The typed fixtures remain available for offline development and the Playwright suite.
 
 ---
 
 ## Quick start
 
-Requirements: Node.js 22+ and npm. The Directus CMS must run on Node 22.x.
+Requirements: Node.js 22+ and npm.
 
 ```bash
 npm install
@@ -49,12 +49,13 @@ The generated web media is already included in `public/media/`. The original 1.4
 | `npm run test:e2e` | Run the Playwright journey tests against Chrome. |
 | `npm run backend:dev` | Start the Fastify API on `http://127.0.0.1:8787`. |
 | `npm run backend:db:seed` | Seed PostgreSQL from the current typed fixture data. |
+| `npm run backend:db:seed-admin` | Create the CMS roles and the first administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. |
 | `npm run backend:test` | Run the backend API tests. |
 | `npm run backend:build` | Type-check the backend. |
-| `npm run cms:dev` | Start the Directus admin on `http://127.0.0.1:8055` (requires Node 22). |
-| `npm run cms:bootstrap` | Bootstrap Directus against the database (first run only). |
-| `npm run cms:provision` | Register the Prisma content tables as Directus collections. |
-| `npm run cms:roles` | Create the Content Editor, Sales & Inventory and Viewer roles. |
+| `npm run cms:dev` | Start the legacy Directus admin on `http://127.0.0.1:8055` (no longer required). |
+| `npm run cms:bootstrap` | Bootstrap Directus against the database (legacy). |
+| `npm run cms:provision` | Register the Prisma content tables as Directus collections (legacy). |
+| `npm run cms:roles` | Create the Directus roles (legacy). |
 | `npm run media` | Regenerate every web image/poster/video from `Assets/` (slow). |
 | `node scripts/build-media.mjs --videos-only --force` | Regenerate only the transition videos and posters. |
 
@@ -73,9 +74,10 @@ The generated web media is already included in `public/media/`. The original 1.4
 | Video | Native MP4 playback | Three short clips do not justify a video player dependency. |
 | Media | `sharp` + `ffmpeg-static` | Converts the 8K HEVC clips and 9000 px panoramas into web-ready derivatives. |
 | Backend | Fastify + Prisma + PostgreSQL | One TypeScript API with Zod validation and OpenAPI; the first read-only vertical slice is in `backend/`. |
-| CMS | Directus 11 | Admin UI over the same PostgreSQL schema. Editors update project, inventory and tour content without a code release; the public API stays the only runtime dependency for the frontend. |
+| CMS | Built-in content studio (`/admin`) | The admin lives in the same React app so editors review content in the real UI. Fastify serves the CMS API, session cookies, RBAC and audit log; content writes go straight to the same tables the public site reads. |
+| Media | Media library with upload | Uploaded images and short clips are stored with their metadata and served by the API; design media stays in `public/media`. |
 
-The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed, enquiry endpoint, Directus CMS and frontend API adapter are implemented. City-map overlays, Google Places search/filters, CRM, auth and analytics remain production-platform concerns. JSON hotspot/room fields are editable in the CMS, but visual hotspot editors and the Directus file library are later steps.
+The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed, enquiry endpoint and content studio (visual 360 / master plan / floor-plan editors, media uploads, users, roles, activity log) are implemented. City-map overlays, Google Places search/filters, CRM and analytics remain production-platform concerns.
 
 ---
 

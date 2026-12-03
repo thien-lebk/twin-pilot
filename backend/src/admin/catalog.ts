@@ -1,0 +1,117 @@
+import { Prisma } from '@prisma/client'
+
+export const ADMIN_MODELS = [
+  'Project',
+  'Tower',
+  'Unit',
+  'UnitStatusHistory',
+  'Scene',
+  'Amenity',
+  'Masterplan',
+  'UnitType',
+  'FloorPlan',
+  'TransitionClip',
+  'ViewFilter',
+  'SiteSettings',
+  'MediaAsset',
+  'Enquiry',
+] as const
+
+export type AdminModel = (typeof ADMIN_MODELS)[number]
+
+const relationTargets: Record<string, string> = {
+  projectId: 'Project',
+  towerId: 'Tower',
+  unitTypeId: 'UnitType',
+  unitId: 'Unit',
+  sceneId: 'Scene',
+}
+
+const displayFields: Record<string, string> = {
+  Project: 'name',
+  Tower: 'name',
+  Unit: 'code',
+  UnitStatusHistory: 'status',
+  Scene: 'title',
+  Amenity: 'name',
+  Masterplan: 'id',
+  UnitType: 'name',
+  FloorPlan: 'name',
+  TransitionClip: 'label',
+  ViewFilter: 'label',
+  SiteSettings: 'id',
+  MediaAsset: 'key',
+  Enquiry: 'name',
+}
+
+const listFields: Record<string, string[]> = {
+  Project: ['name', 'slug', 'city', 'published'],
+  Tower: ['name', 'code', 'projectId', 'published'],
+  Unit: ['code', 'floor', 'status', 'price', 'published'],
+  UnitStatusHistory: ['status', 'previousStatus', 'actor', 'createdAt'],
+  Scene: ['title', 'roomId', 'published'],
+  Amenity: ['name', 'category', 'sceneId', 'published'],
+  Masterplan: ['projectId', 'image', 'published'],
+  UnitType: ['name', 'code', 'bedrooms', 'published'],
+  FloorPlan: ['name', 'unitTypeId', 'level', 'published'],
+  TransitionClip: ['label', 'fromView', 'toView', 'published'],
+  ViewFilter: ['label', 'sortOrder', 'published'],
+  SiteSettings: ['id', 'defaultLanguage', 'defaultProjectSlug'],
+  MediaAsset: ['key', 'mimeType', 'url'],
+  Enquiry: ['name', 'email', 'status', 'createdAt'],
+}
+
+const modelMap = new Map(Prisma.dmmf.datamodel.models.map((model) => [model.name, model]))
+
+export function getModel(name: string) {
+  if (!ADMIN_MODELS.includes(name as AdminModel)) return undefined
+  return modelMap.get(name)
+}
+
+export function isAdminModel(name: string): name is AdminModel {
+  return ADMIN_MODELS.includes(name as AdminModel)
+}
+
+export function modelDisplayField(name: string): string {
+  return displayFields[name] ?? 'id'
+}
+
+export function modelListFields(name: string): string[] {
+  return listFields[name] ?? ['id']
+}
+
+export function targetForField(field: string): string | undefined {
+  return relationTargets[field]
+}
+
+export function adminSchema() {
+  return ADMIN_MODELS.map((name) => {
+    const model = modelMap.get(name)
+    if (!model) throw new Error(`Prisma model not found: ${name}`)
+    const idField = model.fields.find((field) => field.isId)?.name ?? 'id'
+    return {
+      name,
+      displayField: modelDisplayField(name),
+      listFields: modelListFields(name),
+      idField,
+      fields: model.fields
+        .filter((field) => field.kind !== 'object')
+        .map((field) => ({
+          name: field.name,
+          type: field.type,
+          isList: field.isList,
+          required: field.isRequired,
+          id: field.isId,
+          unique: field.isUnique,
+          default:
+            field.hasDefaultValue && field.default !== undefined
+              ? typeof field.default === 'object'
+                ? JSON.stringify(field.default)
+                : String(field.default)
+              : null,
+          editable: field.name !== 'createdAt' && field.name !== 'updatedAt',
+          relation: targetForField(field.name) ?? null,
+        })),
+    }
+  })
+}
