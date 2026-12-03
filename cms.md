@@ -71,13 +71,14 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Area | Route | Notes |
 |---|---|---|
 | Dashboard | `/admin` | Record counts per collection. |
-| Country | `/admin/Country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
-| Project, Tower, Unit, Amenity, Scene, Masterplan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
-| 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
-| Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
-| Unit floor plan | `/admin/Unit/<id>` | Room hotspots on the unit plan, each with its 360 scenes. |
-| Unit status history | `/admin/UnitStatusHistory` | Read-only log. A row is written automatically whenever a unit's status or price changes: previous status, new status, price, admin email and time. |
-| Media | `/admin/MediaAsset` | Uploads create the asset and store the file. |
+| Country | `/admin/country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
+| Project, Tower, Unit, Amenity, Scene, Masterplan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<collection>` | Search, publish-state filter, pagination, create/edit/delete. |
+| 360 scenes | `/admin/scene/<id>` | Visual hotspot editor on the panorama. |
+| Tower master-plan outline | `/admin/tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
+| Unit floor plan | `/admin/unit/<id>` | Room hotspots on the unit plan, each with its 360 scenes. |
+| Unit price and status | `/admin/unit/<id>` | Shown on the apartment screen: the price in AED (or “Price on request” when empty) and a status badge — available, reserved, sold, coming soon. |
+| Unit status history | `/admin/unit-status-history` | Read-only log. A row is written automatically whenever a unit's status or price changes: previous status, new status, price, admin email and time. |
+| Media | `/admin/media-asset` | Uploads create the asset and store the file. |
 | Users | `/admin/users` | Create, rename, change role, deactivate, reset password. |
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |

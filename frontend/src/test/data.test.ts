@@ -25,6 +25,12 @@ describe('pilot data integrity', () => {
     expect(new Set(amenities.map((amenity) => amenity.id)).size).toBe(amenities.length)
   })
 
+  it('gives the unit a sales status and a numeric price', () => {
+    expect(['available', 'reserved', 'sold', 'coming_soon']).toContain(unit2br.status)
+    expect(unit2br.currency).toMatch(/^[A-Z]{3}$/)
+    expect(unit2br.price === null || Number.isFinite(unit2br.price)).toBe(true)
+  })
+
   it('keeps every master-plan hotspot inside the stage', () => {
     for (const tower of towers) {
       expect(tower.hotspot.length).toBeGreaterThanOrEqual(3)

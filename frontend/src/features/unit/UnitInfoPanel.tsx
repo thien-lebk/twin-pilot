@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Scene, Unit } from '../../data/types'
+import type { Scene, Unit, UnitStatus } from '../../data/types'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Help, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
 import { cn } from '../../lib/cn'
@@ -13,6 +13,22 @@ type UnitInfoPanelProps = {
   onSceneSelect: (sceneId: string) => void
   onOpenPlan: () => void
   onHelp: () => void
+}
+
+const STATUS_STYLES: Record<UnitStatus, { label: string; className: string }> = {
+  available: { label: 'Available', className: 'border-emerald-400/30 bg-emerald-500/12 text-emerald-200' },
+  reserved: { label: 'Reserved', className: 'border-amber-300/30 bg-amber-400/12 text-amber-100' },
+  sold: { label: 'Sold', className: 'border-white/20 bg-white/8 text-bone-200' },
+  coming_soon: { label: 'Coming soon', className: 'border-sky-300/30 bg-sky-400/12 text-sky-100' },
+}
+
+function formatPrice(price: number | null, currency: string): string {
+  if (price === null || !Number.isFinite(price)) return 'Price on request'
+  return new Intl.NumberFormat('en-AE', {
+    style: 'currency',
+    currency: currency || 'AED',
+    maximumFractionDigits: 0,
+  }).format(price)
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -94,6 +110,19 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
           <p className="mt-2 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-brand-400">{unit.type}</p>
           <h1 className="mt-1 text-3xl font-medium tracking-[-0.045em] text-white">{unit.code}</h1>
           <p className="mt-1.5 text-sm text-bone-300">The Artery · Floor {unit.floor}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <p className="text-xl font-medium tracking-[-0.03em] text-white">
+              {formatPrice(unit.price, unit.currency)}
+            </p>
+            <span
+              className={cn(
+                'rounded-full border px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.14em]',
+                STATUS_STYLES[unit.status].className,
+              )}
+            >
+              {STATUS_STYLES[unit.status].label}
+            </span>
+          </div>
         </div>
 
         <div className="mt-5 grid grid-cols-4 gap-3 border-y border-white/10 py-4">
