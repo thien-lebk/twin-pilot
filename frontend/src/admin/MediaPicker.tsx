@@ -20,6 +20,21 @@ type Props = {
   disabled?: boolean
 }
 
+// Blob pathnames end up in URLs and `src` attributes, so drop spaces and any
+// punctuation a browser would have to escape.
+function safeMediaName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot).toLowerCase() : ''
+  const slug = base
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 60)
+  return `${slug || 'asset'}${extension}`
+}
+
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -72,7 +87,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
         // The file goes straight to Vercel Blob, so serverless body limits and
         // the API instance never see the bytes.
         const session = await uploadSession()
-        const blob = await uploadToBlob(file.name, file, {
+        const blob = await uploadToBlob(safeMediaName(file.name), file, {
           access: config.access ?? 'public',
           handleUploadUrl: uploadEndpoint(),
           headers: { authorization: `Bearer ${session.token}` },
@@ -91,7 +106,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
       }
 
       const dataUrl = await readAsDataUrl(file)
-      const result = await uploadMedia({ filename: file.name, dataUrl })
+      const result = await uploadMedia({ filename: safeMediaName(file.name), dataUrl })
       onChange(result.asset.url)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Upload failed')

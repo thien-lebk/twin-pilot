@@ -75,14 +75,77 @@ function RelationSelect({ field, value, onChange, disabled }: {
   )
 }
 
-function FieldInput({ field, value, onChange, disabled, lockId }: {
+function formatMoney(value: unknown): string {
+  if (value === null || value === undefined || value === '') return ''
+  const amount = typeof value === 'number' ? value : Number(String(value).replace(/,/g, ''))
+  if (!Number.isFinite(amount)) return ''
+  const [whole, decimals] = String(amount).split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return decimals ? `${grouped}.${decimals.slice(0, 2)}` : grouped
+}
+
+// Keeps the stored value a number while showing 1,250,000 as it is typed.
+function MoneyInput({ value, onChange, disabled, currency }: {
+  value: unknown
+  onChange: (value: unknown) => void
+  disabled?: boolean
+  currency?: string
+}) {
+  return (
+    <div className="relative mt-2">
+      <input
+        inputMode="decimal"
+        value={formatMoney(value)}
+        onChange={(event) => {
+          const cleaned = event.target.value.replace(/[^\d.]/g, '')
+          const [whole, ...rest] = cleaned.split('.')
+          const next = rest.length > 0 ? `${whole}.${rest.join('').slice(0, 2)}` : whole
+          onChange(next === '' || next === '.' ? null : Number(next))
+        }}
+        disabled={disabled}
+        placeholder="0"
+        className={inputClass}
+      />
+      {currency ? (
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-bone-400">
+          {currency}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function FieldInput({ field, value, onChange, disabled, lockId, currency }: {
   field: AdminField
   value: unknown
   onChange: (value: unknown) => void
   disabled?: boolean
   lockId?: boolean
+  currency?: string
 }) {
   if (field.relation) return <RelationSelect field={field} value={value} onChange={onChange} disabled={disabled} />
+
+  if (field.options && field.options.length > 0) {
+    return (
+      <select
+        value={value === null || value === undefined ? '' : String(value)}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        className={`mt-2 ${inputClass}`}
+      >
+        <option value="">— Select —</option>
+        {field.options.map((option) => (
+          <option key={option} value={option}>
+            {humanize(option)}
+          </option>
+        ))}
+      </select>
+    )
+  }
+
+  if (field.format === 'money') {
+    return <MoneyInput value={value} onChange={onChange} disabled={disabled} currency={currency} />
+  }
 
   if (field.type === 'Boolean') {
     return (
@@ -267,7 +330,7 @@ export function RecordEditorPage() {
       }
       if (isNew) await createRecord(collection.name, payload)
       else await updateRecord(collection.name, id, payload)
-      navigate(`/admin/${collection.name}`)
+      navigate(`/admin/${collection.slug}`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save record')
     } finally {
@@ -280,7 +343,7 @@ export function RecordEditorPage() {
     setBusy(true)
     try {
       await deleteRecord(collection.name, id)
-      navigate(`/admin/${collection.name}`)
+      navigate(`/admin/${collection.slug}`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not delete record')
       setBusy(false)
@@ -354,7 +417,7 @@ export function RecordEditorPage() {
 
   return (
     <div className="max-w-5xl">
-      <Link to={`/admin/${collection.name}`} className="text-xs font-semibold uppercase tracking-[0.16em] text-bone-400 hover:text-white">
+      <Link to={`/admin/${collection.slug}`} className="text-xs font-semibold uppercase tracking-[0.16em] text-bone-400 hover:text-white">
         ← {humanize(collection.name)}
       </Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -402,6 +465,7 @@ export function RecordEditorPage() {
                   onChange={(value) => setValue(field.name, value)}
                   disabled={busy || readOnly}
                   lockId={!isNew}
+                  currency={typeof values.currency === 'string' ? values.currency : undefined}
                 />
                 {field.id && field.type === 'String' ? (
                   <span className="mt-1 block text-[0.6rem] text-bone-500">
@@ -449,7 +513,7 @@ export function RecordEditorPage() {
         <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-white/12 bg-ink-950/90 p-3 backdrop-blur-xl">
           {readOnly ? (
             <>
-              <Button type="button" variant="secondary" onClick={() => navigate(`/admin/${collection.name}`)}>
+              <Button type="button" variant="secondary" onClick={() => navigate(`/admin/${collection.slug}`)}>
                 Back to {humanize(collection.name)}
               </Button>
               <span className="text-[0.62rem] leading-5 text-bone-400">
@@ -459,7 +523,7 @@ export function RecordEditorPage() {
           ) : (
             <>
               <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
-              <Button type="button" variant="secondary" onClick={() => navigate(`/admin/${collection.name}`)}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate(`/admin/${collection.slug}`)}>Cancel</Button>
               {!isNew ? <Button type="button" variant="ghost" onClick={remove} disabled={busy}>Delete</Button> : null}
             </>
           )}

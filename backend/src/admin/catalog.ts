@@ -65,6 +65,28 @@ const listFields: Record<string, string[]> = {
   Enquiry: ['name', 'email', 'status', 'createdAt'],
 }
 
+// Columns stay `String` in the database so the API and the public filters can
+// keep comparing plain strings, but the admin offers the values that exist.
+function enumValues(name: string): string[] {
+  return Prisma.dmmf.datamodel.enums.find((item) => item.name === name)?.values.map((value) => value.name) ?? []
+}
+
+const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'INR']
+
+const fieldOptions: Record<string, Record<string, readonly string[]>> = {
+  Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES },
+  Enquiry: { status: enumValues('EnquiryStatus') },
+}
+
+const fieldFormats: Record<string, Record<string, string>> = {
+  Unit: { price: 'money' },
+}
+
+/** URL-friendly collection name: UnitStatusHistory → unit-status-history. */
+export function modelSlug(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+}
+
 const modelMap = new Map(Prisma.dmmf.datamodel.models.map((model) => [model.name, model]))
 
 export function getModel(name: string) {
@@ -95,6 +117,7 @@ export function adminSchema() {
     const idField = model.fields.find((field) => field.isId)?.name ?? 'id'
     return {
       name,
+      slug: modelSlug(name),
       readOnly: isReadOnlyModel(name),
       displayField: modelDisplayField(name),
       listFields: modelListFields(name),
@@ -116,6 +139,8 @@ export function adminSchema() {
               : null,
           editable: field.name !== 'createdAt' && field.name !== 'updatedAt',
           relation: targetForField(field.name) ?? null,
+          options: fieldOptions[name]?.[field.name] ?? null,
+          format: fieldFormats[name]?.[field.name] ?? null,
         })),
     }
   })

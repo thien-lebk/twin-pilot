@@ -19,7 +19,9 @@ export function useAdminAuth() {
 
 export function useCollection(name: string | undefined) {
   const { collections } = useAdminAuth()
-  return collections.find((item) => item.name === name)
+  if (!name) return undefined
+  const needle = name.toLowerCase()
+  return collections.find((item) => item.slug === needle || item.name.toLowerCase() === needle)
 }
 
 export function AdminAuthProvider({ children }: { children: ReactNode }) {

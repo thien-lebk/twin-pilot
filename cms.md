@@ -82,6 +82,17 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
 
+Collection URLs are lowercase slugs derived from the model name — `/admin/unit`,
+`/admin/unit-status-history`, `/admin/transition-clip` — and the older
+`/admin/Unit/...` spelling still resolves.
+
+Fields with a fixed set of values render as a select instead of a free text box. The API publishes
+the options in the admin schema, taken from the Prisma enums, so `Unit.status`
+(`available`, `reserved`, `sold`, `coming_soon`) and `Enquiry.status`
+(`received`, `contacted`, `closed`) cannot drift from the database. `Unit.currency` offers the
+short list in [`catalog.ts`](backend/src/admin/catalog.ts). `Unit.price` is marked `format: money`
+and is edited with a thousands separator (`1,250,000`) while the stored value stays a number.
+
 `UnitStatusHistory` is **append-only and read-only**. It is written by the API, not by editors: a
 `Unit` save that changes `status` or `price` inserts a row with the previous status, the new status,
 the price, the admin's email and a timestamp. The CMS lists it, and the record view, the collection's
