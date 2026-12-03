@@ -224,18 +224,6 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
             </div>
           </div>
         ) : null}
-
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="mt-24 hidden text-center sm:block">
-            {!selectedId ? (
-              <div className="rise-enter rounded-full border border-white/12 bg-ink-950/25 px-5 py-2 backdrop-blur-sm">
-                <p className="text-[0.62rem] font-semibold tracking-[0.22em] text-bone-200/90">
-                  HOVER OR SELECT A TOWER
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </div>
       </div>
     </div>
   )
