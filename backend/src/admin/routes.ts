@@ -94,6 +94,9 @@ function coerceRecord(modelName: string, input: unknown, create: boolean): Recor
 
     let value = source[field.name]
     if (value === '' && !field.isRequired) value = null
+    if (field.isId && create && field.type === 'String' && (value === undefined || String(value).trim() === '')) {
+      throw new Error(`${field.name} is required`)
+    }
     if (value === null || value === undefined) {
       if (field.isRequired && create) throw new Error(`${field.name} is required`)
       result[field.name] = null

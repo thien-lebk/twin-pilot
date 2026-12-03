@@ -126,6 +126,7 @@ export type ProjectBundle = {
 
 export type GlobeProject = {
   id: string
+  slug: string
   name: string
   address: string
   city: string
@@ -133,4 +134,14 @@ export type GlobeProject = {
   countryCode: string
   coordinates: readonly [number, number]
   route: string
+}
+
+export type GlobeCountry = {
+  id: string
+  slug: string
+  name: string
+  isoCode: string
+  coordinates: readonly [number, number]
+  zoom: number
+  projects: readonly GlobeProject[]
 }

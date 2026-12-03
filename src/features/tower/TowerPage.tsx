@@ -4,10 +4,10 @@ import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { loadUnit, useProjectBundle } from '../../lib/projectData'
+import { loadUnit, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
+import { langFrom, withLang } from '../../lib/projectRoutes'
 import { TowerInfoPanel } from './TowerInfoPanel'
 
 export function TowerPage() {
@@ -16,6 +16,7 @@ export function TowerPage() {
   const navigate = useNavigate()
   const { play } = useTransition()
   const { project, towers } = useProjectBundle()
+  const projectHref = useProjectHref()
   const tower = towers.find((item) => item.id === towerId)
   const lang = langFrom(searchParams)
   const unitId = tower?.unitIds[0]

@@ -40,7 +40,8 @@ test('globe map reaches the Makers District project popup and project page', asy
     'aria-current',
     'page',
   )
-  await expect(breadcrumb.getByRole('button', { name: 'Makers District' })).toBeVisible()
+  // Level 1 is the country list; a project crumb only appears inside a country.
+  await expect(page.getByTestId('globe-country-list')).toContainText('United Arab Emirates')
 
   await flag.click()
   await expect(breadcrumb.getByRole('button', { name: 'United Arab Emirates' })).toHaveAttribute(
@@ -66,9 +67,16 @@ test('globe map reaches the Makers District project popup and project page', asy
     'aria-current',
     'page',
   )
-  await expect(page.getByText('Select the UAE to explore Makers District')).toBeVisible()
+  await expect(page.getByTestId('globe-country-list')).toBeVisible()
 
-  await breadcrumb.getByRole('button', { name: 'Makers District' }).click()
+  // Going back in from the country list must land on the same project.
+  await page.getByTestId('globe-country-list').getByRole('button').first().click()
+  await expect(breadcrumb.getByRole('button', { name: 'United Arab Emirates' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(marker).toBeVisible({ timeout: 15_000 })
+  await marker.click()
   await expect(popup).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('link', { name: 'Explore Project' })).toHaveAttribute('href', PROJECT_URL)
   await page.getByRole('link', { name: 'Explore Project' }).click()

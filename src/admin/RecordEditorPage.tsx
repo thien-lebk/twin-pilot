@@ -13,7 +13,6 @@ import {
   type AdminField,
 } from '../lib/adminApi'
 import { useCollection } from './auth'
-import { PlanPointEditor } from './editors/PlanPointEditor'
 import { RoomHotspotEditor } from './editors/RoomHotspotEditor'
 import { SceneHotspotEditor } from './editors/SceneHotspotEditor'
 import { TowerOverlayEditor, type TowerOverlay } from './editors/TowerOverlayEditor'
@@ -26,8 +25,22 @@ const IMAGE_PATTERN = /\.(png|jpe?g|webp|avif|gif|svg)$/i
 const LONG_TEXT_FIELDS = ['description', 'caption', 'message', 'note', 'enquiryConsent', 'alt']
 const MEDIA_FIELDS = ['heroImage', 'image', 'src', 'preview', 'thumbnail', 'poster', 'planImage', 'videoBase', 'video']
 
+// Legacy fields that stay in the schema (the master plan falls back to them)
+// but are no longer edited by hand: the tower outline is drawn with `overlay`.
+const HIDDEN_FIELDS: Record<string, string[]> = { Tower: ['hotspot'] }
+const CREATE_DEFAULTS: Record<string, unknown> = { hotspot: [] }
+
 function isMediaField(field: AdminField): boolean {
   return MEDIA_FIELDS.includes(field.name) && field.type === 'String'
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
 }
 
 function looksLikeImage(value: unknown): value is string {
@@ -61,11 +74,12 @@ function RelationSelect({ field, value, onChange, disabled }: {
   )
 }
 
-function FieldInput({ field, value, onChange, disabled }: {
+function FieldInput({ field, value, onChange, disabled, lockId }: {
   field: AdminField
   value: unknown
   onChange: (value: unknown) => void
   disabled?: boolean
+  lockId?: boolean
 }) {
   if (field.relation) return <RelationSelect field={field} value={value} onChange={onChange} disabled={disabled} />
 
@@ -133,7 +147,7 @@ function FieldInput({ field, value, onChange, disabled }: {
         step={field.type === 'Float' ? 'any' : undefined}
         value={value === null || value === undefined ? '' : String(value)}
         onChange={(event) => onChange(event.target.value)}
-        disabled={disabled || (field.id && field.type === 'String')}
+        disabled={disabled || (lockId && field.id && field.type === 'String')}
         className={`mt-2 ${inputClass}`}
       />
       {looksLikeImage(value) ? (
@@ -194,25 +208,59 @@ export function RecordEditorPage() {
   if (!collection) return <ErrorState title="Collection not found" message="This content collection is not registered." />
   if (loading) return <LoadingScreen label="Loading record" />
 
+  const hiddenFields = HIDDEN_FIELDS[collection.name] ?? []
   const visibleFields = collection.fields.filter(
-    (field) => field.editable && !(isNew && field.id && Boolean(field.default)),
+    (field) =>
+      field.editable &&
+      !hiddenFields.includes(field.name) &&
+      !(isNew && field.id && Boolean(field.default)),
   )
   const scalarFields = visibleFields.filter((field) => field.type !== 'Json')
   const structuredFields = visibleFields.filter((field) => field.type === 'Json')
+  const idField = collection.fields.find((field) => field.id)
+  const idNeedsEntry = isNew && idField?.type === 'String' && !idField.default
+  const slugField = collection.fields.find((field) => field.name === 'slug' && field.type === 'String')
 
   const setValue = (name: string, value: unknown) => {
     setSaved(false)
-    setValues((current) => ({ ...current, [name]: value }))
+    setValues((current) => {
+      const next = { ...current, [name]: value }
+      if (!isNew || name !== collection.displayField) return next
+
+      // Keep the URL-facing fields in step with the display field until the
+      // editor types their own values.
+      const previousSuggestion = slugify(String(current[collection.displayField] ?? ''))
+      const suggestion = slugify(String(value ?? ''))
+
+      if (idNeedsEntry && idField) {
+        const currentId = String(current[idField.name] ?? '')
+        if (!currentId || currentId === previousSuggestion) next[idField.name] = suggestion
+      }
+      if (slugField) {
+        const currentSlug = String(current[slugField.name] ?? '')
+        if (!currentSlug || currentSlug === previousSuggestion) next[slugField.name] = suggestion
+      }
+      return next
+    })
   }
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
-    setBusy(true)
     setError('')
+    if (idNeedsEntry && idField && !String(values[idField.name] ?? '').trim()) {
+      setError(`${humanize(idField.name)} is required — it is used in URLs and links.`)
+      return
+    }
+    setBusy(true)
     try {
       const payload = { ...values }
       for (const field of collection.fields) {
         if (field.type === 'Json' && payload[field.name] === '') payload[field.name] = null
+      }
+      if (isNew) {
+        for (const name of hiddenFields) {
+          if (payload[name] === undefined) payload[name] = CREATE_DEFAULTS[name] ?? null
+        }
       }
       if (isNew) await createRecord(collection.name, payload)
       else await updateRecord(collection.name, id, payload)
@@ -272,17 +320,6 @@ export function RecordEditorPage() {
           panoramaSrc={typeof values.src === 'string' ? values.src : ''}
           sceneTitle={typeof values.title === 'string' ? values.title : ''}
           targetScenes={sceneOptions}
-          disabled={disabled}
-        />
-      )
-    }
-    if (collection.name === 'Tower' && field.name === 'hotspot') {
-      return (
-        <PlanPointEditor
-          value={structuredValue(field.name) as never}
-          onChange={(next) => setValue(field.name, next)}
-          image={masterplanImage}
-          title={`${title} — outline`}
           disabled={disabled}
         />
       )
@@ -360,7 +397,13 @@ export function RecordEditorPage() {
                   value={values[field.name]}
                   onChange={(value) => setValue(field.name, value)}
                   disabled={busy}
+                  lockId={!isNew}
                 />
+                {field.id && field.type === 'String' ? (
+                  <span className="mt-1 block text-[0.6rem] text-bone-500">
+                    {isNew ? 'Used in URLs and links; filled in from the name until you edit it.' : 'The id cannot change after the record exists.'}
+                  </span>
+                ) : null}
               </label>
             ))}
           </div>

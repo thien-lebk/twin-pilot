@@ -1,5 +1,5 @@
-import { createContext, useContext } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { createContext, useCallback, useContext } from 'react'
+import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { ErrorState, LoadingScreen } from '../components/ui/Feedback'
 import { masterplan as fixtureMasterplan, project as fixtureProject, viewFilters } from '../data/project'
@@ -9,6 +9,7 @@ import type { ProjectBundle, Scene, Unit } from '../data/types'
 import { getUnit } from '../data/unit'
 import { dataSource } from './dataSource'
 import { fetchAmenityScene, fetchProjectBundle, fetchUnit, fetchUnitTour } from './api'
+import { PROJECT_SLUG, projectHref } from './projectRoutes'
 import { useAsyncData } from './useAsyncData'
 
 const ProjectDataContext = createContext<ProjectBundle | null>(null)
@@ -19,10 +20,16 @@ export function useProjectBundle(): ProjectBundle {
   return value
 }
 
-async function loadProjectBundle(signal: AbortSignal): Promise<ProjectBundle> {
-  if (dataSource === 'api') {
-    return fetchProjectBundle(signal)
-  }
+/** Href builder bound to the project in the current URL. */
+export function useProjectHref(): (options?: { tower?: string | null; lang?: string | null }) => string {
+  const { projectSlug = PROJECT_SLUG } = useParams()
+  return useCallback(
+    (options?: { tower?: string | null; lang?: string | null }) => projectHref({ ...options, slug: projectSlug }),
+    [projectSlug],
+  )
+}
+async function loadProjectBundle(slug: string, signal: AbortSignal): Promise<ProjectBundle> {
+  if (dataSource === 'api') return fetchProjectBundle(slug, signal)
 
   return {
     project: fixtureProject,
@@ -62,7 +69,11 @@ export async function loadAmenityScene(amenityId: string | undefined, signal: Ab
 }
 
 export function ProjectDataLayout() {
-  const { data, loading, error, reload } = useAsyncData(loadProjectBundle)
+  const { projectSlug = PROJECT_SLUG } = useParams()
+  const { data, loading, error, reload } = useAsyncData(
+    (signal) => loadProjectBundle(projectSlug, signal),
+    [projectSlug],
+  )
 
   if (loading) return <LoadingScreen label="Loading project" />
 

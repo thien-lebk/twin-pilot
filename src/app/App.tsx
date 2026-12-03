@@ -5,7 +5,6 @@ import { LoadingScreen } from '../components/ui/Feedback'
 import { MasterPlanPage } from '../features/masterplan/MasterPlanPage'
 import { TowerPage } from '../features/tower/TowerPage'
 import { ProjectDataLayout } from '../lib/projectData'
-import { PROJECT_PATH } from '../lib/projectRoutes'
 
 const GlobeLandingPage = lazy(() =>
   import('../features/discovery/GlobeLandingPage').then((module) => ({ default: module.GlobeLandingPage })),
@@ -54,7 +53,7 @@ export default function App() {
             <Route path="/" element={<GlobeLandingPage />} />
             <Route path="/admin/*" element={<AdminApp />} />
             <Route element={<ProjectDataLayout />}>
-              <Route path={PROJECT_PATH} element={<MasterPlanPage />} />
+              <Route path="/abu-dhabi/:projectSlug" element={<MasterPlanPage />} />
               <Route path="/towers/:towerId" element={<TowerPage />} />
               <Route path="/towers/:towerId/amenities/:amenityId" element={<AmenityPage />} />
               <Route path="/units/:unitId" element={<UnitTourPage />} />

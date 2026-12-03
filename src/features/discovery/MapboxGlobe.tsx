@@ -1,23 +1,30 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import type { GlobeProject, GlobeView } from './discoveryData'
-import { initialGlobeView, projectFocusView, projectMassing, uae, uaeFocusView } from './discoveryData'
+import type { GlobeCountry, GlobeProject, GlobeView } from './discoveryData'
+import { countryFocusViewFor, initialGlobeView, projectFocusViewFor, projectMassing } from './discoveryData'
 
 export type GlobeMapState = 'loading' | 'ready' | 'error'
 
 export type MapboxGlobeHandle = {
   resetView: () => void
-  focusUae: () => void
-  focusProject: () => void
+  focusCountry: (countryId?: string) => void
+  focusProject: (projectId?: string) => void
 }
 
 type MapboxGlobeProps = {
-  project: GlobeProject
-  onUaeSelect: () => void
-  onProjectSelect: () => void
+  countries: readonly GlobeCountry[]
+  unassigned: readonly GlobeProject[]
+  activeCountryId: string | null
+  activeProjectId: string | null
+  onCountrySelect: (country: GlobeCountry) => void
+  onProjectSelect: (project: GlobeProject) => void
   onStateChange: (state: GlobeMapState) => void
 }
+
+// Country badges give way to project pins once the camera is close enough to
+// separate neighbouring projects.
+const PROJECT_MARKER_MIN_ZOOM = 5.5
 
 const accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN?.trim()
 
@@ -25,24 +32,30 @@ export function hasMapboxToken(): boolean {
   return Boolean(accessToken)
 }
 
-function uaeFlagElement(onSelect: () => void): HTMLButtonElement {
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
+}
+
+/** Regional-indicator flag from an ISO 3166-1 alpha-2 code, with the code as fallback. */
+function flagFor(isoCode: string): string {
+  const code = isoCode.trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(code)) return escapeHtml(code)
+  return code.replace(/[A-Z]/g, (letter) => String.fromCodePoint(127397 + letter.charCodeAt(0)))
+}
+
+function countryMarkerElement(country: GlobeCountry, active: boolean, onSelect: () => void): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'globe-flag-marker'
-  button.setAttribute('aria-label', `Explore ${uae.name}`)
+  button.className = active ? 'globe-flag-marker is-active' : 'globe-flag-marker'
+  button.dataset.countryId = country.id
+  button.setAttribute('aria-label', `Explore ${country.name}`)
+  const count = country.projects.length
   button.innerHTML = `
     <span class="globe-flag-marker__pulse" aria-hidden="true"></span>
-    <span class="globe-flag-marker__flag" aria-hidden="true">
-      <svg viewBox="0 0 30 20" role="presentation">
-        <rect width="30" height="20" fill="#ffffff"></rect>
-        <rect width="30" height="6.67" fill="#00732f"></rect>
-        <rect y="13.33" width="30" height="6.67" fill="#000000"></rect>
-        <rect width="8" height="20" fill="#ff0000"></rect>
-      </svg>
-    </span>
+    <span class="globe-flag-marker__flag" aria-hidden="true">${flagFor(country.isoCode)}</span>
     <span class="globe-flag-marker__copy">
-      <span class="globe-flag-marker__label">United Arab Emirates</span>
-      <span class="globe-flag-marker__hint">Explore projects</span>
+      <span class="globe-flag-marker__label">${escapeHtml(country.name)}</span>
+      <span class="globe-flag-marker__hint">${count === 1 ? '1 project' : `${count} projects`}</span>
     </span>
   `
   button.addEventListener('click', (event) => {
@@ -52,10 +65,18 @@ function uaeFlagElement(onSelect: () => void): HTMLButtonElement {
   return button
 }
 
-function projectMarkerElement(project: GlobeProject, onSelect: () => void): HTMLButtonElement {
+function boundsForProjects(projects: readonly GlobeProject[]): mapboxgl.LngLatBounds | null {
+  if (projects.length === 0) return null
+  const bounds = new mapboxgl.LngLatBounds()
+  for (const project of projects) bounds.extend([project.coordinates[0], project.coordinates[1]])
+  return bounds
+}
+
+function projectMarkerElement(project: GlobeProject, active: boolean, onSelect: () => void): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'project-3d-marker'
+  button.className = active ? 'project-3d-marker is-active' : 'project-3d-marker'
+  button.dataset.projectId = project.id
   button.setAttribute('aria-label', `Open ${project.name} project`)
   button.style.display = 'none'
   button.innerHTML = `
@@ -78,38 +99,13 @@ function projectMarkerElement(project: GlobeProject, onSelect: () => void): HTML
   return button
 }
 
-function flyToProject(
-  map: mapboxgl.Map,
-  countryView: GlobeView,
-  projectView: GlobeView,
-  isCancelled: () => boolean,
-  onSelect: () => void,
-) {
-  onSelect()
-  map.flyTo({
-    ...countryView,
-    duration: 2500,
-    essential: true,
-    curve: 1.45,
-  })
-  map.once('moveend', () => {
-    if (isCancelled()) return
-    map.flyTo({
-      ...projectView,
-      duration: 4200,
-      essential: true,
-      curve: 1.55,
-    })
-  })
-}
-
-function addCountryHighlight(map: mapboxgl.Map, country: { center: [number, number]; countryCode: string }) {
+function addCountryHighlight(map: mapboxgl.Map) {
   map.addSource('country-center', {
     type: 'geojson',
     data: {
       type: 'Feature',
       properties: {},
-      geometry: { type: 'Point', coordinates: country.center },
+      geometry: { type: 'Point', coordinates: [0, 0] },
     },
   })
   map.addLayer({
@@ -134,7 +130,7 @@ function addCountryHighlight(map: mapboxgl.Map, country: { center: [number, numb
       type: 'fill',
       source: 'country-boundaries',
       'source-layer': 'country_boundaries',
-      filter: ['==', ['get', 'iso_3166_1'], country.countryCode],
+      filter: ['==', ['get', 'iso_3166_1'], ''],
       paint: {
         'fill-color': '#d9c09a',
         'fill-opacity': 0.16,
@@ -145,7 +141,7 @@ function addCountryHighlight(map: mapboxgl.Map, country: { center: [number, numb
       type: 'line',
       source: 'country-boundaries',
       'source-layer': 'country_boundaries',
-      filter: ['==', ['get', 'iso_3166_1'], country.countryCode],
+      filter: ['==', ['get', 'iso_3166_1'], ''],
       paint: {
         'line-color': '#e6d0a9',
         'line-width': 1.6,
@@ -157,7 +153,34 @@ function addCountryHighlight(map: mapboxgl.Map, country: { center: [number, numb
   }
 }
 
+function setCountryHighlight(map: mapboxgl.Map, country: GlobeCountry | null) {
+  try {
+    const glow = map.getSource('country-center') as mapboxgl.GeoJSONSource | undefined
+    glow?.setData({
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'Point',
+        coordinates: country ? [country.coordinates[0], country.coordinates[1]] : [0, 0],
+      },
+    })
+    const filter: mapboxgl.FilterSpecification = ['==', ['get', 'iso_3166_1'], country?.isoCode ?? '']
+    if (map.getLayer('country-fill')) map.setFilter('country-fill', filter)
+    if (map.getLayer('country-outline')) map.setFilter('country-outline', filter)
+  } catch {
+    // Highlighting is decorative.
+  }
+}
+
+function removeProjectMassing(map: mapboxgl.Map) {
+  for (const layer of ['project-buildings-line', 'project-buildings-3d']) {
+    if (map.getLayer(layer)) map.removeLayer(layer)
+  }
+  if (map.getSource('project-buildings')) map.removeSource('project-buildings')
+}
+
 function addProjectMassing(map: mapboxgl.Map, project: GlobeProject) {
+  removeProjectMassing(map)
   map.addSource('project-buildings', {
     type: 'geojson',
     data: projectMassing(project),
@@ -190,19 +213,37 @@ function addProjectMassing(map: mapboxgl.Map, project: GlobeProject) {
 }
 
 export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(function MapboxGlobe(
-  { project, onUaeSelect, onProjectSelect, onStateChange },
+  { countries, unassigned, activeCountryId, activeProjectId, onCountrySelect, onProjectSelect, onStateChange },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
-  const projectMarkerRef = useRef<mapboxgl.Marker | null>(null)
-  const actionsRef = useRef<{ focusUae: () => void; focusProject: () => void } | null>(null)
+  const countryMarkersRef = useRef(new Map<string, mapboxgl.Marker>())
+  const projectMarkersRef = useRef(new Map<string, mapboxgl.Marker>())
+  const countriesRef = useRef(countries)
+  const unassignedRef = useRef(unassigned)
+  const projectCountryRef = useRef(new Map<string, string | null>())
+  const updateVisibilityRef = useRef<(() => void) | null>(null)
+  const activeCountryIdRef = useRef(activeCountryId)
+  const activeProjectIdRef = useRef(activeProjectId)
+  const actionsRef = useRef<{ focusCountry: (countryId?: string) => void; focusProject: (projectId?: string) => void } | null>(null)
   const flightTokenRef = useRef(0)
-  const callbacksRef = useRef({ onUaeSelect, onProjectSelect, onStateChange })
+  const callbacksRef = useRef({ onCountrySelect, onProjectSelect, onStateChange })
+
+  const projects = [
+    ...countries.flatMap((country) => country.projects.map((project) => ({ project, countryId: country.id }))),
+    ...unassigned.map((project) => ({ project, countryId: null })),
+  ]
+
+  countriesRef.current = countries
+  unassignedRef.current = unassigned
+  projectCountryRef.current = new Map(projects.map((entry) => [entry.project.id, entry.countryId]))
+  activeCountryIdRef.current = activeCountryId
+  activeProjectIdRef.current = activeProjectId
 
   useEffect(() => {
-    callbacksRef.current = { onUaeSelect, onProjectSelect, onStateChange }
-  }, [onUaeSelect, onProjectSelect, onStateChange])
+    callbacksRef.current = { onCountrySelect, onProjectSelect, onStateChange }
+  }, [onCountrySelect, onProjectSelect, onStateChange])
 
   useImperativeHandle(
     ref,
@@ -216,11 +257,11 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
           curve: 1.4,
         })
       },
-      focusUae() {
-        actionsRef.current?.focusUae()
+      focusCountry(countryId?: string) {
+        actionsRef.current?.focusCountry(countryId)
       },
-      focusProject() {
-        actionsRef.current?.focusProject()
+      focusProject(projectId?: string) {
+        actionsRef.current?.focusProject(projectId)
       },
     }),
     [],
@@ -249,48 +290,74 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right')
-    const focusProjectView: GlobeView = {
-      ...projectFocusView,
-      center: [project.coordinates[0], project.coordinates[1]],
+
+    const activeCountry = () =>
+      countriesRef.current.find((country) => country.id === activeCountryIdRef.current) ?? null
+
+    const projectViewFor = (projectId?: string): GlobeView => {
+      const entry = countriesRef.current
+        .flatMap((country) => country.projects)
+        .find((item) => item.id === (projectId ?? activeProjectIdRef.current))
+      return entry ? projectFocusViewFor(entry) : { ...initialGlobeView }
     }
 
-    const updateProjectVisibility = () => {
-      const element = projectMarkerRef.current?.getElement()
-      if (!element) return
-      const visible = map.getZoom() >= 8.5
-      element.style.display = visible ? 'flex' : 'none'
-      element.style.pointerEvents = visible ? 'auto' : 'none'
+    const updateVisibility = () => {
+      const zoom = map.getZoom()
+      const showCountries = zoom < PROJECT_MARKER_MIN_ZOOM
+      const showProjects = zoom >= PROJECT_MARKER_MIN_ZOOM
+
+      for (const [countryId, marker] of countryMarkersRef.current) {
+        const element = marker.getElement()
+        element.style.display = showCountries ? 'flex' : 'none'
+        element.style.pointerEvents = showCountries ? 'auto' : 'none'
+        element.classList.toggle('is-active', countryId === activeCountryIdRef.current)
+      }
+
+      for (const [projectId, marker] of projectMarkersRef.current) {
+        const element = marker.getElement()
+        const countryId = projectCountryRef.current.get(projectId) ?? null
+        // Projects without a country belong to no group, so they stay reachable.
+        const inScope = !countryId || countryId === activeCountryIdRef.current
+        const visible = showProjects && inScope
+        element.style.display = visible ? 'flex' : 'none'
+        element.style.pointerEvents = visible ? 'auto' : 'none'
+        element.classList.toggle('is-active', projectId === activeProjectIdRef.current)
+      }
     }
 
-    const focusUae = () => {
-      const token = flightTokenRef.current + 1
-      flightTokenRef.current = token
-      flyToProject(
-        map,
-        uaeFocusView,
-        focusProjectView,
-        () => cancelled || token !== flightTokenRef.current,
-        () => {
-          callbacksRef.current.onUaeSelect()
-        },
-      )
+    updateVisibilityRef.current = updateVisibility
+
+    const focusCountry = (countryId?: string) => {
+      flightTokenRef.current += 1
+      const country =
+        countriesRef.current.find((item) => item.id === countryId) ?? activeCountry() ?? countriesRef.current[0]
+      if (!country) return
+
+      if (country.projects.length === 1) {
+        // A single project has zero-area bounds, so frame it directly.
+        map.flyTo({ ...projectFocusViewFor(country.projects[0]), duration: 2800, essential: true, curve: 1.5 })
+        return
+      }
+
+      const bounds = boundsForProjects(country.projects)
+      if (bounds) {
+        map.fitBounds(bounds, { padding: 160, maxZoom: 12.5, duration: 2600, essential: true })
+      } else {
+        map.flyTo({ ...countryFocusViewFor(country), duration: 2400, essential: true })
+      }
     }
 
-    const focusProject = () => {
+    const focusProject = (projectId?: string) => {
       flightTokenRef.current += 1
       map.flyTo({
-        ...focusProjectView,
+        ...projectViewFor(projectId),
         duration: 3200,
         essential: true,
         curve: 1.5,
       })
     }
 
-    actionsRef.current = { focusUae, focusProject }
-
-    const handleProjectClick = () => {
-      callbacksRef.current.onProjectSelect()
-    }
+    actionsRef.current = { focusCountry, focusProject }
 
     map.on('load', () => {
       if (cancelled) return
@@ -308,33 +375,48 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
       }
 
       try {
-        addCountryHighlight(map, uae)
-        addProjectMassing(map, project)
+        addCountryHighlight(map)
+        setCountryHighlight(map, activeCountry())
 
-        const flagElement = uaeFlagElement(focusUae)
-        new mapboxgl.Marker({
-          element: flagElement,
-          anchor: 'bottom',
-        })
-          .setLngLat(uae.center)
-          .addTo(map)
-        flagElement.setAttribute('role', 'button')
+        for (const country of countriesRef.current) {
+          const element = countryMarkerElement(country, country.id === activeCountryIdRef.current, () => {
+            callbacksRef.current.onCountrySelect(country)
+            focusCountry(country.id)
+          })
+          element.setAttribute('role', 'button')
+          const marker = new mapboxgl.Marker({ element, anchor: 'bottom' })
+            .setLngLat([country.coordinates[0], country.coordinates[1]])
+            .addTo(map)
+          countryMarkersRef.current.set(country.id, marker)
+        }
 
-        const projectElement = projectMarkerElement(project, handleProjectClick)
-        projectMarkerRef.current = new mapboxgl.Marker({
-          element: projectElement,
-          anchor: 'bottom',
-        })
-          .setLngLat([project.coordinates[0], project.coordinates[1]])
-          .addTo(map)
-        projectElement.setAttribute('role', 'button')
+        const allProjects = [
+          ...countriesRef.current.flatMap((country) => country.projects),
+          ...unassignedRef.current,
+        ]
 
-        map.on('zoom', updateProjectVisibility)
-        updateProjectVisibility()
+        for (const project of allProjects) {
+          const element = projectMarkerElement(project, project.id === activeProjectIdRef.current, () => {
+            callbacksRef.current.onProjectSelect(project)
+          })
+          element.setAttribute('role', 'button')
+          const marker = new mapboxgl.Marker({ element, anchor: 'bottom' })
+            .setLngLat([project.coordinates[0], project.coordinates[1]])
+            .addTo(map)
+          projectMarkersRef.current.set(project.id, marker)
+        }
+
+        const activeProject = countriesRef.current
+          .flatMap((country) => country.projects)
+          .find((project) => project.id === activeProjectIdRef.current)
+        if (activeProject) addProjectMassing(map, activeProject)
+
+        map.on('zoom', updateVisibility)
+        updateVisibility()
 
         if (map.getLayer('country-fill')) {
           map.on('click', 'country-fill', () => {
-            if (map.getZoom() < 6) focusUae()
+            if (map.getZoom() < PROJECT_MARKER_MIN_ZOOM) focusCountry()
           })
           map.on('mouseenter', 'country-fill', () => {
             map.getCanvas().style.cursor = 'pointer'
@@ -346,7 +428,10 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
 
         map.on('click', 'project-buildings-3d', (event) => {
           event.originalEvent.stopPropagation()
-          handleProjectClick()
+          const project = countriesRef.current
+            .flatMap((country) => country.projects)
+            .find((item) => item.id === activeProjectIdRef.current)
+          if (project) callbacksRef.current.onProjectSelect(project)
         })
         map.on('mouseenter', 'project-buildings-3d', () => {
           map.getCanvas().style.cursor = 'pointer'
@@ -369,13 +454,47 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
     return () => {
       cancelled = true
       flightTokenRef.current += 1
-      map.off('zoom', updateProjectVisibility)
+      map.off('zoom', updateVisibility)
       map.remove()
       mapRef.current = null
-      projectMarkerRef.current = null
+      projectMarkersRef.current.clear()
+      countryMarkersRef.current.clear()
       actionsRef.current = null
     }
-  }, [project])
+    // The map is rebuilt when the country/project catalogue changes, not when
+    // the user selects a different pin.
+  }, [countries, unassigned])
+
+  // Selecting a country or project only moves the highlight, the boundary
+  // filter and the 3D massing; the map instance stays untouched.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+
+    for (const [countryId, marker] of countryMarkersRef.current) {
+      marker.getElement().classList.toggle('is-active', countryId === activeCountryId)
+    }
+    for (const [projectId, marker] of projectMarkersRef.current) {
+      marker.getElement().classList.toggle('is-active', projectId === activeProjectId)
+    }
+
+    updateVisibilityRef.current?.()
+
+    const country = countries.find((item) => item.id === activeCountryId) ?? null
+    let project = countries.flatMap((item) => item.projects).find((item) => item.id === activeProjectId)
+    if (!project && country) project = country.projects[0]
+    if (!project) project = unassigned.find((item) => item.id === activeProjectId)
+
+    if (!map.isStyleLoaded()) return
+
+    setCountryHighlight(map, country)
+    try {
+      if (project) addProjectMassing(map, project)
+      else removeProjectMassing(map)
+    } catch {
+      // The massing decoration is optional; the pins still work without it.
+    }
+  }, [activeCountryId, activeProjectId, countries, unassigned])
 
   return <div ref={containerRef} className="globe-map absolute inset-0 h-full w-full" data-testid="mapbox-globe" />
 })

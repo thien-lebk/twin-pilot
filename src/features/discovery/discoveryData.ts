@@ -1,8 +1,8 @@
 import type { FeatureCollection, Polygon } from 'geojson'
 import { projectHref } from '../../lib/projectRoutes'
-import type { GlobeProject } from '../../data/types'
+import type { GlobeCountry, GlobeProject } from '../../data/types'
 
-export type { GlobeProject }
+export type { GlobeCountry, GlobeProject }
 
 export type GlobeView = {
   center: [number, number]
@@ -11,14 +11,20 @@ export type GlobeView = {
   bearing: number
 }
 
-export const uae = {
+/** Fixture-mode country. The API serves the same shape from `/v1/countries`. */
+export const uae: GlobeCountry = {
+  id: 'uae',
+  slug: 'uae',
   name: 'United Arab Emirates',
-  countryCode: 'AE',
-  center: [54.0, 23.9] as [number, number],
+  isoCode: 'AE',
+  coordinates: [54.0, 23.9],
+  zoom: 5.6,
+  projects: [],
 }
 
 export const makersDistrict: GlobeProject = {
   id: 'makers-district',
+  slug: 'makers-district',
   name: 'Makers District',
   address: 'Makers District Al Reem Island, Abu Dhabi, UAE',
   city: 'Abu Dhabi',
@@ -27,6 +33,8 @@ export const makersDistrict: GlobeProject = {
   coordinates: [54.41129199179293, 24.50458480971878],
   route: projectHref(),
 }
+
+export const uaeWithProjects: GlobeCountry = { ...uae, projects: [makersDistrict] }
 
 export const initialGlobeView: GlobeView = {
   center: [54.0, 23.9],
@@ -42,11 +50,29 @@ export const uaeFocusView: GlobeView = {
   bearing: 0,
 }
 
+/** Camera framing for a country marker on the globe. */
+export function countryFocusViewFor(country: Pick<GlobeCountry, 'coordinates' | 'zoom'>): GlobeView {
+  return {
+    center: [country.coordinates[0], country.coordinates[1]],
+    zoom: country.zoom,
+    pitch: uaeFocusView.pitch,
+    bearing: uaeFocusView.bearing,
+  }
+}
+
 export const projectFocusView: GlobeView = {
   center: [...makersDistrict.coordinates],
   zoom: 16.8,
   pitch: 58,
   bearing: -24,
+}
+
+/** Camera framing for any project the globe marker can select. */
+export function projectFocusViewFor(project: Pick<GlobeProject, 'coordinates'>): GlobeView {
+  return {
+    ...projectFocusView,
+    center: [project.coordinates[0], project.coordinates[1]],
+  }
 }
 
 type MassingProperties = {

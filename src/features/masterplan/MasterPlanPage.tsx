@@ -99,6 +99,7 @@ export function MasterPlanPage() {
 
       <MasterPlanStage
         masterplan={masterplan}
+        projectName={project.name}
         towers={towers}
         selectedId={selectedId}
         activeFilter={activeFilter}

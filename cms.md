@@ -65,6 +65,7 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Area | Route | Notes |
 |---|---|---|
 | Dashboard | `/admin` | Record counts per collection. |
+| Country | `/admin/Country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
 | Project, Tower, Unit, Unit Type, Amenity, Scene, Masterplan, Floor Plan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
 | 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
 | Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
@@ -74,15 +75,38 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
 
+### Countries and the globe
+
+`Country` is the top level of the globe. Each country has a name, an ISO 3166-1 alpha-2 code (which
+draws the flag badge and the country boundary highlight), a centre latitude/longitude and a zoom
+level used when the country has no projects yet.
+
+A project joins a country through the **Country Id** dropdown on the project record. Projects that
+have not been assigned yet still appear on the globe as standalone pins so nothing is hidden, and
+they are listed separately in `GET /v1/countries` under `unassigned`.
+
+### Creating records
+
+Content tables use readable string ids (`sunstone`, `2bhk-01`, `makers-district`) because those ids
+appear in URLs and in cross-record references. On a new record the id is filled in from the display
+field (name, code, title…) until you edit it yourself, and it is locked once the record exists.
+Records that use a generated id (`Media Asset`) hide the field entirely.
+
 ### Visual editors
 
 - **360 hotspots** (`Scene.hotspots`): click the panorama to drop a hotspot at that yaw/pitch, pick
   the destination scene, and the label is filled from the scene name. Markers without a destination
   are outlined in amber. “Look here” animates the viewer to a hotspot.
-- **Master-plan outline** (`Tower.hotspot`): click the master plan to add a corner, drag handles to
-  move them, then save. The polygon is shown on the same render the public site uses.
-- **Tower overlay** (`Tower.overlay`): the stored SVG path is drawn over the master plan so it can be
-  reviewed in place; drag to reposition, and edit size, view box or path in the side panel.
+- **Tower overlay** (`Tower.overlay`): the shape the public master plan actually uses. There are two
+  ways to author it:
+  - **Draw shape** — click the plan to place corners, `Enter` finishes and `Esc` cancels. The drawn
+    polygon is converted to the stored shape: its bounding box becomes `x`/`y`/`width`/`height`
+    (fractions of the plan) and the outline becomes a `0 0 1000 1000` path inside that box.
+  - **Design hand-off** — paste the exported SVG `path` and `viewBox`, then drag the shape or tune
+    left/top/width/height (shown as percentages of the plan) until it sits on the render.
+
+  `Tower.hotspot` is a legacy fallback for towers without an overlay and is no longer edited here —
+  the field is kept in the payload untouched and defaults to `[]` for new towers.
 - **Floor-plan rooms** (`FloorPlan.rooms`): click the plan to add a room, drag to reposition, set the
   labels, and tick the 360 scenes that belong to it.
 

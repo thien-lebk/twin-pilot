@@ -7,6 +7,7 @@ type FilterId = 'all' | ViewTag
 
 type MasterPlanStageProps = {
   masterplan: Masterplan
+  projectName: string
   towers: readonly Tower[]
   selectedId: string | null
   activeFilter: FilterId
@@ -29,7 +30,7 @@ function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
   return activeFilter !== 'all' && !tower.views.includes(activeFilter)
 }
 
-export function MasterPlanStage({ masterplan, towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
+export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
@@ -86,7 +87,7 @@ export function MasterPlanStage({ masterplan, towers, selectedId, activeFilter, 
             src={imageSrc}
             srcSet={imageSrcSet}
             sizes="100vw"
-            alt="Aerial view of The Artery master plan on Al Reem Island"
+            alt={`Aerial view of the ${projectName} master plan`}
             className="media-cover absolute inset-0"
             fetchPriority="high"
             onLoad={() => setImageLoaded(true)}

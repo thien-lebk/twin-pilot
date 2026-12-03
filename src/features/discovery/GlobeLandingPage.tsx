@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../../components/layout/Logo'
 import { ChevronLeft, ChevronRight, MapIcon, Spinner } from '../../components/ui/Icons'
 import { LoadingScreen } from '../../components/ui/Feedback'
-import { loadGlobeProject } from '../../lib/globeData'
+import { loadGlobe, type GlobeData } from '../../lib/globeData'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { cn } from '../../lib/cn'
 import { MapboxGlobe, hasMapboxToken, type GlobeMapState, type MapboxGlobeHandle } from './MapboxGlobe'
 import { ProjectPopup } from './ProjectPopup'
-import type { GlobeProject } from '../../data/types'
-import { makersDistrict } from './discoveryData'
+import type { GlobeCountry, GlobeProject } from '../../data/types'
+import { makersDistrict, uaeWithProjects } from './discoveryData'
 
 function crumbClass(active: boolean): string {
   return cn(
@@ -18,7 +18,7 @@ function crumbClass(active: boolean): string {
   )
 }
 
-function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project: GlobeProject }) {
+function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project: GlobeProject | null }) {
   return (
     <section
       data-testid="globe-fallback"
@@ -32,7 +32,7 @@ function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project
         </span>
         <p className="eyebrow mt-7">Project discovery</p>
         <h1 className="mt-3 text-4xl font-medium tracking-[-0.045em] text-white sm:text-5xl">
-          {project.name}, {project.city}
+          {project ? `${project.name}, ${project.city}` : 'Project discovery'}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-bone-300">
           {reason === 'token'
@@ -45,12 +45,14 @@ function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project
           </code>
         ) : null}
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            to={project.route}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 px-6 text-sm font-medium text-white transition-colors hover:bg-brand-400"
-          >
-            Open {project.name} project
-          </Link>
+          {project ? (
+            <Link
+              to={project.route}
+              className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 px-6 text-sm font-medium text-white transition-colors hover:bg-brand-400"
+            >
+              Open {project.name} project
+            </Link>
+          ) : null}
           <a
             href="https://account.mapbox.com/access-tokens/"
             target="_blank"
@@ -68,11 +70,20 @@ function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project
 export function GlobeLandingPage() {
   const hasToken = hasMapboxToken()
   const [mapState, setMapState] = useState<GlobeMapState>(hasToken ? 'loading' : 'error')
-  const [uaeSelected, setUaeSelected] = useState(false)
+  const [activeCountryId, setActiveCountryId] = useState<string | null>(null)
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
   const [projectOpen, setProjectOpen] = useState(false)
   const globeRef = useRef<MapboxGlobeHandle>(null)
-  const projectState = useAsyncData(loadGlobeProject)
-  const project = projectState.data ?? makersDistrict
+  const globeState = useAsyncData(loadGlobe)
+
+  const data = useMemo<GlobeData>(
+    () => globeState.data ?? { countries: [uaeWithProjects], unassigned: [makersDistrict] },
+    [globeState.data],
+  )
+  const { countries, unassigned } = data
+  const activeCountry = countries.find((item) => item.id === activeCountryId) ?? null
+  const projects = activeCountry ? activeCountry.projects : unassigned
+  const project = projects.find((item) => item.id === activeProjectId) ?? projects[0] ?? null
 
   useEffect(() => {
     document.title = 'IMKAN — Project discovery'
@@ -87,34 +98,48 @@ export function GlobeLandingPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [projectOpen])
 
-  const handleUaeSelect = useCallback(() => {
+  const handleCountrySelect = useCallback((country: GlobeCountry) => {
     setProjectOpen(false)
-    setUaeSelected(true)
+    setActiveCountryId(country.id)
+    setActiveProjectId(country.projects[0]?.id ?? null)
   }, [])
 
-  const handleProjectSelect = useCallback(() => setProjectOpen(true), [])
-
-  const handleFocusUae = useCallback(() => {
-    setProjectOpen(false)
-    setUaeSelected(true)
-    globeRef.current?.focusUae()
+  const handleProjectSelect = useCallback((selected: GlobeProject) => {
+    setActiveProjectId(selected.id)
+    setProjectOpen(true)
   }, [])
+
+  const handleFocusCountry = useCallback(() => {
+    setProjectOpen(false)
+    globeRef.current?.focusCountry(activeCountryId ?? undefined)
+  }, [activeCountryId])
 
   const handleFocusProject = useCallback(() => {
-    setUaeSelected(true)
     setProjectOpen(true)
-    globeRef.current?.focusProject()
+    if (project) globeRef.current?.focusProject(project.id)
+  }, [project])
+
+  const handleSelectFromList = useCallback((selected: GlobeProject) => {
+    setActiveProjectId(selected.id)
+    setProjectOpen(true)
+    globeRef.current?.focusProject(selected.id)
   }, [])
+
+  const handleSelectCountryFromList = useCallback((country: GlobeCountry) => {
+    handleCountrySelect(country)
+    globeRef.current?.focusCountry(country.id)
+  }, [handleCountrySelect])
 
   const handleReset = useCallback(() => {
     setProjectOpen(false)
-    setUaeSelected(false)
+    setActiveCountryId(null)
+    setActiveProjectId(null)
     globeRef.current?.resetView()
   }, [])
 
   const handleStateChange = useCallback((state: GlobeMapState) => setMapState(state), [])
 
-  if (hasToken && projectState.loading) return <LoadingScreen label="Loading project discovery" />
+  if (hasToken && globeState.loading) return <LoadingScreen label="Loading project discovery" />
 
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
@@ -123,8 +148,11 @@ export function GlobeLandingPage() {
       {hasToken ? (
         <MapboxGlobe
           ref={globeRef}
-          project={project}
-          onUaeSelect={handleUaeSelect}
+          countries={countries}
+          unassigned={unassigned}
+          activeCountryId={activeCountryId}
+          activeProjectId={project?.id ?? null}
+          onCountrySelect={handleCountrySelect}
           onProjectSelect={handleProjectSelect}
           onStateChange={handleStateChange}
         />
@@ -157,45 +185,109 @@ export function GlobeLandingPage() {
             <button
               type="button"
               onClick={handleReset}
-              aria-current={!uaeSelected && !projectOpen ? 'page' : undefined}
-              className={crumbClass(!uaeSelected && !projectOpen)}
+              aria-current={!activeCountry && !projectOpen ? 'page' : undefined}
+              className={crumbClass(!activeCountry && !projectOpen)}
             >
               <ChevronLeft className="h-3 w-3" />
               Global projects
             </button>
-            <ChevronRight className="h-3 w-3 shrink-0 text-white/25" />
-            <button
-              type="button"
-              onClick={handleFocusUae}
-              disabled={mapState !== 'ready'}
-              aria-current={uaeSelected && !projectOpen ? 'page' : undefined}
-              className={crumbClass(uaeSelected && !projectOpen)}
-            >
-              United Arab Emirates
-            </button>
-            <ChevronRight className="h-3 w-3 shrink-0 text-white/25" />
-            <button
-              type="button"
-              onClick={handleFocusProject}
-              disabled={mapState !== 'ready'}
-              aria-current={projectOpen ? 'page' : undefined}
-              className={crumbClass(projectOpen)}
-            >
-              {project.name}
-            </button>
+            {activeCountry ? (
+              <>
+                <ChevronRight className="h-3 w-3 shrink-0 text-white/25" />
+                <button
+                  type="button"
+                  onClick={handleFocusCountry}
+                  disabled={mapState !== 'ready'}
+                  aria-current={activeCountry && !projectOpen ? 'page' : undefined}
+                  className={crumbClass(Boolean(activeCountry) && !projectOpen)}
+                >
+                  {activeCountry.name}
+                </button>
+              </>
+            ) : null}
+            {activeCountry && project ? (
+              <>
+                <ChevronRight className="h-3 w-3 shrink-0 text-white/25" />
+                <button
+                  type="button"
+                  onClick={handleFocusProject}
+                  disabled={mapState !== 'ready'}
+                  aria-current={projectOpen ? 'page' : undefined}
+                  className={crumbClass(projectOpen)}
+                >
+                  {project.name}
+                </button>
+              </>
+            ) : null}
           </nav>
         ) : null}
       </header>
 
-      {mapState === 'ready' && !projectOpen ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-6">
-          <div className="rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-bone-200 backdrop-blur-md">
-            {uaeSelected ? `Select the ${project.name} marker` : `Select the UAE to explore ${project.name}`}
+      {mapState === 'ready' && !activeCountry && countries.length > 0 && !projectOpen ? (
+        <div
+          data-testid="globe-country-list"
+          className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4 sm:px-6"
+        >
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-ink-950/70 p-1 backdrop-blur-md">
+            {countries.map((country) => (
+              <button
+                key={country.id}
+                type="button"
+                onClick={() => handleSelectCountryFromList(country)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-bone-300 transition-colors hover:bg-white/5 hover:text-white"
+              >
+                {country.name}
+                <span className="text-bone-500">
+                  {country.projects.length === 1 ? '1 project' : `${country.projects.length} projects`}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       ) : null}
 
-      {projectOpen ? <ProjectPopup project={project} onClose={() => setProjectOpen(false)} /> : null}
+      {mapState === 'ready' && projects.length > 1 && !projectOpen ? (
+        <div
+          data-testid="globe-project-list"
+          className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4 sm:px-6"
+        >
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-ink-950/70 p-1 backdrop-blur-md">
+            {projects.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectFromList(item)}
+                aria-current={item.id === project?.id ? 'true' : undefined}
+                className={cn(
+                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.56rem] font-semibold uppercase tracking-[0.14em] transition-colors',
+                  item.id === project?.id ? 'bg-white/10 text-white' : 'text-bone-300 hover:bg-white/5 hover:text-white',
+                )}
+              >
+                {item.name}
+                <span className="text-bone-500">{item.city}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {mapState === 'ready' && activeCountry && projects.length <= 1 && !projectOpen ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-6">
+          <div className="rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-bone-200 backdrop-blur-md">
+            {project ? `Select the ${project.name} marker` : `No published projects in ${activeCountry.name}`}
+          </div>
+        </div>
+      ) : null}
+
+      {mapState === 'ready' && !activeCountry && countries.length === 0 && !projectOpen ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-6">
+          <div className="rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-bone-200 backdrop-blur-md">
+            Select a country to explore its projects
+          </div>
+        </div>
+      ) : null}
+
+      {projectOpen && project ? <ProjectPopup project={project} onClose={() => setProjectOpen(false)} /> : null}
     </main>
   )
 }

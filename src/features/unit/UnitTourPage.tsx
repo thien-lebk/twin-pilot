@@ -3,10 +3,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { loadUnitTour, useProjectBundle } from '../../lib/projectData'
+import { loadUnitTour, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
+import { langFrom, withLang } from '../../lib/projectRoutes'
 import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
 import { FloorPlanModal } from './FloorPlanModal'
 import { HowToNavigate } from './HowToNavigate'
@@ -19,6 +19,7 @@ export function UnitTourPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { project } = useProjectBundle()
+  const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
   const tourState = useAsyncData((signal) => loadUnitTour(unitId, signal), [unitId])
   const unit = tourState.data?.unit

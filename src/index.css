@@ -399,6 +399,17 @@
   background: rgba(8, 11, 16, 0.94);
 }
 
+.project-3d-marker.is-active .project-3d-marker__icon {
+  border-color: #ffffff;
+  background: var(--color-brand-500, #b3121b);
+  color: #ffffff;
+}
+
+.project-3d-marker.is-active .project-3d-marker__label {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
 .project-3d-marker:focus-visible {
   outline: none;
 }

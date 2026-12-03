@@ -1,9 +1,10 @@
-import { makersDistrict } from '../features/discovery/discoveryData'
-import type { GlobeProject } from '../data/types'
-import { fetchGlobeProject } from './api'
+import { uaeWithProjects } from '../features/discovery/discoveryData'
+import { fetchGlobeCountries, type GlobeData } from './api'
 import { dataSource } from './dataSource'
 
-export async function loadGlobeProject(signal: AbortSignal): Promise<GlobeProject> {
-  if (dataSource === 'api') return fetchGlobeProject(signal)
-  return makersDistrict
+export type { GlobeData }
+
+export async function loadGlobe(signal: AbortSignal): Promise<GlobeData> {
+  if (dataSource === 'api') return fetchGlobeCountries(signal)
+  return { countries: [uaeWithProjects], unassigned: [] }
 }

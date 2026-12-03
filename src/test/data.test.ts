@@ -5,7 +5,8 @@ import { project, viewFilters } from '../data/project'
 import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
 import { towers } from '../data/towers'
 import { unit2br } from '../data/unit'
-import { makersDistrict, projectMassing } from '../features/discovery/discoveryData'
+import { makersDistrict, projectFocusViewFor, projectMassing } from '../features/discovery/discoveryData'
+import { projectHref } from '../lib/projectRoutes'
 
 const root = process.cwd()
 
@@ -105,6 +106,24 @@ describe('pilot data integrity', () => {
     expect(makersDistrict.coordinates).toEqual([54.41129199179293, 24.50458480971878])
     expect(makersDistrict.address).toBe('Makers District Al Reem Island, Abu Dhabi, UAE')
     expect(makersDistrict.route).toBe('/abu-dhabi/makers-district?lang=en')
+  })
+
+  it('frames any project the globe can select', () => {
+    const dubai = { coordinates: [55.25607884816449, 25.265050872468997] as const }
+    const view = projectFocusViewFor(dubai)
+    expect(view.center).toEqual([55.25607884816449, 25.265050872468997])
+    expect(view.zoom).toBe(16.8)
+    expect(view.pitch).toBe(58)
+    // The shared framing must not leak into the default Makers District view.
+    expect(projectFocusViewFor(makersDistrict).center).toEqual([54.41129199179293, 24.50458480971878])
+  })
+
+  it('builds project routes for any slug', () => {
+    expect(projectHref()).toBe('/abu-dhabi/makers-district?lang=en')
+    expect(projectHref({ slug: 'dubai-marina' })).toBe('/abu-dhabi/dubai-marina?lang=en')
+    expect(projectHref({ slug: 'dubai-marina', tower: 'sunstone' })).toBe(
+      '/abu-dhabi/dubai-marina?lang=en&tower=sunstone',
+    )
   })
 
   it('builds a white multi-building Makers District placeholder', () => {

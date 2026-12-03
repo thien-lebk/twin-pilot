@@ -24,7 +24,7 @@ npm run backend:dev
 npm run dev
 ```
 
-Open `http://localhost:5173`. The root route is the Mapbox globe. The globe project and all project routes load their content from the API at `VITE_API_URL` (default `http://127.0.0.1:8787`). Set `VITE_DATA_SOURCE=fixtures` to run without the backend. Without `VITE_MAPBOX_ACCESS_TOKEN` the globe shows a configuration fallback with a direct link to the project experience.
+Open `http://localhost:5173`. The root route is the Mapbox globe. The globe project list and all project routes load their content from the API at `VITE_API_URL` (default `http://127.0.0.1:8787`). Set `VITE_DATA_SOURCE=fixtures` to run without the backend. Without `VITE_MAPBOX_ACCESS_TOKEN` the globe shows a configuration fallback with a direct link to the project experience.
 
 ### Content source
 
@@ -69,7 +69,7 @@ The generated web media is already included in `public/media/`. The original 1.4
 | Build | Vite 8 | Fast development, simple static deployment, easy code splitting. |
 | Styling | Tailwind CSS 4 | Design tokens and responsive utilities without a separate CSS system. |
 | Routing | React Router 7 | Deep links to towers, amenities and individual 360 scenes. |
-| Globe/map | Mapbox GL JS 3 | Native globe projection, smooth camera flights, 3D fill-extrusion layers and a hosted satellite style. |
+| Globe/map | Mapbox GL JS 3 | Native globe projection, smooth camera flights, 3D fill-extrusion layers and a hosted satellite style. Country/project markers are drawn from the CMS records. |
 | 360 viewer | Photo Sphere Viewer 5 | Actively maintained, WebGL, touch/zoom, markers and scene transitions. Marzipano is effectively unmaintained; Three.js would require rebuilding a viewer. |
 | Video | Native MP4 playback | Three short clips do not justify a video player dependency. |
 | Media | `sharp` + `ffmpeg-static` | Converts the 8K HEVC clips and 9000 px panoramas into web-ready derivatives. |
@@ -85,7 +85,8 @@ The globe and Abu Dhabi project discovery are implemented in the pilot. The back
 
 | Route | Experience |
 |---|---|
-| `/` | Mapbox globe landing page. Click the UAE flag to fly to Abu Dhabi, then click the Makers District building marker. |
+| `/` | Mapbox globe landing page. Click the UAE flag to fly to the country, then pick a project from the list or its building marker. |
+| `/:city/:projectSlug` | Project experience. The slug selects which project's API payload is loaded (`/abu-dhabi/makers-district` by default). |
 | `/abu-dhabi/makers-district?lang=en` | Project master plan. Hover a tower before selection; once selected, only that tower stays highlighted. Pixel District shows its external website link instead of an Explore tower button. |
 | `/abu-dhabi/makers-district?lang=en&tower=:towerId` | Project master plan with a tower preselected. |
 | `/towers/:towerId?lang=en` | Tower hero, tower facts and amenity rail. |
@@ -149,12 +150,14 @@ The root route is a full-screen Mapbox GL JS globe.
 - **Token:** set `VITE_MAPBOX_ACCESS_TOKEN` in `.env`. Use a public token restricted to your local and deployed domains. It is a Vite client variable and will be present in the browser bundle; do not use a secret token. `.env` is ignored by git.
 - **Style:** `mapbox://styles/mapbox/satellite-streets-v12` with `projection: 'globe'`.
 - **Initial camera:** centred on the UAE at zoom `3.1`, showing roughly three quarters of the globe rather than the whole sphere.
-- **UAE interaction:** the flag marker and the highlighted country fill run a two-stage camera flight: UAE → Abu Dhabi → Makers District.
+- **Countries first:** `GET /v1/countries` returns every published `Country` with its projects nested, so the globe level 1 is a country map: a flag badge per country at the country's own `latitude`/`longitude`, labelled with its project count. Countries are managed in the CMS like any other content (`/admin/Country`), and each project points at one through `Project.countryId`. Fixture mode falls back to the single UAE entry in `discoveryData.ts`.
+- **Country → project:** selecting a country moves the camera to frame its projects and reveals their pins; the country fill highlight follows the selected country's ISO code instead of a hardcoded one.
+- **Projects come from the API:** each project is placed at its own `latitude`/`longitude` from the `Project` record. A project with no country yet is still shown as a standalone pin, so nothing silently disappears from the globe.
 - **Project focus:** the final camera is closer at zoom `16.8`, pitch `58` and bearing `-24`, so the district massing reads as a built cluster rather than a distant block.
-- **Project coordinates:** `54.41129199179293, 24.50458480971878`.
-- **Project marker:** clicking the building marker or the 3D massing opens the React popup with **Explore Project**.
-- **Breadcrumb:** the globe header trail is **Global projects → United Arab Emirates → Makers District**. Each step is clickable, so users can return to the globe, re-fly to the UAE, or go straight back to the project marker. The project page header also starts with **Global projects**, linking back to `/`.
-- **Project route:** `projectHref()` in `src/lib/projectRoutes.ts` is the single source for `/abu-dhabi/makers-district?lang=en`.
+- **Project markers:** one building marker per project, shown from zoom `5.5`. The active project is highlighted, and clicking a marker or its 3D massing opens the React popup with **Explore Project**.
+- **Project list:** with more than one published project the globe shows a project switcher along the bottom edge (name + city). Selecting one flies the camera there and opens its popup.
+- **Breadcrumb:** the globe header trail is **Global projects → United Arab Emirates → &lt;project&gt;**. Each step is clickable, so users can return to the globe, re-fly to the UAE, or go straight back to the selected project marker. The project page header also starts with **Global projects**, linking back to `/`.
+- **Project route:** `projectHref()` in `src/lib/projectRoutes.ts` builds `/abu-dhabi/<slug>?lang=en`, and the experience route is `/abu-dhabi/:projectSlug`, so each project loads its own `/v1/projects/:slug/bootstrap` payload. Pages use `useProjectHref()` so their internal links stay inside the project they were opened from.
 
 The globe, map lifecycle, markers and layers live in `src/features/discovery/MapboxGlobe.tsx`; the page shell and fallback live in `GlobeLandingPage.tsx`; the popup is in `ProjectPopup.tsx`.
 

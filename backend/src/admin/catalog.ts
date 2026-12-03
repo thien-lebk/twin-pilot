@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 
 export const ADMIN_MODELS = [
+  'Country',
   'Project',
   'Tower',
   'Unit',
@@ -20,6 +21,7 @@ export const ADMIN_MODELS = [
 export type AdminModel = (typeof ADMIN_MODELS)[number]
 
 const relationTargets: Record<string, string> = {
+  countryId: 'Country',
   projectId: 'Project',
   towerId: 'Tower',
   unitTypeId: 'UnitType',
@@ -28,6 +30,7 @@ const relationTargets: Record<string, string> = {
 }
 
 const displayFields: Record<string, string> = {
+  Country: 'name',
   Project: 'name',
   Tower: 'name',
   Unit: 'code',
@@ -45,7 +48,8 @@ const displayFields: Record<string, string> = {
 }
 
 const listFields: Record<string, string[]> = {
-  Project: ['name', 'slug', 'city', 'published'],
+  Country: ['name', 'isoCode', 'sortOrder', 'published'],
+  Project: ['name', 'slug', 'city', 'countryId', 'published'],
   Tower: ['name', 'code', 'projectId', 'published'],
   Unit: ['code', 'floor', 'status', 'price', 'published'],
   UnitStatusHistory: ['status', 'previousStatus', 'actor', 'createdAt'],

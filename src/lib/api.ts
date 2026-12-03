@@ -1,5 +1,6 @@
 import type {
   Amenity,
+  GlobeCountry,
   GlobeProject,
   Masterplan,
   Point,
@@ -14,7 +15,7 @@ import type {
   ViewFilterOption,
   ViewTag,
 } from '../data/types'
-import { PROJECT_SLUG } from './projectRoutes'
+import { projectHref } from './projectRoutes'
 import { apiBaseUrl } from './dataSource'
 
 type ApiCoordinates = {
@@ -268,8 +269,8 @@ function toFilters(dto: Array<{ id: string; label: string }>): ViewFilterOption[
   return filters.length > 0 ? filters : [{ id: 'all', label: 'All towers' }]
 }
 
-export async function fetchProjectBundle(signal: AbortSignal): Promise<ProjectBundle> {
-  const dto = await getJson<ApiBootstrap>(`/v1/projects/${PROJECT_SLUG}/bootstrap`, signal)
+export async function fetchProjectBundle(slug: string, signal: AbortSignal): Promise<ProjectBundle> {
+  const dto = await getJson<ApiBootstrap>(`/v1/projects/${encodeURIComponent(slug)}/bootstrap`, signal)
   return {
     project: toProject(dto.project),
     masterplan: toMasterplan(dto.masterplan),
@@ -304,19 +305,51 @@ export async function fetchAmenityScene(amenityId: string, signal: AbortSignal):
   return toScene(dto.scene)
 }
 
-export async function fetchGlobeProject(signal: AbortSignal): Promise<GlobeProject> {
-  const dto = await getJson<{ projects: ApiProject[] }>('/v1/projects', signal)
-  const project = dto.projects[0]
-  if (!project) throw new ApiError('No published projects found', 404)
+type ApiCountry = {
+  id: string
+  slug: string
+  name: string
+  isoCode: string
+  coordinates: ApiCoordinates
+  zoom: number
+  projects: ApiProject[]
+}
 
+export type GlobeData = {
+  countries: GlobeCountry[]
+  unassigned: GlobeProject[]
+}
+
+function toGlobeProject(project: ApiProject, country?: { isoCode: string }): GlobeProject {
   return {
     id: project.id,
+    slug: project.slug,
     name: project.name,
     address: `${project.district} ${project.location}, ${project.city}, ${project.country}`,
     city: project.city,
     country: project.country,
-    countryCode: 'AE',
-    coordinates: [project.coordinates.longitude, project.coordinates.latitude],
-    route: project.route ?? `/abu-dhabi/${project.slug}?lang=en`,
+    countryCode: country?.isoCode ?? 'AE',
+    coordinates: [project.coordinates.longitude, project.coordinates.latitude] as const,
+    route: project.route ?? projectHref({ slug: project.slug }),
+  }
+}
+
+export async function fetchGlobeCountries(signal: AbortSignal): Promise<GlobeData> {
+  const dto = await getJson<{ countries: ApiCountry[]; unassigned?: ApiProject[] }>('/v1/countries', signal)
+  if (dto.countries.length === 0 && (dto.unassigned ?? []).length === 0) {
+    throw new ApiError('No published projects found', 404)
+  }
+
+  return {
+    countries: dto.countries.map((country) => ({
+      id: country.id,
+      slug: country.slug,
+      name: country.name,
+      isoCode: country.isoCode,
+      coordinates: [country.coordinates.longitude, country.coordinates.latitude] as const,
+      zoom: country.zoom,
+      projects: country.projects.map((project) => toGlobeProject(project, country)),
+    })),
+    unassigned: (dto.unassigned ?? []).map((project) => toGlobeProject(project)),
   }
 }

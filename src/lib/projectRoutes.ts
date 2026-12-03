@@ -1,17 +1,18 @@
 export const PROJECT_SLUG = 'makers-district'
-export const PROJECT_PATH = '/abu-dhabi/makers-district'
+export const PROJECT_PATH = `/abu-dhabi/${PROJECT_SLUG}`
 export const DEFAULT_LANG = 'en'
 
 type ProjectHrefOptions = {
+  slug?: string | null
   tower?: string | null
   lang?: string | null
 }
 
-export function projectHref({ tower, lang = DEFAULT_LANG }: ProjectHrefOptions = {}): string {
+export function projectHref({ slug, tower, lang = DEFAULT_LANG }: ProjectHrefOptions = {}): string {
   const params = new URLSearchParams()
   params.set('lang', lang || DEFAULT_LANG)
   if (tower) params.set('tower', tower)
-  return `${PROJECT_PATH}?${params.toString()}`
+  return `/abu-dhabi/${slug || PROJECT_SLUG}?${params.toString()}`
 }
 
 export function langFrom(searchParams: URLSearchParams): string {

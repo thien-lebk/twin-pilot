@@ -3,10 +3,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { loadAmenityScene, useProjectBundle } from '../../lib/projectData'
+import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
+import { langFrom, withLang } from '../../lib/projectRoutes'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 import { AmenitySidebar } from './AmenitySidebar'
 
@@ -15,6 +15,7 @@ export function AmenityPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { project, towers, amenities } = useProjectBundle()
+  const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
   const tower = towers.find((item) => item.id === towerId)
   const amenity = amenities.find((item) => item.id === amenityId)
