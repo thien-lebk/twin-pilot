@@ -13,7 +13,6 @@ import {
   sceneDto,
   towerDto,
   unitDto,
-  viewFilters,
 } from './serializers.js'
 import {
   bootstrapQuery,
@@ -53,6 +52,17 @@ function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
 function cache(reply: FastifyReply) {
   reply.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=300')
   reply.header('Vary', 'Accept-Language')
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+const unitViewLabels: Record<string, string> = {
+  sea: 'Sea view',
+  pool: 'Pool view',
+  'partial-sea': 'Partial sea view',
+  heritage: 'Heritage Museum view',
 }
 
 async function loadProject(db: PrismaClient, slug: string) {
@@ -200,13 +210,18 @@ export async function buildApp(options: BuildAppOptions = {}) {
       const { slug } = parse(projectSlugParams, request.params)
       const query = parse(bootstrapQuery, request.query)
       const project = await loadProject(db, slug)
+      const filters = await db.viewFilter.findMany({
+        where: { published: true },
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, label: true },
+      })
       cache(reply)
       return {
         project: projectDto(project),
         masterplan: masterplanDto(project.masterplan),
         towers: project.towers.map(towerDto),
         amenities: project.amenities.map(amenityDto),
-        filters: viewFilters,
+        filters,
         language: query.lang,
       }
     },
@@ -304,7 +319,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
           towerId: tower.id,
           published: true,
           ...(query.status ? { status: query.status } : {}),
-          ...(query.view ? { views: { has: query.view } } : {}),
+          ...(query.view ? { views: { array_contains: unitViewLabels[query.view] } } : {}),
           ...(query.type ? { type: { contains: query.type, mode: 'insensitive' } } : {}),
           ...(query.floor ? { floor: query.floor } : {}),
         },
@@ -365,7 +380,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       })
       if (!unit) throw new HttpError(404, 'Unit not found')
       const scenes = await db.scene.findMany({
-        where: { id: { in: unit.scenes }, published: true },
+        where: { id: { in: stringArray(unit.scenes) }, published: true },
       })
       cache(reply)
       return {

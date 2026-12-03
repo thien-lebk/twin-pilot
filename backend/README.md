@@ -1,6 +1,6 @@
 # Twin 360 backend
 
-The first backend vertical slice for the IMKAN pilot. It exposes a typed, read-only project discovery API and stores sales enquiries in PostgreSQL.
+The first backend vertical slice for the IMKAN pilot. It exposes a typed, read-only project discovery API and stores sales enquiries in PostgreSQL. The same database is edited through the Directus CMS in [`cms/`](../cms/README.md).
 
 The public Vite application still uses its fixture data by default. The API is ready for the frontend adapter described in [`backend.md`](../backend.md).
 
@@ -69,9 +69,12 @@ The Prisma schema is in [`prisma/schema.prisma`](./prisma/schema.prisma). It inc
 
 - projects and master plans
 - towers and unit inventory
+- unit types and floor plans
 - unit status history
 - 360 scenes and hotspots
 - amenities
+- transition clips and view filters
+- site settings, SEO and translations
 - media metadata
 - sales enquiries
 
@@ -88,7 +91,7 @@ npm run build
 npm test
 ```
 
-The API tests use the configured PostgreSQL database and cover health, bootstrap, unit tours, enquiry validation/storage and OpenAPI.
+The API tests use the configured PostgreSQL database and cover health, bootstrap, unit tours, enquiry validation/storage and OpenAPI. They allow a longer timeout because the pilot database may be remote.
 
 ## Next frontend step
 

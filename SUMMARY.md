@@ -1,7 +1,7 @@
 # Twin 360 — Implementation Summary
 
 **Status:** Pilot implemented and verified.
-**Date:** 2026-12-02
+**Date:** 2026-12-03
 
 ---
 
@@ -24,8 +24,18 @@
 - Added an initial Prisma migration and a seed script that imports the current typed pilot fixtures.
 - Implemented project discovery, tower, unit, unit-tour, amenity and enquiry endpoints.
 - Added Zod validation, CORS, enquiry rate limiting, cache headers and generated OpenAPI/Swagger documentation.
-- Added six backend API tests covering health, bootstrap, tour, enquiry validation/storage and OpenAPI.
+- Added seven backend API tests covering health, bootstrap, unit view filtering, tour, enquiry validation/storage and OpenAPI.
 - The public Vite app still runs from fixtures by default; the API adapter is the next frontend step.
+
+### 0.2 Directus CMS
+
+- Added `cms/` with Directus 11 over the same PostgreSQL database as the Fastify API.
+- Extended the Prisma schema with CMS-managed content: unit types, floor plans, transition clips, view filters, site settings, SEO and translations.
+- Seeded the CMS content from the existing pilot fixtures, including the two towers, three amenities, unit records and 360 scenes.
+- Provisioned all Prisma content tables as Directus collections with field interfaces, JSON editors and relations (Project → Towers/Amenities/Enquiries, Tower → Units, UnitType → Units/FloorPlans, Unit → Unit Type/History).
+- Unit and enquiry statuses are editable select fields backed by text columns; inventory status is the single source of truth.
+- Added Content Editor, Sales & Inventory and Viewer roles with collection permissions.
+- `npm run cms:dev`, `cms:bootstrap`, `cms:provision` and `cms:roles` drive setup and repeatable provisioning.
 
 ### 1. Master plan
 
@@ -122,7 +132,10 @@
 | `npm run lint` | Passes. |
 | `npm test` | 12 data-integrity tests pass. |
 | `npm run backend:build` | Backend TypeScript build passes. |
-| `npm run backend:test` | 6 backend API tests pass against PostgreSQL. |
+| `npm run backend:test` | 7 backend API tests pass against PostgreSQL. |
+| `npm run cms:provision` | Directus collections, fields and relations provisioned against Neon. |
+| `npm run cms:roles` | Content Editor, Sales & Inventory and Viewer policies and permissions provisioned. |
+| Directus admin | Project list/detail render; relationship labels and status selects load from the CMS metadata. |
 | `npm run test:e2e` | 13 Playwright tests pass: globe landing fallback, globe → UAE → Makers District popup → project journey and clickable breadcrumb when a token is configured, direct project URL and browser Back, full desktop journey, reduced-motion skip, transition controls hidden by default, reverse tower → master transition, mobile master-plan sheet, full-bleed master-plan framing, master-plan video/hover outline, selected-only tower hover, Pixel District website link, and maximum-zoom Unit Navigator. |
 | Full desktop journey | Master plan → Sunstone → pool video → pool 360 → promenade → 2BHK tour → floor plan → master bedroom. |
 | 360 interactions | Drag/zoom/reset/fullscreen render; pool ↔ promenade marker works; unit markers switch rooms; Unit Navigator switches rooms and the direction cone follows yaw. |

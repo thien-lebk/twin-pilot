@@ -6,7 +6,7 @@ import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { Scene } from '../../data/types'
 import { Button } from '../../components/ui/Button'
-import { Compass, Expand, Help, Minimize, RotateReset, Spinner, ZoomIn, ZoomOut } from '../../components/ui/Icons'
+import { Compass, Expand, Help, Minimize, RotateReset, ZoomIn, ZoomOut } from '../../components/ui/Icons'
 
 type PanoramaViewerProps = {
   scene: Scene

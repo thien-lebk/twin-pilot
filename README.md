@@ -4,13 +4,13 @@ A client-only React pilot that demonstrates the project discovery and four-step 
 
 **Mapbox globe → Master plan → Tower selection → Exterior amenities → 360° virtual tour**
 
-The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. The public pilot still runs from typed local fixtures; a PostgreSQL/Fastify backend vertical slice now lives in [`backend/`](backend/README.md) and is ready for the frontend adapter.
+The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. A PostgreSQL/Fastify API lives in [`backend/`](backend/README.md), and a Directus CMS lives in [`cms/`](cms/README.md). The public frontend still runs from typed local fixtures until the API adapter is switched on.
 
 ---
 
 ## Quick start
 
-Requirements: Node.js 22+ and npm.
+Requirements: Node.js 22+ and npm. The Directus CMS must run on Node 22.x.
 
 ```bash
 npm install
@@ -37,6 +37,10 @@ The generated web media is already included in `public/media/`. The original 1.4
 | `npm run backend:db:seed` | Seed PostgreSQL from the current typed fixture data. |
 | `npm run backend:test` | Run the backend API tests. |
 | `npm run backend:build` | Type-check the backend. |
+| `npm run cms:dev` | Start the Directus admin on `http://127.0.0.1:8055` (requires Node 22). |
+| `npm run cms:bootstrap` | Bootstrap Directus against the database (first run only). |
+| `npm run cms:provision` | Register the Prisma content tables as Directus collections. |
+| `npm run cms:roles` | Create the Content Editor, Sales & Inventory and Viewer roles. |
 | `npm run media` | Regenerate every web image/poster/video from `Assets/` (slow). |
 | `node scripts/build-media.mjs --videos-only --force` | Regenerate only the transition videos and posters. |
 
@@ -55,8 +59,9 @@ The generated web media is already included in `public/media/`. The original 1.4
 | Video | Native MP4 playback | Three short clips do not justify a video player dependency. |
 | Media | `sharp` + `ffmpeg-static` | Converts the 8K HEVC clips and 9000 px panoramas into web-ready derivatives. |
 | Backend | Fastify + Prisma + PostgreSQL | One TypeScript API with Zod validation and OpenAPI; the first read-only vertical slice is in `backend/`. |
+| CMS | Directus 11 | Admin UI over the same PostgreSQL schema. Editors update project, inventory and tour content without a code release; the public API stays the only runtime dependency for the frontend. |
 
-The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed and enquiry endpoint are implemented as the first backend slice. City-map overlays, Google Places search/filters, CMS/admin, CRM, auth and analytics remain production-platform concerns; the frontend still uses fixtures by default until the adapter is switched to `VITE_DATA_SOURCE=api`.
+The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed, enquiry endpoint and Directus CMS are implemented. City-map overlays, Google Places search/filters, CRM, auth and analytics remain production-platform concerns; the frontend still uses fixtures by default until the adapter is switched to `VITE_DATA_SOURCE=api`. JSON hotspot/room fields are editable in the CMS, but visual hotspot editors and the Directus file library are later steps.
 
 ---
 
@@ -107,9 +112,16 @@ public/media/
 ├─ towers/               # 1920 + 3840 WebP
 ├─ panoramas/            # 4096 + preview WebP
 ├─ floorplans/           # 2048 + thumbnail WebP
-├─ cards/                # Amenity card crops
+├─ cards/                 # Amenity card crops
 ├─ transitions/          # 1080p + 720p H.264 MP4, including the reverse tower → master clip
 └─ posters/              # First-frame WebP posters
+backend/
+├─ prisma/               # PostgreSQL schema, migrations and seed
+├─ src/                  # Fastify API, serializers and schemas
+└─ test/                 # API tests
+cms/
+├─ scripts/              # Directus provisioning and roles
+└─ uploads/              # Local Directus uploads (gitignored)
 ```
 
 ---
@@ -253,7 +265,7 @@ These are deliberate, documented gaps rather than hidden assumptions:
 9. **Balcony / laundry / maid’s room.** These rooms appear on the floor plan but have no supplied render. They are shown as plan context in the floor-plan modal but are not navigable scenes.
 10. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 11. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
-12. **Backend is a first slice.** The Fastify/Prisma/PostgreSQL API, seed and enquiry endpoint are implemented in `backend/`. CMS/admin, CRM, analytics, auth, frontend API adapter and production media storage are still pending.
+12. **Backend and CMS are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint and Directus CMS are implemented in `backend/` and `cms/`. CRM, analytics, end-user auth, the frontend API adapter, visual hotspot editors and production media storage are still pending.
 13. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 14. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
 

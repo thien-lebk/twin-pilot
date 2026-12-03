@@ -1,0 +1,12 @@
+ALTER TABLE "Unit" ALTER COLUMN "status" DROP DEFAULT;
+ALTER TABLE "UnitStatusHistory" ALTER COLUMN "previousStatus" DROP DEFAULT;
+ALTER TABLE "UnitStatusHistory" ALTER COLUMN "status" DROP DEFAULT;
+ALTER TABLE "Enquiry" ALTER COLUMN "status" DROP DEFAULT;
+ALTER TABLE "Unit" ALTER COLUMN "status" TYPE TEXT USING "status"::text;
+ALTER TABLE "UnitStatusHistory" ALTER COLUMN "previousStatus" TYPE TEXT USING "previousStatus"::text;
+ALTER TABLE "UnitStatusHistory" ALTER COLUMN "status" TYPE TEXT USING "status"::text;
+ALTER TABLE "Enquiry" ALTER COLUMN "status" TYPE TEXT USING "status"::text;
+ALTER TABLE "Unit" ALTER COLUMN "status" SET DEFAULT 'available';
+ALTER TABLE "Enquiry" ALTER COLUMN "status" SET DEFAULT 'received';
+DROP TYPE IF EXISTS "UnitStatus";
+DROP TYPE IF EXISTS "EnquiryStatus";
