@@ -7,6 +7,17 @@ const scrypt = promisify(scryptCallback)
 const SESSION_COOKIE = 'twin_admin_session'
 const SESSION_HOURS = 12
 
+// The admin app and this API are deployed as two Vercel projects, so the session cookie is
+// cross-site in production. Set ADMIN_COOKIE_SAMESITE=lax when both sit on the same site.
+const configuredSameSite = process.env.ADMIN_COOKIE_SAMESITE?.trim().toLowerCase()
+const SESSION_COOKIE_SAME_SITE: 'lax' | 'strict' | 'none' =
+  configuredSameSite === 'lax' || configuredSameSite === 'strict' || configuredSameSite === 'none'
+    ? configuredSameSite
+    : process.env.NODE_ENV === 'production'
+      ? 'none'
+      : 'lax'
+const SESSION_COOKIE_SECURE = process.env.NODE_ENV === 'production'
+
 export type AdminUserContext = {
   id: string
   email: string
@@ -95,8 +106,8 @@ export async function createSession(
   reply.setCookie(SESSION_COOKIE, token, {
     path: '/',
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: SESSION_COOKIE_SECURE,
+    sameSite: SESSION_COOKIE_SAME_SITE,
     maxAge: SESSION_HOURS * 60 * 60,
   })
 
@@ -111,7 +122,12 @@ export async function clearSession(db: PrismaClient, request: FastifyRequest): P
 }
 
 export function clearSessionCookie(reply: FastifyReply): void {
-  reply.clearCookie(SESSION_COOKIE, { path: '/' })
+  reply.clearCookie(SESSION_COOKIE, {
+    path: '/',
+    httpOnly: true,
+    secure: SESSION_COOKIE_SECURE,
+    sameSite: SESSION_COOKIE_SAME_SITE,
+  })
 }
 
 export async function loadAdminContext(db: PrismaClient, request: FastifyRequest): Promise<AdminContext | null> {
