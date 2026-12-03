@@ -46,6 +46,22 @@ MEDIA_BASE_URL=
 
 `MEDIA_BASE_URL` is optional. Leave it empty while media is served from the Vite `public/media` folder. Set it to the CDN origin when media moves to object storage.
 
+## Vercel deployment
+
+Deploy the Fastify app as a Vercel Node function using `src/app.ts` (or its compiled `dist/app.js`) as the function entry. Do **not** point the function at `src/server.ts`: that file calls `app.listen()` and is only for the local/container server.
+
+`src/app.ts` now has a default export that adapts the raw Vercel/Lambda request and response into the same Fastify instance used by the local server. `buildApp` remains a named export for tests and local development.
+
+Required Vercel environment variables:
+
+- `DATABASE_URL` — PostgreSQL connection string with `sslmode=require`; use `pgbouncer=true` for Neon pooled connections.
+- `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
+- `MEDIA_BASE_URL` — optional CDN origin for media.
+
+Build command: `npm run build`. The `postinstall` script runs `prisma generate`, so the generated client and engine are available to the function. The default handler keeps one Fastify instance warm across invocations.
+
+After changing the function entry or this handler, redeploy the function. The Lambda error `The default export must be a function or server` means the selected entry module did not expose a default handler; it was previously `src/app.js`, which now exports one.
+
 ## API
 
 | Method | Endpoint | Description |

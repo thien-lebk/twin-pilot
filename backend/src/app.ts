@@ -1,4 +1,5 @@
 import cors from '@fastify/cors'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
@@ -492,4 +493,52 @@ export async function buildApp(options: BuildAppOptions = {}) {
   )
 
   return app
+}
+
+let lambdaApp: ReturnType<typeof buildApp> | undefined
+
+async function getLambdaApp() {
+  if (!lambdaApp) lambdaApp = buildApp()
+  try {
+    return await lambdaApp
+  } catch (error) {
+    lambdaApp = undefined
+    throw error
+  }
+}
+
+/**
+ * Vercel/AWS Lambda entrypoint.
+ *
+ * The Fastify factory above is used by the local server and tests. Vercel
+ * requires the function module to expose a default handler, so this adapter
+ * forwards the raw Node request/response into the same Fastify instance.
+ */
+export default async function handler(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  try {
+    const app = await getLambdaApp()
+    await app.ready()
+
+    await new Promise<void>((resolve, reject) => {
+      const done = () => resolve()
+      response.once('finish', done)
+      response.once('close', done)
+      try {
+        app.server.emit('request', request, response)
+      } catch (error) {
+        response.off('finish', done)
+        response.off('close', done)
+        reject(error)
+      }
+    })
+  } catch (error) {
+    console.error('Unhandled serverless request error', error)
+    if (!response.headersSent) {
+      response.statusCode = 500
+      response.setHeader('content-type', 'application/json')
+      response.end(JSON.stringify({ error: 'Internal server error' }))
+    } else if (!response.writableEnded) {
+      response.end()
+    }
+  }
 }

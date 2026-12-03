@@ -258,7 +258,9 @@ Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080
 npm run build
 ```
 
-Set `VITE_MAPBOX_ACCESS_TOKEN` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+Set `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL` and `VITE_DATA_SOURCE=api` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+
+The backend deploys to Vercel as a Node function using `backend/src/app.ts` (or `dist/app.js`) as the entry. Do not use `backend/src/server.ts`; it is the local listener. The module now exposes a default Fastify Lambda adapter; see [`backend/README.md`](backend/README.md#vercel-deployment).
 
 For a production launch, move `public/media` to object storage/CDN and update the paths in `src/data` and the `media` helpers. The local pipeline is intentionally simple for the pilot.
 

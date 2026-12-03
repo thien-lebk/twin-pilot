@@ -24,7 +24,7 @@
 - Added an initial Prisma migration and a seed script that imports the current typed pilot fixtures.
 - Implemented project discovery, tower, unit, unit-tour, amenity and enquiry endpoints.
 - Added Zod validation, CORS, enquiry rate limiting, cache headers and generated OpenAPI/Swagger documentation.
-- Added seven backend API tests covering health, bootstrap, unit view filtering, tour, enquiry validation/storage and OpenAPI.
+- Added eight backend API tests covering the serverless handler export, health, bootstrap, unit view filtering, tour, enquiry validation/storage and OpenAPI.
 
 ### 0.2 Directus CMS
 
@@ -139,7 +139,7 @@
 | `npm run lint` | Passes. |
 | `npm test` | 12 data-integrity tests pass. |
 | `npm run backend:build` | Backend TypeScript build passes. |
-| `npm run backend:test` | 7 backend API tests pass against PostgreSQL. |
+| `npm run backend:test` | 8 backend API tests pass against PostgreSQL. |
 | `npm run cms:provision` | Directus collections, fields and relations provisioned against Neon. |
 | `npm run cms:roles` | Content Editor, Sales & Inventory and Viewer policies and permissions provisioned. |
 | Directus admin | Project list/detail render; relationship labels and status selects load from the CMS metadata. |
