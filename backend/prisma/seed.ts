@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { PrismaClient, type Prisma } from '@prisma/client'
-import { project } from '../../src/data/project'
+import { project, viewFilters } from '../../src/data/project'
 import { towers } from '../../src/data/towers'
 import { unit2br } from '../../src/data/unit'
 import { allScenes, amenities } from '../../src/data/scenes'
@@ -16,7 +16,12 @@ async function main() {
   await prisma.$transaction([
     prisma.enquiry.deleteMany(),
     prisma.unitStatusHistory.deleteMany(),
+    prisma.floorPlan.deleteMany(),
     prisma.unit.deleteMany(),
+    prisma.unitType.deleteMany(),
+    prisma.transitionClip.deleteMany(),
+    prisma.viewFilter.deleteMany(),
+    prisma.siteSettings.deleteMany(),
     prisma.amenity.deleteMany(),
     prisma.masterplan.deleteMany(),
     prisma.tower.deleteMany(),
@@ -88,17 +93,66 @@ async function main() {
         code: tower.code,
         heroImage: tower.heroImage,
         hotspot: json(tower.hotspot),
-        overlay: tower.overlay ? json(tower.overlay) : undefined,
-        websiteUrl: tower.websiteUrl ?? null,
         floors: tower.floors,
-        availableUnits: tower.availableUnits,
         handover: tower.handover,
         views: [...tower.views],
         description: tower.description,
         sortOrder: index,
       },
     })
+
+    await prisma.tower.update({
+      where: { id: tower.id },
+      data: {
+        overlay: tower.overlay ? json(tower.overlay) : undefined,
+        websiteUrl: tower.websiteUrl ?? null,
+        availableUnits: tower.availableUnits,
+      },
+    })
   }
+
+  await prisma.unitType.create({
+    data: {
+      id: 'unit-type-2br-1a',
+      code: '2BR-1A',
+      name: unit2br.type,
+      bedrooms: unit2br.bedrooms,
+      bathrooms: unit2br.bathrooms,
+      area: unit2br.areas.total,
+      planImage: unit2br.planImage,
+      planAspect: unit2br.planAspect,
+      firstSceneId: unit2br.firstSceneId,
+    },
+  })
+
+  await prisma.unitType.update({
+    where: { id: 'unit-type-2br-1a' },
+    data: { projectId: project.id },
+  })
+
+  await prisma.unitType.update({
+    where: { id: 'unit-type-2br-1a' },
+    data: {
+      rooms: json(unit2br.rooms),
+      scenes: [...unit2br.scenes],
+    },
+  })
+
+  await prisma.floorPlan.create({
+    data: {
+      id: 'floor-plan-2br-1a',
+      unitTypeId: 'unit-type-2br-1a',
+      name: unit2br.type,
+      image: unit2br.planImage,
+      aspect: unit2br.planAspect,
+      rooms: {},
+    },
+  })
+
+  await prisma.floorPlan.update({
+    where: { id: 'floor-plan-2br-1a' },
+    data: { rooms: json(unit2br.rooms) },
+  })
 
   await prisma.unit.create({
     data: {
@@ -113,11 +167,8 @@ async function main() {
       saleable: unit2br.areas.saleable,
       balcony: unit2br.areas.balcony,
       totalArea: unit2br.areas.total,
-      views: [...unit2br.views],
       planImage: unit2br.planImage,
       planAspect: unit2br.planAspect,
-      rooms: json(unit2br.rooms),
-      scenes: [...unit2br.scenes],
       firstSceneId: unit2br.firstSceneId,
       status: 'available',
       history: {
@@ -127,6 +178,92 @@ async function main() {
         },
       },
     },
+  })
+
+  await prisma.unit.update({
+    where: { id: unit2br.id },
+    data: {
+      unitTypeId: 'unit-type-2br-1a',
+      views: [...unit2br.views],
+      rooms: json(unit2br.rooms),
+      scenes: [...unit2br.scenes],
+    },
+  })
+
+  await prisma.viewFilter.createMany({
+    data: viewFilters.map((filter, index) => ({
+      id: filter.id,
+      label: filter.label,
+      sortOrder: index,
+    })),
+  })
+
+  await prisma.transitionClip.createMany({
+    data: [
+      {
+        id: 'master-to-tower',
+        projectId: project.id,
+        fromView: 'masterplan',
+        toView: 'tower',
+        videoBase: '/media/transitions/master-to-tower',
+        poster: '/media/posters/master-to-tower.webp',
+        label: 'Entering tower',
+        caption: 'Master plan to tower view',
+        sortOrder: 0,
+      },
+      {
+        id: 'master-to-tower-reverse',
+        projectId: project.id,
+        fromView: 'tower',
+        toView: 'masterplan',
+        videoBase: '/media/transitions/master-to-tower-reverse',
+        poster: '/media/posters/master-to-tower-reverse.webp',
+        label: 'Back to the master plan',
+        caption: 'Tower view to master plan',
+        sortOrder: 1,
+      },
+      {
+        id: 'tower-to-pool',
+        projectId: project.id,
+        fromView: 'tower',
+        toView: 'pool',
+        videoBase: '/media/transitions/tower-to-pool',
+        poster: '/media/posters/tower-to-pool.webp',
+        label: 'Pool deck',
+        caption: 'Tower view to pool amenity',
+        sortOrder: 2,
+      },
+      {
+        id: 'master-to-promenade',
+        projectId: project.id,
+        fromView: 'masterplan',
+        toView: 'promenade',
+        videoBase: '/media/transitions/master-to-promenade',
+        poster: '/media/posters/master-to-promenade.webp',
+        label: 'Walking the promenade',
+        caption: 'Master plan to waterfront promenade',
+        sortOrder: 3,
+      },
+    ],
+  })
+
+  await prisma.siteSettings.create({
+    data: {
+      id: 'default',
+      defaultLanguage: 'en',
+      defaultProjectSlug: 'makers-district',
+      discovery: json({
+        uae: { name: 'United Arab Emirates', countryCode: 'AE', center: [54.0, 23.9] },
+        project: { latitude: 24.50458480971878, longitude: 54.41129199179293 },
+        initialView: { center: [54.0, 23.9], zoom: 3.1, pitch: 0, bearing: 0 },
+      }),
+      enquiryConsent: 'I agree to be contacted about this project.',
+    },
+  })
+
+  await prisma.siteSettings.update({
+    where: { id: 'default' },
+    data: { languages: ['en', 'ar'] },
   })
 
   console.log(

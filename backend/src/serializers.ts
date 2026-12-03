@@ -5,13 +5,9 @@ export function mediaUrl(path: string): string {
   return `${mediaBaseUrl}${path}`
 }
 
-export const viewFilters = [
-  { id: 'all', label: 'All towers' },
-  { id: 'sea', label: 'Sea view' },
-  { id: 'pool', label: 'Pool view' },
-  { id: 'partial-sea', label: 'Partial sea view' },
-  { id: 'heritage', label: 'Heritage museum' },
-] as const
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
 
 type ProjectRecord = {
   id: string
@@ -42,7 +38,7 @@ type TowerRecord = {
   floors: number
   availableUnits: number | null
   handover: string
-  views: string[]
+  views: unknown
   description: string
   units?: Array<{ id: string }>
 }
@@ -59,11 +55,11 @@ type UnitRecord = {
   saleable: number
   balcony: number
   totalArea: number
-  views: string[]
+  views: unknown
   planImage: string
   planAspect: number
   rooms: unknown
-  scenes: string[]
+  scenes: unknown
   firstSceneId: string
   status: string
   price: number | null
@@ -131,7 +127,7 @@ export function towerDto(tower: TowerRecord) {
     floors: tower.floors,
     availableUnits: tower.availableUnits,
     handover: tower.handover,
-    views: tower.views,
+    views: asStringArray(tower.views),
     description: tower.description,
     unitIds: tower.units?.map((unit) => unit.id) ?? [],
   }
@@ -152,11 +148,11 @@ export function unitDto(unit: UnitRecord) {
       balcony: unit.balcony,
       total: unit.totalArea,
     },
-    views: unit.views,
+    views: asStringArray(unit.views),
     planImage: mediaUrl(unit.planImage),
     planAspect: unit.planAspect,
     rooms: unit.rooms,
-    scenes: unit.scenes,
+    scenes: asStringArray(unit.scenes),
     firstSceneId: unit.firstSceneId,
     status: unit.status,
     price: unit.price,

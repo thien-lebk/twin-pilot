@@ -6,7 +6,7 @@ import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { Scene } from '../../data/types'
 import { Button } from '../../components/ui/Button'
-import { Compass, Expand, Help, Minimize, RotateReset, Spinner, ZoomIn, ZoomOut } from '../../components/ui/Icons'
+import { Compass, Expand, Help, Minimize, RotateReset, ZoomIn, ZoomOut } from '../../components/ui/Icons'
 
 type PanoramaViewerProps = {
   scene: Scene
@@ -225,14 +225,14 @@ export function PanoramaViewer({
 
       {loading ? (
         <div className="pointer-events-none absolute inset-0 z-10">
-          <img src={scene.preview} alt="" className="media-cover opacity-55 blur-sm" />
-          <div className="absolute inset-0 bg-ink-950/35" />
-          <div className="absolute inset-0 grid place-items-center">
+          {/* <img src={scene.preview} alt="" className="media-cover opacity-55 blur-sm" /> */}
+          {/* <div className="absolute inset-0 bg-ink-950/35" /> */}
+          {/* <div className="absolute inset-0 grid place-items-center">
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-ink-950/55 px-6 py-5 backdrop-blur-md">
               <Spinner className="h-6 w-6 animate-spin text-brand-400" />
               <p className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-bone-200">Loading 360°</p>
             </div>
-          </div>
+          </div> */}
         </div>
       ) : null}
 

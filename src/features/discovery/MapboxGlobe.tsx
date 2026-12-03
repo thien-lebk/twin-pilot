@@ -249,6 +249,10 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right')
+    const focusProjectView: GlobeView = {
+      ...projectFocusView,
+      center: [project.coordinates[0], project.coordinates[1]],
+    }
 
     const updateProjectVisibility = () => {
       const element = projectMarkerRef.current?.getElement()
@@ -264,7 +268,7 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
       flyToProject(
         map,
         uaeFocusView,
-        projectFocusView,
+        focusProjectView,
         () => cancelled || token !== flightTokenRef.current,
         () => {
           callbacksRef.current.onUaeSelect()
@@ -275,7 +279,7 @@ export const MapboxGlobe = forwardRef<MapboxGlobeHandle, MapboxGlobeProps>(funct
     const focusProject = () => {
       flightTokenRef.current += 1
       map.flyTo({
-        ...projectFocusView,
+        ...focusProjectView,
         duration: 3200,
         essential: true,
         curve: 1.5,

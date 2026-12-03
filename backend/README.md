@@ -1,8 +1,8 @@
 # Twin 360 backend
 
-The first backend vertical slice for the IMKAN pilot. It exposes a typed, read-only project discovery API and stores sales enquiries in PostgreSQL.
+The first backend vertical slice for the IMKAN pilot. It exposes a typed, read-only project discovery API and stores sales enquiries in PostgreSQL. The same database is edited through the Directus CMS in [`cms/`](../cms/README.md).
 
-The public Vite application still uses its fixture data by default. The API is ready for the frontend adapter described in [`backend.md`](../backend.md).
+The public Vite application reads project content from this API when `VITE_DATA_SOURCE=api`; it can still switch to local fixtures with `VITE_DATA_SOURCE=fixtures`.
 
 ## Stack
 
@@ -32,7 +32,7 @@ If PostgreSQL already runs elsewhere, update `DATABASE_URL` and skip the Docker 
 
 The API runs at `http://127.0.0.1:8787`.
 
-Swagger UI is available at [`http://127.0.0.1:8787/docs`](http://127.0.0.1:8787/docs), and the generated OpenAPI document is at [`http://127.0.0.1:8787/openapi.json`](http://127.0.0.1:8787/openapi.json).
+Swagger UI is available at [`http://127.0.0.1:8787/docs`](http://127.0.0.1:8787/docs), and the generated OpenAPI document is at [`http://127.0.0.1:8787/openapi.json`](http://127.0.0.1:8787/openapi.json). The docs page loads the Swagger UI browser bundle from unpkg, so the backend does not bundle `@fastify/static`; this avoids the Vercel CommonJS/ESM conflict with `content-disposition`.
 
 ## Environment
 
@@ -45,6 +45,32 @@ MEDIA_BASE_URL=
 ```
 
 `MEDIA_BASE_URL` is optional. Leave it empty while media is served from the Vite `public/media` folder. Set it to the CDN origin when media moves to object storage.
+
+## Vercel deployment
+
+Vercel's native Fastify integration detects an entrypoint named `src/app.ts`, `src/index.ts` or `src/server.ts` and expects it to create the Fastify instance and call `listen()`. The project is structured as:
+
+- `src/app-factory.ts` — route registration and the reusable `buildApp()` factory.
+- `src/app.ts` — Vercel entrypoint: creates the Fastify instance directly, passes it to `buildApp({ instance })`, and calls `fastify.listen()` so Vercel's Fastify detection can identify it. Do not `await` this call: Vercel temporarily stubs `http.Server.listen()` during entrypoint import, so awaiting would block initialization.
+- `src/server.ts` — local development server with signal handling.
+
+Do not put the custom Lambda adapter back into `app-factory.ts`; native Vercel Fastify integration manages the HTTP lifecycle. The direct `import Fastify from 'fastify'`, the `Fastify()` instance and the non-awaited `fastify.listen()` in `src/app.ts` are intentional: Vercel's framework detection uses them to discover the entrypoint, and its runtime intercepts `listen()` to capture the server.
+
+Required Vercel environment variables:
+
+- `DATABASE_URL` — PostgreSQL connection string with `sslmode=require`; use `pgbouncer=true` for Neon pooled connections.
+- `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
+- `MEDIA_BASE_URL` — optional CDN origin for media.
+
+Vercel settings:
+
+- Framework Preset: **Fastify**
+- Root Directory: **backend**
+- Build Command: default (or `npm run build`)
+- Output Directory: empty
+- Install Command: default
+
+The `postinstall` script runs `prisma generate`, so the generated client and engine are available to the function. After changing the entrypoint, commit and redeploy.
 
 ## API
 
@@ -69,9 +95,12 @@ The Prisma schema is in [`prisma/schema.prisma`](./prisma/schema.prisma). It inc
 
 - projects and master plans
 - towers and unit inventory
+- unit types and floor plans
 - unit status history
 - 360 scenes and hotspots
 - amenities
+- transition clips and view filters
+- site settings, SEO and translations
 - media metadata
 - sales enquiries
 
@@ -88,16 +117,18 @@ npm run build
 npm test
 ```
 
-The API tests use the configured PostgreSQL database and cover health, bootstrap, unit tours, enquiry validation/storage and OpenAPI.
+The API tests use the configured PostgreSQL database and cover health, bootstrap, unit tours, enquiry validation/storage and OpenAPI. They allow a longer timeout because the pilot database may be remote.
 
-## Next frontend step
+## Frontend connection
 
-Add a typed client and data adapter in the Vite app:
+The Vite app uses the typed adapter in [`src/lib/api.ts`](../src/lib/api.ts):
 
 ```env
 VITE_API_URL=http://127.0.0.1:8787
 VITE_DATA_SOURCE=api
 ```
+
+It loads the project bootstrap for the master plan, the tower/unit endpoints for the tower page, the amenity endpoint for 360 exterior scenes and the unit-tour endpoint for interior scenes. `VITE_DATA_SOURCE=fixtures` keeps the local fixture path for tests.
 
 Keep `VITE_DATA_SOURCE=fixtures` as the offline/test fallback. The adapter should map API responses into the existing `Project`, `Tower`, `Unit`, `Scene` and `Amenity` types so the current components and routes remain unchanged.
 

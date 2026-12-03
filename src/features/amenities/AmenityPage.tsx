@@ -1,13 +1,11 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
-import { ErrorState } from '../../components/ui/Feedback'
+import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { project } from '../../data/project'
-import { amenities, getAmenity, getScene } from '../../data/scenes'
-import { getTower } from '../../data/towers'
-import { unit2br } from '../../data/unit'
+import { loadAmenityScene, useProjectBundle } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
+import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 import { AmenitySidebar } from './AmenitySidebar'
@@ -16,11 +14,13 @@ export function AmenityPage() {
   const { towerId, amenityId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { project, towers, amenities } = useProjectBundle()
   const lang = langFrom(searchParams)
-  const tower = getTower(towerId)
-  const amenity = getAmenity(amenityId)
-  const scene = getScene(amenity?.sceneId)
-  const canTour = Boolean(tower && tower.unitIds.includes(unit2br.id))
+  const tower = towers.find((item) => item.id === towerId)
+  const amenity = amenities.find((item) => item.id === amenityId)
+  const sceneState = useAsyncData((signal) => loadAmenityScene(amenity?.id, signal), [amenity?.id])
+  const scene = sceneState.data
+  const canTour = Boolean(tower && tower.unitIds.length > 0)
   const visibleAmenities = canTour ? amenities : amenities.filter((item) => item.category === 'exterior')
 
   useEffect(() => {
@@ -28,19 +28,20 @@ export function AmenityPage() {
     document.title = `${amenity.name} — ${tower.name} | IMKAN`
     document.documentElement.lang = lang
     amenities.forEach((item) => preloadImage(item.thumbnail))
-  }, [amenity, lang, tower])
+  }, [amenity, amenities, lang, tower])
 
   useEffect(() => {
-    if (!amenity || amenity.category !== 'interior' || !canTour) return
-    navigate(withLang(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`, lang), { replace: true })
-  }, [amenity, canTour, lang, navigate])
+    if (!tower || !amenity || amenity.category !== 'interior' || !canTour) return
+    const unitId = tower.unitIds[0]
+    if (unitId) navigate(withLang(`/units/${unitId}`, lang), { replace: true })
+  }, [amenity, canTour, lang, navigate, tower])
 
-  if (!tower || !amenity || !scene) {
+  if (!tower || !amenity) {
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
           title="Amenity not found"
-          message="This scene is not part of the pilot data set."
+          message="This scene is not part of the project content."
           action={
             <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
               Return to the master plan
@@ -51,9 +52,31 @@ export function AmenityPage() {
     )
   }
 
+  if (sceneState.loading) return <LoadingScreen label="Loading 360°" />
+
+  if (sceneState.error || !scene) {
+    return (
+      <main className="min-h-[100dvh] bg-ink-950">
+        <ErrorState
+          title="Scene unavailable"
+          message="The amenity scene could not be loaded from the API."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={sceneState.reload}>Try again</Button>
+              <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
+                Return to the master plan
+              </Button>
+            </div>
+          }
+        />
+      </main>
+    )
+  }
+
   const handleAmenity = (nextId: string) => {
     if (nextId === '2bhk-tour') {
-      navigate(withLang(`/units/${unit2br.id}/tour/${unit2br.firstSceneId}`, lang))
+      const unitId = tower.unitIds[0]
+      if (unitId) navigate(withLang(`/units/${unitId}`, lang))
       return
     }
     navigate(withLang(`/towers/${tower.id}/amenities/${nextId}`, lang))

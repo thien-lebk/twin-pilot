@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildApp } from '../src/app.js'
+import { buildApp } from '../src/app-factory.js'
 import { prisma } from '../src/db.js'
 
 const app = await buildApp({ logger: false })
@@ -50,6 +50,16 @@ describe('public API', () => {
     expect(payload.unit.code).toBe('Unit 1504')
     expect(payload.scenes).toHaveLength(13)
     expect(payload.scenes[0].src).toContain('/media/panoramas/')
+  })
+
+  it('filters units by view', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/v1/towers/sunstone/units?view=sea',
+    })
+    expect(response.statusCode).toBe(200)
+    const payload = response.json()
+    expect(payload.units.map((unit: { id: string }) => unit.id)).toEqual(['unit-2br-1a-1504'])
   })
 
   it('rejects an enquiry without a contact or consent', async () => {

@@ -34,6 +34,8 @@ model Project {
   totalTowers    Int
   availableUnits Int
   heroImage      String?
+  translations   Json?
+  seo            Json?
   published      Boolean    @default(true)
   towers         Tower[]
   masterplan     Masterplan?
@@ -57,8 +59,10 @@ model Tower {
   floors         Int
   availableUnits Int?
   handover       String
-  views          String[]
+  views          Json
   description    String
+  translations   Json?
+  seo            Json?
   sortOrder      Int      @default(0)
   published      Boolean  @default(true)
   project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -73,6 +77,7 @@ model Tower {
 model Unit {
   id           String     @id
   towerId      String
+  unitTypeId   String?
   code         String
   type         String
   floor        String
@@ -82,17 +87,20 @@ model Unit {
   saleable     Float
   balcony      Float
   totalArea    Float
-  views        String[]
+  views        Json?
   planImage    String
   planAspect   Float
-  rooms        Json
-  scenes       String[]
+  rooms        Json?
+  scenes       Json?
   firstSceneId String
-  status       UnitStatus @default(available)
+  translations Json?
+  seo          Json?
+  status       String     @default("available")
   price        Float?
   currency     String     @default("AED")
   published    Boolean    @default(true)
   tower        Tower      @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  unitType     UnitType?  @relation(fields: [unitTypeId], references: [id], onDelete: SetNull)
   history      UnitStatusHistory[]
 
   createdAt DateTime @default(now())
@@ -104,8 +112,8 @@ model Unit {
 model UnitStatusHistory {
   id             String     @id @default(cuid())
   unitId         String
-  previousStatus UnitStatus?
-  status         UnitStatus
+  previousStatus String?
+  status         String
   price          Float?
   actor          String?
   note           String?
@@ -124,6 +132,8 @@ model Scene {
   roomId    String?
   caption   String
   hotspots  Json
+  translations Json?
+  seo       Json?
   published Boolean  @default(true)
 
   createdAt DateTime @default(now())
@@ -138,8 +148,10 @@ model Amenity {
   sceneId     String
   thumbnail   String
   description String
-  sortOrder   Int      @default(0)
-  published   Boolean  @default(true)
+  translations Json?
+  seo          Json?
+  sortOrder    Int      @default(0)
+  published    Boolean  @default(true)
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
@@ -159,6 +171,80 @@ model Masterplan {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model UnitType {
+  id           String     @id
+  code         String     @unique
+  name         String
+  projectId    String?
+  bedrooms     Int
+  bathrooms    Int
+  area         Float
+  planImage    String
+  planAspect   Float
+  rooms        Json?
+  scenes       Json?
+  firstSceneId String
+  published    Boolean    @default(true)
+  units        Unit[]
+  floorPlans   FloorPlan[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FloorPlan {
+  id         String   @id
+  unitTypeId String
+  name       String
+  level      String?
+  image      String
+  aspect     Float
+  rooms      Json?
+  published  Boolean  @default(true)
+  unitType   UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([unitTypeId])
+}
+
+model TransitionClip {
+  id        String   @id
+  projectId String?
+  fromView  String
+  toView    String
+  videoBase String
+  poster    String
+  label     String
+  caption   String
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ViewFilter {
+  id        String   @id
+  label     String
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                 String   @id @default("default")
+  languages          Json?
+  defaultLanguage    String   @default("en")
+  defaultProjectSlug String?
+  discovery          Json?
+  enquiryConsent     String?
+  updatedAt          DateTime @updatedAt
 }
 
 model MediaAsset {
@@ -185,7 +271,7 @@ model Enquiry {
   consent    Boolean
   language   String        @default("en")
   source     String?
-  status     EnquiryStatus @default(received)
+  status     String        @default("received")
   project    Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())

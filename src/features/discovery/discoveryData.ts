@@ -1,16 +1,8 @@
 import type { FeatureCollection, Polygon } from 'geojson'
 import { projectHref } from '../../lib/projectRoutes'
+import type { GlobeProject } from '../../data/types'
 
-export type GlobeProject = {
-  id: string
-  name: string
-  address: string
-  city: string
-  country: string
-  countryCode: string
-  coordinates: readonly [number, number]
-  route: string
-}
+export type { GlobeProject }
 
 export type GlobeView = {
   center: [number, number]

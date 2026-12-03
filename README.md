@@ -1,25 +1,39 @@
 # Twin 360 — Real Estate Interactive Experience (Pilot)
 
-A client-only React pilot that demonstrates the project discovery and four-step experience:
+A React pilot with a Fastify/PostgreSQL API and Directus CMS that demonstrates the project discovery and four-step experience:
 
 **Mapbox globe → Master plan → Tower selection → Exterior amenities → 360° virtual tour**
 
-The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. The public pilot still runs from typed local fixtures; a PostgreSQL/Fastify backend vertical slice now lives in [`backend/`](backend/README.md) and is ready for the frontend adapter.
+The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Project, tower, amenity and 360 content is read from the PostgreSQL/Fastify API in [`backend/`](backend/README.md) and edited through the Directus CMS in [`cms/`](cms/README.md). The typed fixtures remain available for offline development and the Playwright suite.
 
 ---
 
 ## Quick start
 
-Requirements: Node.js 22+ and npm.
+Requirements: Node.js 22+ and npm. The Directus CMS must run on Node 22.x.
 
 ```bash
 npm install
 cp .env.example .env
 # add a public Mapbox token to .env
+
+# terminal 1: API
+npm run backend:dev
+
+# terminal 2: frontend
 npm run dev
 ```
 
-Open `http://localhost:5173`. The root route is the Mapbox globe. Without `VITE_MAPBOX_ACCESS_TOKEN` the page shows a configuration fallback with a direct link to the project experience.
+Open `http://localhost:5173`. The root route is the Mapbox globe. The globe project and all project routes load their content from the API at `VITE_API_URL` (default `http://127.0.0.1:8787`). Set `VITE_DATA_SOURCE=fixtures` to run without the backend. Without `VITE_MAPBOX_ACCESS_TOKEN` the globe shows a configuration fallback with a direct link to the project experience.
+
+### Content source
+
+```env
+VITE_API_URL=http://127.0.0.1:8787
+VITE_DATA_SOURCE=api
+```
+
+`api` loads project, tower, amenity and tour data from Fastify. `fixtures` keeps the original local content modules and is used by Playwright. `VITE_API_URL` is a public base URL; the API must allow the frontend origin through `CORS_ORIGIN`.
 
 The generated web media is already included in `public/media/`. The original 1.4 GB `Assets/` folder is not required to run the app, only to rebuild the media.
 
@@ -37,6 +51,10 @@ The generated web media is already included in `public/media/`. The original 1.4
 | `npm run backend:db:seed` | Seed PostgreSQL from the current typed fixture data. |
 | `npm run backend:test` | Run the backend API tests. |
 | `npm run backend:build` | Type-check the backend. |
+| `npm run cms:dev` | Start the Directus admin on `http://127.0.0.1:8055` (requires Node 22). |
+| `npm run cms:bootstrap` | Bootstrap Directus against the database (first run only). |
+| `npm run cms:provision` | Register the Prisma content tables as Directus collections. |
+| `npm run cms:roles` | Create the Content Editor, Sales & Inventory and Viewer roles. |
 | `npm run media` | Regenerate every web image/poster/video from `Assets/` (slow). |
 | `node scripts/build-media.mjs --videos-only --force` | Regenerate only the transition videos and posters. |
 
@@ -55,8 +73,9 @@ The generated web media is already included in `public/media/`. The original 1.4
 | Video | Native MP4 playback | Three short clips do not justify a video player dependency. |
 | Media | `sharp` + `ffmpeg-static` | Converts the 8K HEVC clips and 9000 px panoramas into web-ready derivatives. |
 | Backend | Fastify + Prisma + PostgreSQL | One TypeScript API with Zod validation and OpenAPI; the first read-only vertical slice is in `backend/`. |
+| CMS | Directus 11 | Admin UI over the same PostgreSQL schema. Editors update project, inventory and tour content without a code release; the public API stays the only runtime dependency for the frontend. |
 
-The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed and enquiry endpoint are implemented as the first backend slice. City-map overlays, Google Places search/filters, CMS/admin, CRM, auth and analytics remain production-platform concerns; the frontend still uses fixtures by default until the adapter is switched to `VITE_DATA_SOURCE=api`.
+The globe and Abu Dhabi project discovery are implemented in the pilot. The backend API, PostgreSQL schema, seed, enquiry endpoint, Directus CMS and frontend API adapter are implemented. City-map overlays, Google Places search/filters, CRM, auth and analytics remain production-platform concerns. JSON hotspot/room fields are editable in the CMS, but visual hotspot editors and the Directus file library are later steps.
 
 ---
 
@@ -98,7 +117,7 @@ src/
 │  ├─ amenities/         # Exterior 360 page and sidebar
 │  ├─ unit/              # Unit panel, floor-plan modal, Unit Navigator and how-to hint
 │  └─ tour/              # Photo Sphere Viewer wrapper and controls
-├─ lib/                  # Preloading, environment checks, storage, project routes
+├─ lib/                  # API adapter, data-source switch, loaders, preloading, routes
 └─ test/                 # Data-integrity tests
 scripts/
 └─ build-media.mjs       # sharp + ffmpeg media pipeline
@@ -107,9 +126,16 @@ public/media/
 ├─ towers/               # 1920 + 3840 WebP
 ├─ panoramas/            # 4096 + preview WebP
 ├─ floorplans/           # 2048 + thumbnail WebP
-├─ cards/                # Amenity card crops
+├─ cards/                 # Amenity card crops
 ├─ transitions/          # 1080p + 720p H.264 MP4, including the reverse tower → master clip
 └─ posters/              # First-frame WebP posters
+backend/
+├─ prisma/               # PostgreSQL schema, migrations and seed
+├─ src/                  # Fastify API, serializers and schemas
+└─ test/                 # API tests
+cms/
+├─ scripts/              # Directus provisioning and roles
+└─ uploads/              # Local Directus uploads (gitignored)
 ```
 
 ---
@@ -232,7 +258,9 @@ Manual checks completed during development: desktop 1440 × 900 and 1920 × 1080
 npm run build
 ```
 
-Set `VITE_MAPBOX_ACCESS_TOKEN` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+Set `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL` and `VITE_DATA_SOURCE=api` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
+
+The backend deploys to Vercel with Vercel's native Fastify integration. Vercel detects `backend/src/app.ts`, which creates the Fastify instance and calls `listen()`; `backend/src/server.ts` is only the local development server. See [`backend/README.md`](backend/README.md#vercel-deployment).
 
 For a production launch, move `public/media` to object storage/CDN and update the paths in `src/data` and the `media` helpers. The local pipeline is intentionally simple for the pilot.
 
@@ -253,7 +281,7 @@ These are deliberate, documented gaps rather than hidden assumptions:
 9. **Balcony / laundry / maid’s room.** These rooms appear on the floor plan but have no supplied render. They are shown as plan context in the floor-plan modal but are not navigable scenes.
 10. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 11. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
-12. **Backend is a first slice.** The Fastify/Prisma/PostgreSQL API, seed and enquiry endpoint are implemented in `backend/`. CMS/admin, CRM, analytics, auth, frontend API adapter and production media storage are still pending.
+12. **Backend, CMS and API adapter are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint, Directus CMS and frontend API adapter are implemented. CRM, analytics, end-user auth, visual hotspot editors and production media storage are still pending.
 13. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 14. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
 

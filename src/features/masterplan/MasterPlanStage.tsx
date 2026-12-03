@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import type { Tower, ViewTag } from '../../data/types'
+import type { Masterplan, Tower, ViewTag } from '../../data/types'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
 
 type FilterId = 'all' | ViewTag
 
 type MasterPlanStageProps = {
+  masterplan: Masterplan
   towers: readonly Tower[]
   selectedId: string | null
   activeFilter: FilterId
@@ -28,16 +29,24 @@ function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
   return activeFilter !== 'all' && !tower.views.includes(activeFilter)
 }
 
-export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
+export function MasterPlanStage({ masterplan, towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const leaveTimer = useRef<number | null>(null)
+  const defaultImage = '/media/masterplan/master-plan-view-1920.webp'
+  const imageSrc = masterplan.image || defaultImage
+  const imageSrcSet =
+    imageSrc === defaultImage
+      ? `${defaultImage} 1920w, /media/masterplan/master-plan-view-3840.webp 3840w`
+      : undefined
+  const posterSrc = masterplan.poster || imageSrc
   const videoSrc =
-    typeof window !== 'undefined' && window.innerWidth < 900
+    masterplan.video ||
+    (typeof window !== 'undefined' && window.innerWidth < 900
       ? '/media/masterplan/masterplan-loop-720.mp4'
-      : '/media/masterplan/masterplan-loop-1080.mp4'
+      : '/media/masterplan/masterplan-loop-1080.mp4')
 
   const labelTower = useMemo(
     () => towers.find((tower) => tower.id === (selectedId ?? hoveredId)) ?? null,
@@ -74,8 +83,8 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
       >
         <div className="absolute inset-0 bg-ink-900">
           <img
-            src="/media/masterplan/master-plan-view-1920.webp"
-            srcSet="/media/masterplan/master-plan-view-1920.webp 1920w, /media/masterplan/master-plan-view-3840.webp 3840w"
+            src={imageSrc}
+            srcSet={imageSrcSet}
             sizes="100vw"
             alt="Aerial view of The Artery master plan on Al Reem Island"
             className="media-cover absolute inset-0"
@@ -85,7 +94,7 @@ export function MasterPlanStage({ towers, selectedId, activeFilter, onSelect, on
           {videoEnabled ? (
             <video
               src={videoSrc}
-              poster="/media/masterplan/master-plan-view-1920.webp"
+              poster={posterSrc}
               autoPlay
               muted
               loop

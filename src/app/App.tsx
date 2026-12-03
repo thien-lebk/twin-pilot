@@ -4,6 +4,7 @@ import { TransitionProvider } from '../components/transitions/TransitionProvider
 import { LoadingScreen } from '../components/ui/Feedback'
 import { MasterPlanPage } from '../features/masterplan/MasterPlanPage'
 import { TowerPage } from '../features/tower/TowerPage'
+import { ProjectDataLayout } from '../lib/projectData'
 import { PROJECT_PATH } from '../lib/projectRoutes'
 
 const GlobeLandingPage = lazy(() =>
@@ -50,11 +51,13 @@ export default function App() {
         <Suspense fallback={<LoadingScreen label="Loading 360°" />}>
           <Routes>
             <Route path="/" element={<GlobeLandingPage />} />
-            <Route path={PROJECT_PATH} element={<MasterPlanPage />} />
-            <Route path="/towers/:towerId" element={<TowerPage />} />
-            <Route path="/towers/:towerId/amenities/:amenityId" element={<AmenityPage />} />
-            <Route path="/units/:unitId" element={<UnitTourPage />} />
-            <Route path="/units/:unitId/tour/:sceneId" element={<UnitTourPage />} />
+            <Route element={<ProjectDataLayout />}>
+              <Route path={PROJECT_PATH} element={<MasterPlanPage />} />
+              <Route path="/towers/:towerId" element={<TowerPage />} />
+              <Route path="/towers/:towerId/amenities/:amenityId" element={<AmenityPage />} />
+              <Route path="/units/:unitId" element={<UnitTourPage />} />
+              <Route path="/units/:unitId/tour/:sceneId" element={<UnitTourPage />} />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

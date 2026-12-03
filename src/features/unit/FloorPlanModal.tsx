@@ -68,7 +68,7 @@ export function FloorPlanModal({ open, unit, onClose, onSelectRoom }: FloorPlanM
             ))}
           </div>
           <p className="mt-5 text-[0.62rem] leading-5 text-bone-500">
-            Hotspot positions are configured in <code>src/data/unit.ts</code>. Balcony, laundry and maid’s room are
+            Hotspot positions are configured in the CMS unit type. Balcony, laundry and maid’s room are
             shown on the plan but no render was supplied.
           </p>
         </div>

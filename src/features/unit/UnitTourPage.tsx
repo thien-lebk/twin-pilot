@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
-import { ErrorState } from '../../components/ui/Feedback'
+import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { project } from '../../data/project'
-import { getScene } from '../../data/scenes'
-import { getUnit } from '../../data/unit'
+import { loadUnitTour, useProjectBundle } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
+import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
 import { FloorPlanModal } from './FloorPlanModal'
@@ -19,9 +18,12 @@ export function UnitTourPage() {
   const { unitId, sceneId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { project } = useProjectBundle()
   const lang = langFrom(searchParams)
-  const unit = getUnit(unitId)
-  const scene = getScene(sceneId ?? unit?.firstSceneId)
+  const tourState = useAsyncData((signal) => loadUnitTour(unitId, signal), [unitId])
+  const unit = tourState.data?.unit
+  const scenes = tourState.data?.scenes ?? []
+  const scene = scenes.find((item) => item.id === (sceneId ?? unit?.firstSceneId))
   const [planOpen, setPlanOpen] = useState(false)
   const [hintOpen, setHintOpen] = useState(() => !hasSeenTourHint())
   const [view, setView] = useState({ yaw: 0, pitch: 0 })
@@ -43,16 +45,21 @@ export function UnitTourPage() {
     }
   }, [lang, navigate, sceneId, unit, validScene?.id])
 
-  if (!unit) {
+  if (tourState.loading) return <LoadingScreen label="Loading 360°" />
+
+  if (tourState.error || !unit) {
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
           title="Unit not found"
-          message="This residence is not part of the pilot data set."
+          message="This residence is not part of the project content."
           action={
-            <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
-              Return to the master plan
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={tourState.reload}>Try again</Button>
+              <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
+                Return to the master plan
+              </Button>
+            </div>
           }
         />
       </main>

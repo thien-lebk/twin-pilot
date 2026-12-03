@@ -19,3 +19,9 @@ export const viewFilters: ReadonlyArray<{ id: 'all' | ViewTag; label: string }> 
   { id: 'partial-sea', label: 'Partial sea view' },
   { id: 'heritage', label: 'Heritage museum' },
 ]
+
+export const masterplan = {
+  image: '/media/masterplan/master-plan-view-1920.webp',
+  video: '/media/masterplan/masterplan-loop-1080.mp4',
+  poster: '/media/masterplan/master-plan-view-1920.webp',
+} as const
