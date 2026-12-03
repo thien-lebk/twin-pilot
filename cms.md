@@ -14,8 +14,7 @@ duplicated content model.
 - **Arabic-ready.** `translations` and `seo` JSON columns stay editable per record, so a second
   language does not require a second admin.
 
-Directus is no longer required. The `cms/` folder and `cms:*` scripts remain in the repository for
-comparison only.
+Directus is no longer required, and its tooling has been removed from the repository.
 
 ## Setup
 
@@ -73,14 +72,21 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 |---|---|---|
 | Dashboard | `/admin` | Record counts per collection. |
 | Country | `/admin/Country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
-| Project, Tower, Unit, Unit Type, Amenity, Scene, Masterplan, Floor Plan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
+| Project, Tower, Unit, Amenity, Scene, Masterplan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
 | 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
 | Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
-| Floor plans | `/admin/FloorPlan/<id>` | Room hotspots on the plan, each with its 360 scenes. |
+| Unit floor plan | `/admin/Unit/<id>` | Room hotspots on the unit plan, each with its 360 scenes. |
 | Media | `/admin/MediaAsset` | Uploads create the asset and store the file. |
 | Users | `/admin/users` | Create, rename, change role, deactivate, reset password. |
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
+
+`UnitType` and `FloorPlan` are deliberately **not** exposed in the CMS. Everything the public app
+renders — plan image, room positions, 360 scenes, bedrooms, bathrooms and areas — is stored on the
+`Unit` record itself, so a unit type record would only duplicate it. The two tables stay in the
+Prisma schema with their data, and `Unit.unitTypeId` is hidden from the form rather than deleted, so
+exposing them later (once a type is shared by many units, or one type spans several floor plans) is
+two lines in [`backend/src/admin/catalog.ts`](backend/src/admin/catalog.ts) plus a roles pass.
 
 ### Countries and the globe
 
@@ -114,8 +120,8 @@ Records that use a generated id (`Media Asset`) hide the field entirely.
 
   `Tower.hotspot` is a legacy fallback for towers without an overlay and is no longer edited here —
   the field is kept in the payload untouched and defaults to `[]` for new towers.
-- **Unit rooms** (`Unit.rooms`) and **floor-plan rooms** (`FloorPlan.rooms`): the same editor draws the
-  room pins on the floor plan (`Unit.planImage` / `FloorPlan.image`). Two ways to add a room:
+- **Unit rooms** (`Unit.rooms`): the editor draws the room pins on the unit plan (`Unit.planImage`).
+  Two ways to add a room:
   - fill in the **New room** card first (label, short label, 360 scenes), press **Place a room**, then
     click the plan — the room is created with exactly those values at that position;
   - or just click the plan for a quick room, then complete its details in the list.

@@ -62,10 +62,6 @@ Every command runs from the repository root and delegates to `frontend/` or `bac
 | `npm run backend:db:deploy` | Apply pending Prisma migrations to the database in `backend/.env`. |
 | `npm run backend:test` | Run the backend API tests. |
 | `npm run backend:build` | Type-check the backend. |
-| `npm run cms:dev` | Start the legacy Directus admin on `http://127.0.0.1:8055` (no longer required). |
-| `npm run cms:bootstrap` | Bootstrap Directus against the database (legacy). |
-| `npm run cms:provision` | Register the Prisma content tables as Directus collections (legacy). |
-| `npm run cms:roles` | Create the Directus roles (legacy). |
 | `npm run media` | Regenerate every web image/poster/video from `Assets/` (slow). |
 | `node frontend/scripts/build-media.mjs --videos-only --force` | Regenerate only the transition videos and posters. |
 
@@ -150,10 +146,6 @@ backend/
 ├─ prisma/               # PostgreSQL schema, migrations and seed
 ├─ src/                  # Fastify API, serializers and schemas
 └─ test/                 # API tests
-
-cms/
-├─ scripts/              # Directus provisioning and roles (legacy)
-└─ uploads/              # Local Directus uploads (gitignored)
 ```
 
 ---

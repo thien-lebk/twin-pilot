@@ -27,7 +27,7 @@ const MEDIA_FIELDS = ['heroImage', 'image', 'src', 'preview', 'thumbnail', 'post
 
 // Legacy fields that stay in the schema (the master plan falls back to them)
 // but are no longer edited by hand: the tower outline is drawn with `overlay`.
-const HIDDEN_FIELDS: Record<string, string[]> = { Tower: ['hotspot'] }
+const HIDDEN_FIELDS: Record<string, string[]> = { Tower: ['hotspot'], Unit: ['unitTypeId'] }
 const CREATE_DEFAULTS: Record<string, unknown> = { hotspot: [] }
 
 function isMediaField(field: AdminField): boolean {
@@ -188,7 +188,7 @@ export function RecordEditorPage() {
         .finally(() => setLoading(false))
     }
 
-    if (collection.name === 'Scene' || collection.name === 'FloorPlan' || collection.name === 'Unit') {
+    if (collection.name === 'Scene' || collection.name === 'Unit') {
       fetchOptions('Scene').then((result) => setSceneOptions(result.options)).catch(() => setSceneOptions([]))
     }
   }, [collection, id, isNew])
@@ -334,7 +334,7 @@ export function RecordEditorPage() {
         />
       )
     }
-    if (field.name === 'rooms' && (collection.name === 'FloorPlan' || collection.name === 'Unit')) {
+    if (field.name === 'rooms' && collection.name === 'Unit') {
       const planImage = collection.name === 'Unit' ? values.planImage : values.image
       return (
         <RoomHotspotEditor

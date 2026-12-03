@@ -15,8 +15,5 @@ Assets/
 design/
 UI Design (Figma).pdf
 
-# Directus local uploads
-cms/uploads/
-
 # Vite dep-optimizer cache
 .vite/
