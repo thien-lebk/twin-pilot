@@ -94,12 +94,14 @@ export function CollectionPage() {
               <option value="draft">Draft</option>
             </select>
           ) : null}
-          <Link
-            to={`/admin/${collection.name}/new`}
-            className="inline-flex h-10 items-center rounded-full bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-400"
-          >
-            New
-          </Link>
+          {collection.readOnly ? null : (
+            <Link
+              to={`/admin/${collection.name}/new`}
+              className="inline-flex h-10 items-center rounded-full bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-400"
+            >
+              New
+            </Link>
+          )}
         </div>
       </div>
 
@@ -138,7 +140,7 @@ export function CollectionPage() {
                         to={`/admin/${collection.name}/${encodeURIComponent(id)}`}
                         className="text-xs font-semibold text-brand-400 hover:text-brand-300"
                       >
-                        Edit
+                        {collection.readOnly ? 'View' : 'Edit'}
                       </Link>
                     </td>
                   </tr>

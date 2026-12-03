@@ -18,6 +18,13 @@ export const ADMIN_MODELS = [
 
 export type AdminModel = (typeof ADMIN_MODELS)[number]
 
+// Collections the CMS may display but never write: rows are produced by the API itself.
+const READ_ONLY_MODELS = new Set<string>(['UnitStatusHistory'])
+
+export function isReadOnlyModel(name: string): boolean {
+  return READ_ONLY_MODELS.has(name)
+}
+
 const relationTargets: Record<string, string> = {
   countryId: 'Country',
   projectId: 'Project',
@@ -88,6 +95,7 @@ export function adminSchema() {
     const idField = model.fields.find((field) => field.isId)?.name ?? 'id'
     return {
       name,
+      readOnly: isReadOnlyModel(name),
       displayField: modelDisplayField(name),
       listFields: modelListFields(name),
       idField,

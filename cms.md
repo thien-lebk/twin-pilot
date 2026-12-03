@@ -76,10 +76,18 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
 | Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
 | Unit floor plan | `/admin/Unit/<id>` | Room hotspots on the unit plan, each with its 360 scenes. |
+| Unit status history | `/admin/UnitStatusHistory` | Read-only log. A row is written automatically whenever a unit's status or price changes: previous status, new status, price, admin email and time. |
 | Media | `/admin/MediaAsset` | Uploads create the asset and store the file. |
 | Users | `/admin/users` | Create, rename, change role, deactivate, reset password. |
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
+
+`UnitStatusHistory` is **append-only and read-only**. It is written by the API, not by editors: a
+`Unit` save that changes `status` or `price` inserts a row with the previous status, the new status,
+the price, the admin's email and a timestamp. The CMS lists it, and the record view, the collection's
+New button and the write/delete ticks in Roles are all disabled — the API answers 403 to any
+create, update or delete on it. It is the sales-facing counterpart to the technical Activity log:
+one answers "why does this unit read sold at 1.2M", the other "which record changed at 14:32".
 
 `UnitType` and `FloorPlan` are deliberately **not** exposed in the CMS. Everything the public app
 renders — plan image, room positions, 360 scenes, bedrooms, bathrooms and areas — is stored on the

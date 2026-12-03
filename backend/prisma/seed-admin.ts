@@ -1,11 +1,14 @@
 import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 import { hashPassword } from '../src/admin/auth.js'
-import { ADMIN_MODELS } from '../src/admin/catalog.js'
+import { ADMIN_MODELS, isReadOnlyModel } from '../src/admin/catalog.js'
 
 const db = new PrismaClient()
 
-const readWrite = Object.fromEntries(ADMIN_MODELS.map((model) => [model, ['read', 'write']]))
+// Read-only collections never get write/delete, not even for an editor role.
+const readWrite = Object.fromEntries(
+  ADMIN_MODELS.filter((model) => !isReadOnlyModel(model)).map((model) => [model, ['read', 'write']]),
+)
 const readOnly = Object.fromEntries(ADMIN_MODELS.map((model) => [model, ['read']]))
 
 const roleDefinitions = [
@@ -28,7 +31,7 @@ const roleDefinitions = [
     permissions: {
       ...readOnly,
       Unit: ['read', 'write'],
-      UnitStatusHistory: ['read', 'write'],
+      UnitStatusHistory: ['read'],
       Enquiry: ['read', 'write'],
     },
   },
