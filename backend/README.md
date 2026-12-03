@@ -48,9 +48,13 @@ MEDIA_BASE_URL=
 
 ## Vercel deployment
 
-Deploy the Fastify app as a Vercel Node function using `src/app.ts` (or its compiled `dist/app.js`) as the function entry. Do **not** point the function at `src/server.ts`: that file calls `app.listen()` and is only for the local/container server.
+Vercel's native Fastify integration detects an entrypoint named `src/app.ts`, `src/index.ts` or `src/server.ts` and expects it to create the Fastify instance and call `listen()`. The project is structured as:
 
-`src/app.ts` now has a default export that adapts the raw Vercel/Lambda request and response into the same Fastify instance used by the local server. `buildApp` remains a named export for tests and local development.
+- `src/app-factory.ts` — route registration and the reusable `buildApp()` factory.
+- `src/app.ts` — Vercel entrypoint: builds the app and calls `app.listen()`.
+- `src/server.ts` — local development server with signal handling.
+
+Do not put the custom Lambda adapter back into `app-factory.ts`; native Vercel Fastify integration manages the HTTP lifecycle.
 
 Required Vercel environment variables:
 
@@ -58,9 +62,15 @@ Required Vercel environment variables:
 - `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
 - `MEDIA_BASE_URL` — optional CDN origin for media.
 
-Build command: `npm run build`. The `postinstall` script runs `prisma generate`, so the generated client and engine are available to the function. The default handler keeps one Fastify instance warm across invocations.
+Vercel settings:
 
-After changing the function entry or this handler, redeploy the function. The Lambda error `The default export must be a function or server` means the selected entry module did not expose a default handler; it was previously `src/app.js`, which now exports one.
+- Framework Preset: **Fastify**
+- Root Directory: **backend**
+- Build Command: default (or `npm run build`)
+- Output Directory: empty
+- Install Command: default
+
+The `postinstall` script runs `prisma generate`, so the generated client and engine are available to the function. After changing the entrypoint, commit and redeploy.
 
 ## API
 

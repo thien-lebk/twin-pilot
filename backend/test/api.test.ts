@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import serverlessHandler, { buildApp } from '../src/app.js'
+import { buildApp } from '../src/app-factory.js'
 import { prisma } from '../src/db.js'
 
 const app = await buildApp({ logger: false })
@@ -15,10 +15,6 @@ afterAll(async () => {
 })
 
 describe('public API', () => {
-  it('exposes a serverless function handler', () => {
-    expect(typeof serverlessHandler).toBe('function')
-  })
-
   it('reports database health', async () => {
     const response = await app.inject({ method: 'GET', url: '/v1/health' })
     expect(response.statusCode).toBe(200)
