@@ -1,9 +1,15 @@
 import { useRef, useState } from 'react'
+import { upload as uploadToBlob } from '@vercel/blob/client'
 import {
   listCollection,
+  mediaConfig,
+  registerUploadedMedia,
   resolveMediaUrl,
+  uploadEndpoint,
   uploadMedia,
+  uploadSession,
   type MediaAssetRecord,
+  type MediaStorageConfig,
 } from '../lib/adminApi'
 import { Button } from '../components/ui/Button'
 import { Notice, inputClass, labelClass } from './ui'
@@ -13,8 +19,6 @@ type Props = {
   onChange: (value: unknown) => void
   disabled?: boolean
 }
-
-const MAX_BYTES = 6 * 1024 * 1024
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -30,6 +34,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [library, setLibrary] = useState<MediaAssetRecord[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   const openLibrary = async () => {    setError('')
@@ -43,12 +48,39 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
 
   const upload = async (file: File) => {
     setError('')
-    if (file.size > MAX_BYTES) {
-      setError(`Files must be ${Math.round(MAX_BYTES / (1024 * 1024))} MB or smaller.`)
-      return
-    }
     setBusy(true)
     try {
+      const config: MediaStorageConfig = await mediaConfig()
+
+      if (file.size > config.maxBytes) {
+        setError(`Files must be ${Math.round(config.maxBytes / (1024 * 1024))} MB or smaller.`)
+        return
+      }
+      if (config.allowedTypes.length > 0 && file.type && !config.allowedTypes.includes(file.type)) {
+        setError(`${file.type} is not an allowed media type.`)
+        return
+      }
+
+      if (config.storage === 'blob') {
+        // The file goes straight to Vercel Blob, so serverless body limits and
+        // the API instance never see the bytes.
+        const session = await uploadSession()
+        const blob = await uploadToBlob(file.name, file, {
+          access: 'public',
+          handleUploadUrl: uploadEndpoint(),
+          headers: { authorization: `Bearer ${session.token}` },
+          multipart: file.size > 8 * 1024 * 1024,
+          onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
+        })
+        await registerUploadedMedia({
+          url: blob.url,
+          pathname: blob.pathname,
+          contentType: blob.contentType ?? file.type,
+        })
+        onChange(blob.url)
+        return
+      }
+
       const dataUrl = await readAsDataUrl(file)
       const result = await uploadMedia({ filename: file.name, dataUrl })
       onChange(result.asset.url)
@@ -56,6 +88,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
       setError(cause instanceof Error ? cause.message : 'Upload failed')
     } finally {
       setBusy(false)
+      setProgress(null)
       if (inputRef.current) inputRef.current.value = ''
     }
   }
@@ -81,7 +114,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
           }}
         />
         <Button size="sm" variant="secondary" onClick={() => inputRef.current?.click()} disabled={disabled || busy}>
-          {busy ? 'Uploading…' : 'Upload file'}
+          {busy ? (progress === null ? 'Uploading…' : `Uploading ${progress}%`) : 'Upload file'}
         </Button>
         <Button size="sm" variant="ghost" onClick={openLibrary} disabled={disabled}>
           Library

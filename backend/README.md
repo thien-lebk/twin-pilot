@@ -42,6 +42,7 @@ HOST=127.0.0.1
 DATABASE_URL=postgresql://postgres@localhost:5432/twin360?schema=public
 CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 MEDIA_BASE_URL=
+BLOB_READ_WRITE_TOKEN=
 ```
 
 `MEDIA_BASE_URL` is optional. Leave it empty while media is served from the Vite `public/media` folder. Set it to the CDN origin when media moves to object storage.
@@ -61,6 +62,10 @@ Required Vercel environment variables:
 - `DATABASE_URL` — PostgreSQL connection string with `sslmode=require`; use `pgbouncer=true` for Neon pooled connections.
 - `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
 - `MEDIA_BASE_URL` — optional CDN origin for media.
+- `BLOB_READ_WRITE_TOKEN` — **strongly recommended.** Without it, media uploads are stored in the
+  database and capped at 6 MB, which does not survive Vercel's 4.5 MB function body limit in
+  practice. With it, the admin uploads straight to Vercel Blob (up to 200 MB) and the API only
+  records the metadata. Create a Blob store in the Vercel project and copy its read-write token.
 
 Vercel settings:
 

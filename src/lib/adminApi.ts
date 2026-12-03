@@ -212,6 +212,34 @@ export function uploadMedia(input: { filename: string; dataUrl: string; alt?: st
   return request<{ asset: MediaAssetRecord }>('/media/upload', { method: 'POST', body: input })
 }
 
+export type MediaStorageConfig = {
+  storage: 'blob' | 'database'
+  maxBytes: number
+  allowedTypes: string[]
+}
+
+export function mediaConfig() {
+  return request<MediaStorageConfig>('/media/config')
+}
+
+/** Short-lived bearer token the Blob SDK uses (it cannot send the admin cookie). */
+export function uploadSession() {
+  return request<{ token: string; expiresAt: number }>('/media/upload-session', { method: 'POST' })
+}
+
+export function registerUploadedMedia(input: {
+  url: string
+  pathname: string
+  contentType: string
+  alt?: string
+}) {
+  return request<{ asset: MediaAssetRecord }>('/media/register', { method: 'POST', body: input })
+}
+
+export function uploadEndpoint(): string {
+  return `${apiBaseUrl}/v1/admin/media/client-upload`
+}
+
 // Uploaded files live behind the API, while design media stays on the static host.
 export function resolveMediaUrl(url: string): string {
   if (!url) return ''

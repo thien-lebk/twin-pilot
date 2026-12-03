@@ -121,14 +121,22 @@ the UI.
 
 ### Media uploads
 
-`POST /v1/admin/media/upload` accepts a base64 data URL, rejects anything that is not a
-PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM file, and caps uploads at 6 MB. Files are stored in
-`MediaBlob` and served from `/v1/media/<key>` with an immutable cache header; the matching
-`MediaAsset` row is created at the same time, so uploads appear in the picker’s library.
+`GET /v1/admin/media/config` tells the admin which storage is active, and the picker adapts:
 
-`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery. Replace
-the blob table with object storage (S3/R2) before large video or 4K panorama uploads; the API
-surface stays the same.
+| Storage | When | How |
+|---|---|---|
+| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. |
+| `database` | No token (local development) | `POST /v1/admin/media/upload` takes a base64 data URL, capped at 6 MB, stores the bytes in `MediaBlob` and serves them from `/v1/media/<key>`. |
+
+Both paths reject anything that is not PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM and write a `MediaAsset`
+row so the upload appears in the picker’s library.
+
+**Why the blink-and-you-miss-it bearer token:** the Blob SDK posts its token request without cookies,
+so `POST /v1/admin/media/upload-session` (cookie + CSRF) exchanges the admin session for a
+10-minute HMAC token that the upload route accepts as `Authorization: Bearer`. The session is
+re-checked on every mint, so a revoked user cannot upload.
+
+`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery.
 
 ## Permissions
 
