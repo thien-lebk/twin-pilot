@@ -93,6 +93,18 @@ the options in the admin schema, taken from the Prisma enums, so `Unit.status`
 short list in [`catalog.ts`](backend/src/admin/catalog.ts). `Unit.price` is marked `format: money`
 and is edited with a thousands separator (`1,250,000`) while the stored value stays a number.
 
+JSON columns that hold a plain list of strings are picked, not typed:
+
+| Field | Widget | Options from |
+|---|---|---|
+| `Unit.views` | chips | the unit view labels in the catalogue (`Sea view`, `Partial sea view`, `Pool view`, `Heritage Museum view`) |
+| `Tower.views` | chips | `ViewFilter` records (`sea`, `pool`, `partial-sea`, `heritage`), which is what the master-plan filter bar matches; the `all` filter is excluded |
+| `Unit.scenes` | checkbox list | the `Scene` collection |
+
+A value that is stored but missing from the option list still appears, marked *not in the list*, so
+saving never silently drops content. `translations` and `seo` stay in the schema but are hidden in
+every form until the Arabic and SEO phases start.
+
 `UnitStatusHistory` is **append-only and read-only**. It is written by the API, not by editors: a
 `Unit` save that changes `status` or `price` inserts a row with the previous status, the new status,
 the price, the admin's email and a timestamp. The CMS lists it, and the record view, the collection's

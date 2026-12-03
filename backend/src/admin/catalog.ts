@@ -73,13 +73,21 @@ function enumValues(name: string): string[] {
 
 const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'INR']
 
+// Unit.views stores the label shown on the unit panel; Tower.views stores the
+// ViewFilter ids the master-plan filter bar uses.
+const UNIT_VIEW_LABELS = ['Sea view', 'Partial sea view', 'Pool view', 'Heritage Museum view']
+
 const fieldOptions: Record<string, Record<string, readonly string[]>> = {
-  Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES },
+  Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES, views: UNIT_VIEW_LABELS },
   Enquiry: { status: enumValues('EnquiryStatus') },
 }
 
+// Widget hints for JSON columns that hold a simple list of strings.
+// `tags` uses the options above, `view-filters` and `scene-ids` load their
+// options from the ViewFilter and Scene collections.
 const fieldFormats: Record<string, Record<string, string>> = {
-  Unit: { price: 'money' },
+  Unit: { price: 'money', views: 'tags', scenes: 'scene-ids' },
+  Tower: { views: 'view-filters' },
 }
 
 /** URL-friendly collection name: UnitStatusHistory → unit-status-history. */

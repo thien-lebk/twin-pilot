@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import { cn } from '../lib/cn'
 import { ErrorState, LoadingScreen } from '../components/ui/Feedback'
 import {
   createRecord,
@@ -29,6 +30,9 @@ const MEDIA_FIELDS = ['heroImage', 'image', 'src', 'preview', 'thumbnail', 'post
 // Legacy fields that stay in the schema (the master plan falls back to them)
 // but are no longer edited by hand: the tower outline is drawn with `overlay`.
 const HIDDEN_FIELDS: Record<string, string[]> = { Tower: ['hotspot'], Unit: ['unitTypeId'] }
+// Columns kept for a later phase (Arabic copy, per-record SEO) and not yet read
+// by the site, so they stay out of every form instead of showing as raw JSON.
+const HIDDEN_EVERYWHERE = ['translations', 'seo']
 const CREATE_DEFAULTS: Record<string, unknown> = { hotspot: [] }
 
 function isMediaField(field: AdminField): boolean {
@@ -72,6 +76,85 @@ function RelationSelect({ field, value, onChange, disabled }: {
         <option key={option.value} value={option.value}>{option.label}</option>
       ))}
     </select>
+  )
+}
+
+function toSelected(value: unknown): string[] {
+  const parsed = typeof value === 'string'
+    ? (() => {
+        try {
+          return JSON.parse(value)
+        } catch {
+          return []
+        }
+      })()
+    : value
+  return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+}
+
+// JSON columns that hold a list of strings are picked, not typed. Options come
+// from the catalogue or from another collection, and any value already stored
+// that is missing from the list is still shown so a save cannot drop it.
+function OptionPicker({ value, options, onChange, disabled, chipLabel }: {
+  value: unknown
+  options: Option[]
+  onChange: (next: string[]) => void
+  disabled?: boolean
+  chipLabel: string
+}) {
+  const selected = toSelected(value)
+  const missing = selected.filter((item) => !options.some((option) => option.value === item))
+  const all = [...options, ...missing.map((item) => ({ value: item, label: `${item} (not in ${chipLabel})` }))]
+
+  const toggle = (next: string) => {
+    onChange(selected.includes(next) ? selected.filter((item) => item !== next) : [...selected, next])
+  }
+
+  if (all.length <= 8) {
+    return (
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {all.map((option) => {
+          const active = selected.includes(option.value)
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => toggle(option.value)}
+              disabled={disabled}
+              aria-pressed={active}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-[0.7rem] font-medium transition-colors disabled:opacity-50',
+                active
+                  ? 'border-brand-400 bg-brand-500 text-white'
+                  : 'border-white/12 bg-white/4 text-bone-200 hover:border-white/30 hover:text-white',
+              )}
+            >
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-2 max-h-48 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-ink-950/60 p-2">
+      {all.map((option) => {
+        const checked = selected.includes(option.value)
+        return (
+          <label key={option.value} className="flex items-center gap-2 text-xs text-bone-200">
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={disabled}
+              onChange={() => toggle(option.value)}
+              className="h-3.5 w-3.5 accent-brand-500"
+            />
+            <span className="truncate">{option.label}</span>
+          </label>
+        )
+      })}
+    </div>
   )
 }
 
@@ -229,6 +312,7 @@ export function RecordEditorPage() {
   const readOnly = Boolean(collection?.readOnly)
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [sceneOptions, setSceneOptions] = useState<Option[]>([])
+  const [viewFilterOptions, setViewFilterOptions] = useState<Option[]>([])
   const [masterplanImage, setMasterplanImage] = useState('')
   const [loading, setLoading] = useState(!isNew)
   const [error, setError] = useState('')
@@ -256,6 +340,12 @@ export function RecordEditorPage() {
     if (collection.name === 'Scene' || collection.name === 'Unit') {
       fetchOptions('Scene').then((result) => setSceneOptions(result.options)).catch(() => setSceneOptions([]))
     }
+
+    if (collection.fields.some((field) => field.format === 'view-filters')) {
+      fetchOptions('ViewFilter')
+        .then((result) => setViewFilterOptions(result.options))
+        .catch(() => setViewFilterOptions([]))
+    }
   }, [collection, id, isNew])
 
   useEffect(() => {
@@ -278,6 +368,7 @@ export function RecordEditorPage() {
     (field) =>
       field.editable &&
       !hiddenFields.includes(field.name) &&
+      !HIDDEN_EVERYWHERE.includes(field.name) &&
       !(isNew && field.id && Boolean(field.default)),
   )
   const scalarFields = visibleFields.filter((field) => field.type !== 'Json')
@@ -378,6 +469,25 @@ export function RecordEditorPage() {
 
   const renderStructured = (field: AdminField) => {
     const disabled = busy || readOnly
+
+    if (field.format === 'tags' || field.format === 'view-filters' || field.format === 'scene-ids') {
+      const options =
+        field.format === 'view-filters'
+          ? viewFilterOptions.filter((option) => option.value !== 'all')
+          : field.format === 'scene-ids'
+            ? sceneOptions
+            : (field.options ?? []).map((option) => ({ value: option, label: humanize(option) }))
+      return (
+        <OptionPicker
+          value={values[field.name]}
+          options={options}
+          onChange={(next) => setValue(field.name, next)}
+          disabled={disabled}
+          chipLabel={field.format === 'scene-ids' ? 'the scene list' : 'the view list'}
+        />
+      )
+    }
+
     if (collection.name === 'Scene' && field.name === 'hotspots') {
       return (
         <SceneHotspotEditor
