@@ -20,7 +20,7 @@ export const interiorScenes: readonly Scene[] = [
     'living',
     'Double-height glazing opens the living room to the balcony and the sea beyond.',
     [
-      { id: 'living-to-kitchen', targetSceneId: '2bhk-03', yaw: 14, label: 'Kitchen & dining' },
+      { id: 'living-to-kitchen', targetSceneId: '2bhk-03', yaw: -110, label: 'Kitchen & dining' },
       { id: 'living-to-lobby', targetSceneId: '2bhk-06', yaw: -14, label: 'Lobby' },
     ],
   ),
@@ -40,8 +40,8 @@ export const interiorScenes: readonly Scene[] = [
     'kitchen-dining',
     'An open kitchen and dining table sit between the living space and the entry lobby.',
     [
-      { id: 'kitchen-to-living', targetSceneId: '2bhk-01', yaw: -14, label: 'Living room' },
-      { id: 'kitchen-to-lobby', targetSceneId: '2bhk-06', yaw: 14, label: 'Lobby' },
+      { id: 'kitchen-to-living', targetSceneId: '2bhk-01', yaw: 74, label: 'Living room' },
+      { id: 'kitchen-to-lobby', targetSceneId: '2bhk-06', yaw: -184, label: 'Lobby' },
     ],
   ),
   interiorScene('2bhk-04', 'Bathroom', 'bath', 'Stone, brushed metal and a walk-in shower in the primary bathroom.', [
