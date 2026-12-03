@@ -3,7 +3,7 @@ import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import { PrismaClient } from '@prisma/client'
-import Fastify, { type FastifyReply } from 'fastify'
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify'
 import { ZodError } from 'zod'
 import { prisma as defaultPrisma } from './db.js'
 import {
@@ -26,6 +26,7 @@ import {
 type BuildAppOptions = {
   prisma?: PrismaClient
   logger?: boolean
+  instance?: FastifyInstance
 }
 
 class HttpError extends Error {
@@ -93,12 +94,14 @@ async function loadProject(db: PrismaClient, slug: string) {
 
 export async function buildApp(options: BuildAppOptions = {}) {
   const db = options.prisma ?? defaultPrisma
-  const app = Fastify({
-    logger:
-      options.logger === false
-        ? false
-        : { level: process.env.LOG_LEVEL ?? 'info', transport: undefined },
-  })
+  const app =
+    options.instance ??
+    Fastify({
+      logger:
+        options.logger === false
+          ? false
+          : { level: process.env.LOG_LEVEL ?? 'info', transport: undefined },
+    })
 
   const origins = new Set(
     (

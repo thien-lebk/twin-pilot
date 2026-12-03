@@ -260,7 +260,7 @@ npm run build
 
 Set `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL` and `VITE_DATA_SOURCE=api` in the build environment, then serve `dist/` with an SPA fallback to `index.html` for routes such as `/abu-dhabi/makers-district` and `/towers/sunstone`. Ensure the host supports HTTP range requests for MP4 delivery, and cache hashed `dist/assets/*` aggressively while keeping `public/media/*` on a stable, cacheable path.
 
-The backend deploys to Vercel with Vercel's native Fastify integration. Vercel detects `backend/src/app.ts`, which builds the Fastify app and calls `listen()`; `backend/src/server.ts` is only the local development server. See [`backend/README.md`](backend/README.md#vercel-deployment).
+The backend deploys to Vercel with Vercel's native Fastify integration. Vercel detects `backend/src/app.ts`, which creates the Fastify instance and calls `listen()`; `backend/src/server.ts` is only the local development server. See [`backend/README.md`](backend/README.md#vercel-deployment).
 
 For a production launch, move `public/media` to object storage/CDN and update the paths in `src/data` and the `media` helpers. The local pipeline is intentionally simple for the pilot.
 
