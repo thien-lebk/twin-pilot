@@ -293,18 +293,16 @@ These are deliberate, documented gaps rather than hidden assumptions:
 2. **3D building placeholder.** No Makers District GLB/GLTF was supplied. The current marker is a documented `fill-extrusion` massing at the exact coordinates. Replace it with the final model as described above.
 3. **Tower inventory.** The design states 5 towers, 612 available units and a 2027 handover. Only “Sunstone” and “Pixel District” are evidenced. Towers 03–05 are commented out in `frontend/src/data/towers.ts` until their schedules are supplied.
 4. **Master-plan hotspots.** Sunstone and Pixel District use the two reference SVG outlines that included parent coordinates (assuming a 3840 × 2160 overlay space). The third supplied outline had no parent x/y/viewBox and is kept in `frontend/src/data/masterPlanPaths.ts` for positioning.
-5. **Interior room mapping.** The 13 renders were unlabeled. The mapping in `frontend/src/data/scenes.ts` follows the proposed Appendix A in `frontend/PLAN.md` (living, kitchen/dining, master, bedroom 2, lobby, bathrooms) and should be confirmed by the client.
+5. **Interior room mapping.** The 13 renders were unlabeled. The mapping in `frontend/src/data/scenes.ts` groups them as living, kitchen/dining, master, bedroom 2, lobby and bathrooms, following the render order of the supplied tour, and should be confirmed by the client.
 6. **Mini Golf Course.** The design lists it as an exterior amenity, but no asset was supplied, so it is omitted.
 7. **Brochure.** No brochure PDF was supplied; the download action is omitted.
 8. **Furnished floor plan.** The two supplied plans are the same drawing in two orientations. There is no furnished variant, so the toggle is omitted.
 9. **Balcony / laundry / maid’s room.** These rooms appear on the floor plan but have no supplied render. They are shown as plan context in the floor-plan modal but are not navigable scenes.
 10. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 11. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
-12. **Backend, CMS and API adapter are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint, Directus CMS and frontend API adapter are implemented. CRM, analytics, end-user auth, visual hotspot editors and production media storage are still pending.
+12. **Backend, CMS and API adapter are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint, built-in CMS (see [`cms.md`](cms.md)) and frontend API adapter are implemented. CRM, analytics and end-user auth are still pending.
 13. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 14. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
-
-See [SUMMARY.md](./SUMMARY.md) for the implemented feature list, technical decisions and verification results, and [PLAN.md](./PLAN.md) for the original architecture plan and decision log.
 
 ---
 

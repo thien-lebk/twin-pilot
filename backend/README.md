@@ -126,10 +126,10 @@ The API tests use the configured PostgreSQL database and cover health, bootstrap
 
 ## Frontend connection
 
-The Vite app uses the typed adapter in [`src/lib/api.ts`](../src/lib/api.ts):
+The Vite app in [`frontend/`](../frontend) uses the typed adapter in [`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts):
 
 ```env
-VITE_API_URL=http://127.0.0.1:8787
+VITE_API_URL=http://localhost:8787
 VITE_DATA_SOURCE=api
 ```
 
@@ -139,12 +139,10 @@ Keep `VITE_DATA_SOURCE=fixtures` as the offline/test fallback. The adapter shoul
 
 ## Not included yet
 
-This slice intentionally does not include:
+The API, the content CRUD routes, the CMS auth/permissions layer and media uploads are
+implemented (see [`cms.md`](../cms.md)). This slice intentionally does not include:
 
-- CMS/admin authentication and editorial screens
 - CRM import and price workflows
-- media upload and image/video transcoding
 - CDN purge and production caching policy
-- Azure deployment and monitoring
 
-Those map to phases 3–5 in [`backend.md`](../backend.md).
+Those remain production-platform concerns.
