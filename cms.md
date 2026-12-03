@@ -146,7 +146,7 @@ the UI.
 
 | Storage | When | How |
 |---|---|---|
-| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. |
+| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. `BLOB_ACCESS` must match the store: `public` (default) stores the blob URL directly, `private` stores `/v1/media/blob/<pathname>` and the API streams the bytes, because a private store answers 403 to anyone else. |
 | `database` | No token (local development) | `POST /v1/admin/media/upload` takes a base64 data URL, capped at 6 MB, stores the bytes in `MediaBlob` and serves them from `/v1/media/<key>`. |
 
 Both paths reject anything that is not PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM and write a `MediaAsset`
@@ -157,7 +157,11 @@ so `POST /v1/admin/media/upload-session` (cookie + CSRF) exchanges the admin ses
 10-minute HMAC token that the upload route accepts as `Authorization: Bearer`. The session is
 re-checked on every mint, so a revoked user cannot upload.
 
-`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery.
+`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery. Blob
+pathnames carry a random suffix, so a private-store file is not guessable even though its proxy
+route is open. Media stored in a record (`heroImage`, `planImage`, `src`) is either a `/media/...`
+design asset or a `/v1/media/...` upload; the public adapter in `frontend/src/lib/api.ts` turns the
+latter into an absolute API URL, which is what makes an uploaded file render on the site.
 
 ## Permissions
 

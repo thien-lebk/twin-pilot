@@ -218,6 +218,8 @@ export type MediaStorageConfig = {
   storage: 'blob' | 'database'
   maxBytes: number
   allowedTypes: string[]
+  /** Matches the Blob store: a private store rejects public uploads. */
+  access: 'public' | 'private' | null
 }
 
 export function mediaConfig() {

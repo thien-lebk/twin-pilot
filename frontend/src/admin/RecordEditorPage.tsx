@@ -9,6 +9,7 @@ import {
   listCollection,
   options as fetchOptions,
   publishRecord,
+  resolveMediaUrl,
   updateRecord,
   type AdminField,
 } from '../lib/adminApi'
@@ -319,7 +320,7 @@ export function RecordEditorPage() {
         <SceneHotspotEditor
           value={structuredValue(field.name) as never}
           onChange={(next) => setValue(field.name, next)}
-          panoramaSrc={typeof values.src === 'string' ? values.src : ''}
+          panoramaSrc={typeof values.src === 'string' ? resolveMediaUrl(values.src) : ''}
           sceneTitle={typeof values.title === 'string' ? values.title : ''}
           targetScenes={sceneOptions}
           disabled={disabled}
@@ -331,7 +332,7 @@ export function RecordEditorPage() {
         <TowerOverlayEditor
           value={structuredValue(field.name) as TowerOverlay | null}
           onChange={(next) => setValue(field.name, next)}
-          image={masterplanImage}
+          image={resolveMediaUrl(masterplanImage)}
           disabled={disabled}
         />
       )
@@ -342,7 +343,7 @@ export function RecordEditorPage() {
         <RoomHotspotEditor
           value={structuredValue(field.name) as never}
           onChange={(next) => setValue(field.name, next)}
-          image={typeof planImage === 'string' ? planImage : ''}
+          image={typeof planImage === 'string' ? resolveMediaUrl(planImage) : ''}
           sceneOptions={sceneOptions}
           disabled={disabled}
         />

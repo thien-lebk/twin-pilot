@@ -64,6 +64,7 @@ Required Vercel environment variables:
 - `DATABASE_URL` — PostgreSQL connection string with `sslmode=require`; use `pgbouncer=true` for Neon pooled connections.
 - `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
 - `MEDIA_BASE_URL` — optional CDN origin for media.
+- `BLOB_ACCESS` — `public` or `private`, matching how the Blob store was created. A private store rejects public uploads and anonymous reads, so files are uploaded as `private` and served through `GET /v1/media/blob/<pathname>`.
 - `BLOB_READ_WRITE_TOKEN` — **strongly recommended.** Without it, media uploads are stored in the
   database and capped at 6 MB, which does not survive Vercel's 4.5 MB function body limit in
   practice. With it, the admin uploads straight to Vercel Blob (up to 200 MB) and the API only

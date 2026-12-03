@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PrismaClient } from '@prisma/client'
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
+import { get as getBlob } from '@vercel/blob'
 import { requireAdmin, requireCsrf, requirePermission } from './auth.js'
 
 // Inline uploads (base64 in the request body) only suit the local database
@@ -10,6 +11,10 @@ const MAX_INLINE_BYTES = 6 * 1024 * 1024
 const BODY_LIMIT = 12 * 1024 * 1024
 // Client uploads bypass the function entirely, so only the store limits us.
 const MAX_BLOB_BYTES = 200 * 1024 * 1024
+// A store is created as either public or private and uploads must match it.
+// Private stores serve nothing anonymously, so those files are proxied below.
+const BLOB_ACCESS: 'public' | 'private' =
+  process.env.BLOB_ACCESS?.trim().toLowerCase() === 'private' ? 'private' : 'public'
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif', 'image/svg+xml']
 const ALLOWED_MEDIA_TYPES = [...ALLOWED_IMAGE_TYPES, 'video/mp4', 'video/webm']
 
@@ -70,6 +75,7 @@ export async function registerMediaRoutes(app: FastifyInstance, db: PrismaClient
     const storage = blobToken() ? 'blob' : 'database'
     return reply.send({
       storage,
+      access: storage === 'blob' ? BLOB_ACCESS : null,
       maxBytes: storage === 'blob' ? MAX_BLOB_BYTES : MAX_INLINE_BYTES,
       allowedTypes: ALLOWED_MEDIA_TYPES,
     })
@@ -151,10 +157,17 @@ export async function registerMediaRoutes(app: FastifyInstance, db: PrismaClient
         height?: number
         duration?: number
       }
-      const url = typeof body.url === 'string' ? body.url.trim() : ''
-      if (!/^https:\/\//.test(url)) return reply.code(400).send({ error: 'Expected an https URL from the upload' })
+      const uploadedUrl = typeof body.url === 'string' ? body.url.trim() : ''
+      if (!/^https:\/\//.test(uploadedUrl)) return reply.code(400).send({ error: 'Expected an https URL from the upload' })
 
-      const key = (typeof body.pathname === 'string' && body.pathname.trim()) || url.split('/').pop() || randomUUID()
+      const key = (typeof body.pathname === 'string' && body.pathname.trim()) || uploadedUrl.split('/').pop() || randomUUID()
+      if (/[\\?#]/.test(key) || key.split('/').includes('..')) {
+        return reply.code(400).send({ error: 'Invalid pathname' })
+      }
+      // A private store rejects anonymous reads, so content stores a path this
+      // API can serve instead of the unreachable *.private.blob... URL.
+      const url = BLOB_ACCESS === 'private' ? `/v1/media/blob/${key}` : uploadedUrl
+      const storage = BLOB_ACCESS === 'private' ? 'blob-private' : 'blob'
       const mimeType = typeof body.contentType === 'string' && body.contentType ? body.contentType : 'application/octet-stream'
       if (!ALLOWED_MEDIA_TYPES.includes(mimeType)) return reply.code(400).send({ error: 'Unsupported media type' })
 
@@ -179,7 +192,7 @@ export async function registerMediaRoutes(app: FastifyInstance, db: PrismaClient
             action: 'upload',
             entity: 'MediaAsset',
             entityId: asset.id,
-            after: { key, mimeType, storage: 'blob' },
+            after: { key, mimeType, storage },
           },
         })
       } catch {
@@ -189,6 +202,25 @@ export async function registerMediaRoutes(app: FastifyInstance, db: PrismaClient
       return reply.code(201).send({ asset })
     },
   )
+
+  // Streams a private-store blob. Pathnames carry a random suffix, and the
+  // store rejects anonymous reads, so this is the only way the public site can
+  // show an uploaded file.
+  app.get('/v1/media/blob/*', async (request: FastifyRequest, reply: FastifyReply) => {
+    const token = blobToken()
+    if (!token) return reply.code(404).send({ error: 'Media not found' })
+    const pathname = (request.params as { '*': string })['*']
+    if (!pathname || pathname.split('/').includes('..')) return reply.code(400).send({ error: 'Invalid pathname' })
+
+    const result = await getBlob(pathname, { access: BLOB_ACCESS, token }).catch(() => null)
+    if (!result || result.statusCode !== 200) return reply.code(404).send({ error: 'Media not found' })
+
+    return reply
+      .header('Content-Type', result.blob.contentType)
+      .header('Cache-Control', 'public, max-age=31536000, immutable')
+      .header('Content-Length', String(result.blob.size))
+      .send(Buffer.from(await new Response(result.stream).arrayBuffer()))
+  })
 
   app.get('/v1/media/:key', async (request: FastifyRequest, reply: FastifyReply) => {
     const { key } = request.params as { key: string }

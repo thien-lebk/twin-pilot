@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { upload as uploadToBlob } from '@vercel/blob/client'
 import {
   listCollection,
@@ -36,6 +36,13 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [maxBytes, setMaxBytes] = useState<number | null>(null)
+
+  useEffect(() => {
+    mediaConfig()
+      .then((config) => setMaxBytes(config.maxBytes))
+      .catch(() => setMaxBytes(null))
+  }, [])
 
   const openLibrary = async () => {    setError('')
     try {
@@ -66,18 +73,20 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
         // the API instance never see the bytes.
         const session = await uploadSession()
         const blob = await uploadToBlob(file.name, file, {
-          access: 'public',
+          access: config.access ?? 'public',
           handleUploadUrl: uploadEndpoint(),
           headers: { authorization: `Bearer ${session.token}` },
           multipart: file.size > 8 * 1024 * 1024,
           onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
         })
-        await registerUploadedMedia({
+        const registered = await registerUploadedMedia({
           url: blob.url,
           pathname: blob.pathname,
           contentType: blob.contentType ?? file.type,
         })
-        onChange(blob.url)
+        // A private store rejects anonymous reads, so the API returns the URL
+        // content should store (a /v1/media/blob path) instead of blob.url.
+        onChange(registered.asset.url)
         return
       }
 
@@ -124,7 +133,10 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
             Clear
           </button>
         ) : null}
-        <span className="text-[0.6rem] text-bone-500">PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM · max 6 MB</span>
+        <span className="text-[0.6rem] text-bone-500">
+          PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM
+          {maxBytes ? ` · max ${Math.round(maxBytes / (1024 * 1024))} MB` : ''}
+        </span>
       </div>
 
       {url ? (
