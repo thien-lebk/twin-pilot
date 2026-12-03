@@ -71,12 +71,14 @@ Vercel settings:
 
 - Framework Preset: **Fastify**
 - Root Directory: **backend**
-- Build Command: from [`vercel.json`](vercel.json) — `prisma migrate deploy && npm run build`
+- Build Command: from [`vercel.json`](vercel.json) — `npm run db:deploy && npm run build`
 - Output Directory: empty
 - Install Command: default
 
 `postinstall` runs `prisma generate`, so the generated client and engine are available to the
-function, and the build command applies pending migrations before compiling. Every `DATABASE_URL`
+function, and the build command applies pending migrations before compiling. Migrations go through
+`npm run db:deploy` rather than a bare `prisma`: Vercel runs `buildCommand` as a plain shell command,
+so `node_modules/.bin` is not on `PATH` and the binary would exit 127. Every `DATABASE_URL`
 the project deploys against must therefore be reachable from the build: a deploy fails rather than
 shipping code newer than its schema. A `500 {"error":"Internal server error"}` on `/v1/projects`,
 `/v1/towers/:id` or `/v1/units/:id` with `/v1/health` still reporting `database: up` means the

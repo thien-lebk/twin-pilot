@@ -2,7 +2,7 @@
   "name": "twin-360",
   "private": true,
   "version": "0.1.0",
-  "description": "Twin 360 pilot — React experience (frontend/) and Fastify + Prisma API with the built-in content studio (backend/).",
+  "description": "Twin 360 pilot \u2014 React experience (frontend/) and Fastify + Prisma API with the built-in content studio (backend/).",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
@@ -17,6 +17,7 @@
     "backend:test": "npm --prefix backend test",
     "backend:db:seed": "npm --prefix backend run db:seed",
     "backend:db:seed-admin": "npm --prefix backend run db:seed-admin",
+    "backend:db:deploy": "npm --prefix backend run db:deploy",
     "cms:dev": "npm --prefix cms run dev",
     "cms:bootstrap": "npm --prefix cms run bootstrap",
     "cms:provision": "npm --prefix cms run provision",

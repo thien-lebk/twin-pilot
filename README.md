@@ -59,6 +59,7 @@ Every command runs from the repository root and delegates to `frontend/` or `bac
 | `npm run backend:dev` | Start the Fastify API on `http://127.0.0.1:8787`. |
 | `npm run backend:db:seed` | Seed PostgreSQL from the current typed fixture data. |
 | `npm run backend:db:seed-admin` | Create the CMS roles and the first administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. |
+| `npm run backend:db:deploy` | Apply pending Prisma migrations to the database in `backend/.env`. |
 | `npm run backend:test` | Run the backend API tests. |
 | `npm run backend:build` | Type-check the backend. |
 | `npm run cms:dev` | Start the legacy Directus admin on `http://127.0.0.1:8055` (no longer required). |
@@ -285,6 +286,7 @@ The frontend and the API are two Vercel projects that both deploy from this repo
 
 - [`frontend/vercel.json`](frontend/vercel.json) rewrites every unmatched path to `/index.html`, so `/admin/login`, `/abu-dhabi/:projectSlug` and the other client routes survive a refresh or a direct link. Static files (`/assets/*`, `/media/*`) are still served by the filesystem first. If the frontend project's Root Directory is the repository root instead, move the same file there.
 - Frontend environment: `VITE_MAPBOX_ACCESS_TOKEN`, `VITE_API_URL=https://<api-project>.vercel.app`, `VITE_DATA_SOURCE=api`.
+- API build: [`backend/vercel.json`](backend/vercel.json) runs `npm run db:deploy && npm run build`, so the deployed schema matches the code. The script is invoked through npm because a bare `prisma` is not on the build's `PATH`.
 - API environment: `DATABASE_URL`, `CORS_ORIGIN=https://twin-pilot.vercel.app` (the exact frontend origin, including any preview origin used for testing), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BLOB_READ_WRITE_TOKEN`.
 - The admin UI and the API are on different sites, so the session cookie is issued `Secure; SameSite=None` in production. Preview origins are not covered by `CORS_ORIGIN` unless you add them, and cross-site cookies require both hosts to be HTTPS.
 
