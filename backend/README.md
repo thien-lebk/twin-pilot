@@ -32,7 +32,7 @@ If PostgreSQL already runs elsewhere, update `DATABASE_URL` and skip the Docker 
 
 The API runs at `http://127.0.0.1:8787`.
 
-Swagger UI is available at [`http://127.0.0.1:8787/docs`](http://127.0.0.1:8787/docs), and the generated OpenAPI document is at [`http://127.0.0.1:8787/openapi.json`](http://127.0.0.1:8787/openapi.json).
+Swagger UI is available at [`http://127.0.0.1:8787/docs`](http://127.0.0.1:8787/docs), and the generated OpenAPI document is at [`http://127.0.0.1:8787/openapi.json`](http://127.0.0.1:8787/openapi.json). The docs page loads the Swagger UI browser bundle from unpkg, so the backend does not bundle `@fastify/static`; this avoids the Vercel CommonJS/ESM conflict with `content-disposition`.
 
 ## Environment
 

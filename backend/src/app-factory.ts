@@ -1,7 +1,6 @@
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
-import swaggerUi from '@fastify/swagger-ui'
 import { PrismaClient } from '@prisma/client'
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify'
 import { ZodError } from 'zod'
@@ -144,7 +143,6 @@ export async function buildApp(options: BuildAppOptions = {}) {
     },
   })
 
-  await app.register(swaggerUi, { routePrefix: '/docs' })
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
@@ -491,6 +489,31 @@ export async function buildApp(options: BuildAppOptions = {}) {
     async (_request, reply) => {
       reply.type('application/json')
       return app.swagger()
+    },
+  )
+
+  app.get(
+    '/docs',
+    {
+      schema: { hide: true },
+    },
+    async (_request, reply) => {
+      reply.type('text/html').send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twin 360 API docs</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+      window.SwaggerUIBundle({ url: './openapi.json', dom_id: '#swagger-ui' })
+    </script>
+  </body>
+</html>`)
     },
   )
 
