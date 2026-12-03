@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { TopNav } from '../../components/layout/TopNav'
+import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
+import { Button } from '../../components/ui/Button'
+import { loadUnitTour, useProjectBundle, useProjectHref } from '../../lib/projectData'
+import { preloadImage } from '../../lib/preload'
+import { useAsyncData } from '../../lib/useAsyncData'
+import { langFrom, withLang } from '../../lib/projectRoutes'
+import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
+import { FloorPlanModal } from './FloorPlanModal'
+import { HowToNavigate } from './HowToNavigate'
+import { UnitInfoPanel } from './UnitInfoPanel'
+import { UnitNavigator } from './UnitNavigator'
+import { PanoramaViewer } from '../tour/PanoramaViewer'
+
+export function UnitTourPage() {
+  const { unitId, sceneId } = useParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { project } = useProjectBundle()
+  const projectHref = useProjectHref()
+  const lang = langFrom(searchParams)
+  const tourState = useAsyncData((signal) => loadUnitTour(unitId, signal), [unitId])
+  const unit = tourState.data?.unit
+  const scenes = tourState.data?.scenes ?? []
+  const scene = scenes.find((item) => item.id === (sceneId ?? unit?.firstSceneId))
+  const [planOpen, setPlanOpen] = useState(false)
+  const [hintOpen, setHintOpen] = useState(() => !hasSeenTourHint())
+  const [view, setView] = useState({ yaw: 0, pitch: 0 })
+
+  const validScene = scene && unit?.scenes.includes(scene.id) ? scene : null
+
+  useEffect(() => {
+    if (!unit) return
+    document.title = `${unit.code} — 360 tour | IMKAN`
+    document.documentElement.lang = lang
+    unit.scenes.forEach((id) => preloadImage(`/media/panoramas/${id}-1024.webp`))
+  }, [lang, unit])
+
+  useEffect(() => {
+    if (!unit) return
+    const target = validScene?.id ?? unit.firstSceneId
+    if (sceneId !== target) {
+      navigate(withLang(`/units/${unit.id}/tour/${target}`, lang), { replace: true })
+    }
+  }, [lang, navigate, sceneId, unit, validScene?.id])
+
+  if (tourState.loading) return <LoadingScreen label="Loading 360°" />
+
+  if (tourState.error || !unit) {
+    return (
+      <main className="min-h-[100dvh] bg-ink-950">
+        <ErrorState
+          title="Unit not found"
+          message="This residence is not part of the project content."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={tourState.reload}>Try again</Button>
+              <Button variant="secondary" onClick={() => navigate(projectHref({ lang }))}>
+                Return to the master plan
+              </Button>
+            </div>
+          }
+        />
+      </main>
+    )
+  }
+
+  if (!validScene) {
+    return null
+  }
+
+  const goToScene = (nextSceneId: string) => {
+    navigate(withLang(`/units/${unit.id}/tour/${nextSceneId}`, lang), { replace: true })
+  }
+
+  const closeHint = () => {
+    setHintOpen(false)
+    markTourHintSeen()
+  }
+
+  return (
+    <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
+      <TopNav
+        masterPlanHref={projectHref({ tower: unit.towerId, lang })}
+        crumbs={[
+          { label: project.name, to: projectHref({ tower: unit.towerId, lang }) },
+          { label: `Floor ${unit.floor}` },
+          { label: unit.code },
+        ]}
+      />
+
+      <PanoramaViewer
+        scene={validScene}
+        onNavigate={goToScene}
+        onHelp={() => setHintOpen(true)}
+        onViewChange={setView}
+        initialZoom={0}
+        controlsClassName="bottom-24 sm:bottom-6"
+      />
+
+      <UnitNavigator unit={unit} scene={validScene} yaw={view.yaw} onSelect={goToScene} />
+
+      <UnitInfoPanel
+        unit={unit}
+        scene={validScene}
+        onRoomSelect={goToScene}
+        onSceneSelect={goToScene}
+        onOpenPlan={() => setPlanOpen(true)}
+        onHelp={() => setHintOpen(true)}
+      />
+
+      <div className="pointer-events-none absolute left-1/2 top-24 z-20 hidden -translate-x-1/2 lg:block">
+        <div className="rounded-full border border-white/12 bg-ink-950/35 px-4 py-1.5 backdrop-blur-md">
+          <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-bone-200">{validScene.title}</p>
+        </div>
+      </div>
+
+      <FloorPlanModal open={planOpen} unit={unit} onClose={() => setPlanOpen(false)} onSelectRoom={goToScene} />
+      <HowToNavigate open={hintOpen} onClose={closeHint} />
+    </main>
+  )
+}

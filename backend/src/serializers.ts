@@ -17,12 +17,25 @@ type ProjectRecord = {
   city: string
   district: string
   country: string
+  countryId?: string | null
+  countryRef?: { id: string; slug: string; name: string; isoCode: string } | null
   latitude: number
   longitude: number
   handover: string
   totalTowers: number
   availableUnits: number
   heroImage: string | null
+}
+
+type CountryRecord = {
+  id: string
+  slug: string
+  name: string
+  isoCode: string
+  latitude: number
+  longitude: number
+  zoom: number
+  projects?: ProjectRecord[]
 }
 
 type TowerRecord = {
@@ -110,6 +123,27 @@ export function projectDto(project: ProjectRecord) {
     },
     heroImage: project.heroImage ? mediaUrl(project.heroImage) : null,
     route: `/abu-dhabi/${project.slug}?lang=en`,
+    countryCode: project.countryRef?.isoCode ?? null,
+    countrySlug: project.countryRef?.slug ?? null,
+  }
+}
+
+export function countryDto(country: CountryRecord) {
+  return {
+    id: country.id,
+    slug: country.slug,
+    name: country.name,
+    isoCode: country.isoCode,
+    coordinates: {
+      latitude: country.latitude,
+      longitude: country.longitude,
+    },
+    zoom: country.zoom,
+    projects: (country.projects ?? []).map((project) => ({
+      ...projectDto(project),
+      countryCode: country.isoCode,
+      countrySlug: country.slug,
+    })),
   }
 }
 

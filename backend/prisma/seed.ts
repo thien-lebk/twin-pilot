@@ -1,10 +1,10 @@
 import 'dotenv/config'
 import { PrismaClient, type Prisma } from '@prisma/client'
-import { project, viewFilters } from '../../src/data/project'
-import { towers } from '../../src/data/towers'
-import { unit2br } from '../../src/data/unit'
-import { allScenes, amenities } from '../../src/data/scenes'
-import { makersDistrict } from '../../src/features/discovery/discoveryData'
+import { project, viewFilters } from '../../frontend/src/data/project'
+import { towers } from '../../frontend/src/data/towers'
+import { unit2br } from '../../frontend/src/data/unit'
+import { allScenes, amenities } from '../../frontend/src/data/scenes'
+import { makersDistrict, uae } from '../../frontend/src/features/discovery/discoveryData'
 
 const prisma = new PrismaClient()
 
@@ -26,8 +26,22 @@ async function main() {
     prisma.masterplan.deleteMany(),
     prisma.tower.deleteMany(),
     prisma.project.deleteMany(),
+    prisma.country.deleteMany(),
     prisma.scene.deleteMany(),
   ])
+
+  await prisma.country.create({
+    data: {
+      id: 'uae',
+      slug: 'uae',
+      name: 'United Arab Emirates',
+      isoCode: 'AE',
+      latitude: uae.coordinates[0],
+      longitude: uae.coordinates[1],
+      zoom: 5.6,
+      sortOrder: 0,
+    },
+  })
 
   await prisma.project.create({
     data: {
@@ -38,6 +52,7 @@ async function main() {
       city: project.city,
       district: project.district,
       country: 'United Arab Emirates',
+      countryId: 'uae',
       longitude: makersDistrict.coordinates[0],
       latitude: makersDistrict.coordinates[1],
       handover: project.handover,

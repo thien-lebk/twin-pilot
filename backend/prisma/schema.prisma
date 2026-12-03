@@ -20,6 +20,26 @@ enum EnquiryStatus {
   closed
 }
 
+model Country {
+  id           String    @id
+  slug         String    @unique
+  name         String
+  isoCode      String    @unique
+  latitude     Float
+  longitude    Float
+  zoom         Float     @default(5.6)
+  translations Json?
+  seo          Json?
+  sortOrder    Int       @default(0)
+  published    Boolean   @default(true)
+  projects     Project[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
 model Project {
   id             String      @id
   slug           String      @unique
@@ -28,6 +48,7 @@ model Project {
   city           String
   district       String
   country        String
+  countryId      String?
   latitude       Float
   longitude      Float
   handover       String
@@ -38,6 +59,7 @@ model Project {
   seo            Json?
   published      Boolean     @default(true)
   towers         Tower[]
+  countryRef     Country?    @relation(fields: [countryId], references: [id], onDelete: SetNull)
   masterplan     Masterplan?
   amenities      Amenity[]
   enquiries      Enquiry[]

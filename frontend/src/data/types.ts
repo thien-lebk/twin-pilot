@@ -1,0 +1,147 @@
+export type ViewTag = 'sea' | 'partial-sea' | 'pool' | 'heritage'
+
+export type Point = readonly [number, number]
+
+export type TowerOverlay = {
+  path: string
+  viewBox: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type Tower = {
+  id: string
+  name: string
+  code: string
+  projectId: string
+  heroImage: string
+  hotspot: readonly Point[]
+  overlay?: TowerOverlay
+  websiteUrl?: string
+  floors: number
+  availableUnits: number | null
+  handover: string
+  views: readonly ViewTag[]
+  description: string
+  unitIds: readonly string[]
+  placeholder?: boolean
+}
+
+export type SceneHotspot = {
+  id: string
+  targetSceneId: string
+  yaw: number
+  pitch?: number
+  label: string
+}
+
+export type Scene = {
+  id: string
+  kind: 'panorama'
+  src: string
+  preview: string
+  title: string
+  roomId?: string
+  caption: string
+  hotspots: readonly SceneHotspot[]
+}
+
+export type PlanHotspot = {
+  x: number
+  y: number
+  label: string
+}
+
+export type Room = {
+  id: string
+  label: string
+  shortLabel: string
+  sceneIds: readonly string[]
+  planHotspot: PlanHotspot
+}
+
+export type Amenity = {
+  id: string
+  name: string
+  category: 'exterior' | 'interior'
+  sceneId: string
+  thumbnail: string
+  description: string
+}
+
+export type Unit = {
+  id: string
+  towerId: string
+  code: string
+  type: string
+  floor: string
+  bedrooms: number
+  bathrooms: number
+  parking: number
+  areas: {
+    saleable: number
+    balcony: number
+    total: number
+  }
+  views: readonly string[]
+  planImage: string
+  planAspect: number
+  rooms: readonly Room[]
+  scenes: readonly string[]
+  firstSceneId: string
+}
+
+export type Project = {
+  id: string
+  name: string
+  location: string
+  city: string
+  district: string
+  towers: number
+  availableUnits: number
+  handover: string
+  coordinates: string
+}
+
+export type Masterplan = {
+  image: string
+  video?: string
+  poster?: string
+}
+
+export type ViewFilterOption = {
+  id: 'all' | ViewTag
+  label: string
+}
+
+export type ProjectBundle = {
+  project: Project
+  masterplan: Masterplan
+  towers: readonly Tower[]
+  amenities: readonly Amenity[]
+  filters: readonly ViewFilterOption[]
+}
+
+export type GlobeProject = {
+  id: string
+  slug: string
+  name: string
+  address: string
+  city: string
+  country: string
+  countryCode: string
+  coordinates: readonly [number, number]
+  route: string
+}
+
+export type GlobeCountry = {
+  id: string
+  slug: string
+  name: string
+  isoCode: string
+  coordinates: readonly [number, number]
+  zoom: number
+  projects: readonly GlobeProject[]
+}

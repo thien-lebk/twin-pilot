@@ -42,6 +42,7 @@ HOST=127.0.0.1
 DATABASE_URL=postgresql://postgres@localhost:5432/twin360?schema=public
 CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 MEDIA_BASE_URL=
+BLOB_READ_WRITE_TOKEN=
 ```
 
 `MEDIA_BASE_URL` is optional. Leave it empty while media is served from the Vite `public/media` folder. Set it to the CDN origin when media moves to object storage.
@@ -61,6 +62,10 @@ Required Vercel environment variables:
 - `DATABASE_URL` — PostgreSQL connection string with `sslmode=require`; use `pgbouncer=true` for Neon pooled connections.
 - `CORS_ORIGIN` — the deployed frontend origin, comma-separated if there are several.
 - `MEDIA_BASE_URL` — optional CDN origin for media.
+- `BLOB_READ_WRITE_TOKEN` — **strongly recommended.** Without it, media uploads are stored in the
+  database and capped at 6 MB, which does not survive Vercel's 4.5 MB function body limit in
+  practice. With it, the admin uploads straight to Vercel Blob (up to 200 MB) and the API only
+  records the metadata. Create a Blob store in the Vercel project and copy its read-write token.
 
 Vercel settings:
 
@@ -121,10 +126,10 @@ The API tests use the configured PostgreSQL database and cover health, bootstrap
 
 ## Frontend connection
 
-The Vite app uses the typed adapter in [`src/lib/api.ts`](../src/lib/api.ts):
+The Vite app in [`frontend/`](../frontend) uses the typed adapter in [`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts):
 
 ```env
-VITE_API_URL=http://127.0.0.1:8787
+VITE_API_URL=http://localhost:8787
 VITE_DATA_SOURCE=api
 ```
 
@@ -134,12 +139,10 @@ Keep `VITE_DATA_SOURCE=fixtures` as the offline/test fallback. The adapter shoul
 
 ## Not included yet
 
-This slice intentionally does not include:
+The API, the content CRUD routes, the CMS auth/permissions layer and media uploads are
+implemented (see [`cms.md`](../cms.md)). This slice intentionally does not include:
 
-- CMS/admin authentication and editorial screens
 - CRM import and price workflows
-- media upload and image/video transcoding
 - CDN purge and production caching policy
-- Azure deployment and monitoring
 
-Those map to phases 3–5 in [`backend.md`](../backend.md).
+Those remain production-platform concerns.

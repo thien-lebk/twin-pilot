@@ -10,6 +10,7 @@ import { registerAdminRoutes } from './admin/routes.js'
 import { registerMediaRoutes } from './admin/media.js'
 import {
   amenityDto,
+  countryDto,
   masterplanDto,
   projectDto,
   sceneDto,
@@ -198,6 +199,36 @@ export async function buildApp(options: BuildAppOptions = {}) {
         orderBy: { createdAt: 'asc' },
       })
       return { projects: projects.map(projectDto) }
+    },
+  )
+
+  app.get(
+    '/v1/countries',
+    {
+      schema: {
+        tags: ['projects'],
+        summary: 'Countries and their published projects for the globe',
+      },
+    },
+    async (_request, reply) => {
+      cache(reply)
+      const countries = await db.country.findMany({
+        where: { published: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        include: {
+          projects: {
+            where: { published: true },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      })
+      // Projects that have no country yet still need to be reachable, so the
+      // globe can draw them as standalone pins instead of hiding them.
+      const unassigned = await db.project.findMany({
+        where: { published: true, countryId: null },
+        orderBy: { createdAt: 'asc' },
+      })
+      return { countries: countries.map(countryDto), unassigned: unassigned.map(projectDto) }
     },
   )
 

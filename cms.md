@@ -40,7 +40,7 @@ ADMIN_PASSWORD=change-me-please
 ADMIN_NAME=CMS Administrator
 ```
 
-Frontend environment (`.env`):
+Frontend environment (`frontend/.env`):
 
 ```env
 VITE_API_URL=http://localhost:8787
@@ -65,6 +65,7 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Area | Route | Notes |
 |---|---|---|
 | Dashboard | `/admin` | Record counts per collection. |
+| Country | `/admin/Country` | Name, ISO code, centre lat/lng, zoom, sort order, published. Drives the country layer on the globe. |
 | Project, Tower, Unit, Unit Type, Amenity, Scene, Masterplan, Floor Plan, Transition Clip, View Filter, Site Settings, Media Asset, Enquiry, Unit Status History | `/admin/<Collection>` | Search, publish-state filter, pagination, create/edit/delete. |
 | 360 scenes | `/admin/Scene/<id>` | Visual hotspot editor on the panorama. |
 | Tower master-plan outline | `/admin/Tower/<id>` | Click-to-place polygon on the master plan; SVG overlay preview with drag and numeric controls. |
@@ -74,31 +75,68 @@ with a CSRF token (`X-CSRF-Token`) that the admin client keeps in memory/local s
 | Roles | `/admin/roles` | Read / write / delete matrix per collection. |
 | Activity log | `/admin/audit` | Every create, update, publish, delete and upload. |
 
+### Countries and the globe
+
+`Country` is the top level of the globe. Each country has a name, an ISO 3166-1 alpha-2 code (which
+draws the flag badge and the country boundary highlight), a centre latitude/longitude and a zoom
+level used when the country has no projects yet.
+
+A project joins a country through the **Country Id** dropdown on the project record. Projects that
+have not been assigned yet still appear on the globe as standalone pins so nothing is hidden, and
+they are listed separately in `GET /v1/countries` under `unassigned`.
+
+### Creating records
+
+Content tables use readable string ids (`sunstone`, `2bhk-01`, `makers-district`) because those ids
+appear in URLs and in cross-record references. On a new record the id is filled in from the display
+field (name, code, title…) until you edit it yourself, and it is locked once the record exists.
+Records that use a generated id (`Media Asset`) hide the field entirely.
+
 ### Visual editors
 
 - **360 hotspots** (`Scene.hotspots`): click the panorama to drop a hotspot at that yaw/pitch, pick
   the destination scene, and the label is filled from the scene name. Markers without a destination
   are outlined in amber. “Look here” animates the viewer to a hotspot.
-- **Master-plan outline** (`Tower.hotspot`): click the master plan to add a corner, drag handles to
-  move them, then save. The polygon is shown on the same render the public site uses.
-- **Tower overlay** (`Tower.overlay`): the stored SVG path is drawn over the master plan so it can be
-  reviewed in place; drag to reposition, and edit size, view box or path in the side panel.
-- **Floor-plan rooms** (`FloorPlan.rooms`): click the plan to add a room, drag to reposition, set the
-  labels, and tick the 360 scenes that belong to it.
+- **Tower overlay** (`Tower.overlay`): the shape the public master plan actually uses. There are two
+  ways to author it:
+  - **Draw shape** — click the plan to place corners, `Enter` finishes and `Esc` cancels. The drawn
+    polygon is converted to the stored shape: its bounding box becomes `x`/`y`/`width`/`height`
+    (fractions of the plan) and the outline becomes a `0 0 1000 1000` path inside that box.
+  - **Design hand-off** — paste the exported SVG `path` and `viewBox`, then drag the shape or tune
+    left/top/width/height (shown as percentages of the plan) until it sits on the render.
+
+  `Tower.hotspot` is a legacy fallback for towers without an overlay and is no longer edited here —
+  the field is kept in the payload untouched and defaults to `[]` for new towers.
+- **Unit rooms** (`Unit.rooms`) and **floor-plan rooms** (`FloorPlan.rooms`): the same editor draws the
+  room pins on the floor plan (`Unit.planImage` / `FloorPlan.image`). Two ways to add a room:
+  - fill in the **New room** card first (label, short label, 360 scenes), press **Place a room**, then
+    click the plan — the room is created with exactly those values at that position;
+  - or just click the plan for a quick room, then complete its details in the list.
+
+  Each room stores its plan position (`planHotspot.x/y`), the three labels (room, short, plan) and the
+  scenes it links to, and the marker can be dragged to reposition it.
 
 Every visual editor also exposes the underlying JSON under “Raw JSON”, so nothing is locked behind
 the UI.
 
 ### Media uploads
 
-`POST /v1/admin/media/upload` accepts a base64 data URL, rejects anything that is not a
-PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM file, and caps uploads at 6 MB. Files are stored in
-`MediaBlob` and served from `/v1/media/<key>` with an immutable cache header; the matching
-`MediaAsset` row is created at the same time, so uploads appear in the picker’s library.
+`GET /v1/admin/media/config` tells the admin which storage is active, and the picker adapts:
 
-`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery. Replace
-the blob table with object storage (S3/R2) before large video or 4K panorama uploads; the API
-surface stays the same.
+| Storage | When | How |
+|---|---|---|
+| `blob` | `BLOB_READ_WRITE_TOKEN` is set | The browser uploads straight to Vercel Blob, so the file never passes through the API and serverless body limits do not apply (200 MB cap). The API only mints the upload token and records the metadata. |
+| `database` | No token (local development) | `POST /v1/admin/media/upload` takes a base64 data URL, capped at 6 MB, stores the bytes in `MediaBlob` and serves them from `/v1/media/<key>`. |
+
+Both paths reject anything that is not PNG/JPEG/WebP/AVIF/GIF/SVG/MP4/WebM and write a `MediaAsset`
+row so the upload appears in the picker’s library.
+
+**Why the blink-and-you-miss-it bearer token:** the Blob SDK posts its token request without cookies,
+so `POST /v1/admin/media/upload-session` (cookie + CSRF) exchanges the admin session for a
+10-minute HMAC token that the upload route accepts as `Authorization: Bearer`. The session is
+re-checked on every mint, so a revoked user cannot upload.
+
+`/v1/media/*` is public and unauthenticated by design — the assets are marketing imagery.
 
 ## Permissions
 
