@@ -12,6 +12,7 @@ import type {
   Tower,
   TowerOverlay,
   Unit,
+  UnitStatus,
   ViewFilterOption,
   ViewTag,
 } from '../data/types'
@@ -109,6 +110,9 @@ type ApiUnit = {
   code: string
   type: string
   floor: string
+  status: string
+  price: number | null
+  currency: string
   bedrooms: number
   bathrooms: number
   parking: number
@@ -136,6 +140,7 @@ type ApiAmenityScene = {
 }
 
 const viewTags: ReadonlySet<string> = new Set(['sea', 'partial-sea', 'pool', 'heritage'])
+const unitStatuses: ReadonlySet<string> = new Set(['available', 'reserved', 'sold', 'coming_soon'])
 
 export class ApiError extends Error {
   readonly status: number
@@ -246,6 +251,9 @@ function toUnit(dto: ApiUnit): Unit {
     code: dto.code,
     type: dto.type,
     floor: dto.floor,
+    status: unitStatuses.has(dto.status) ? (dto.status as UnitStatus) : 'available',
+    price: dto.price,
+    currency: dto.currency,
     bedrooms: dto.bedrooms,
     bathrooms: dto.bathrooms,
     parking: dto.parking,

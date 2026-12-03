@@ -71,12 +71,17 @@ export type Amenity = {
   description: string
 }
 
+export type UnitStatus = 'available' | 'reserved' | 'sold' | 'coming_soon'
+
 export type Unit = {
   id: string
   towerId: string
   code: string
   type: string
   floor: string
+  status: UnitStatus
+  price: number | null
+  currency: string
   bedrooms: number
   bathrooms: number
   parking: number
