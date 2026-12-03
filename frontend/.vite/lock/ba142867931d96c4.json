@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/MAC/Downloads/twin-360",
+  "configFile": null,
+  "mode": "development",
+  "pid": 36184,
+  "startTime": "darwin:Thu Dec  3 14:47:46 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}
