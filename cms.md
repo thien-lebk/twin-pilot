@@ -1,6 +1,6 @@
 # CMS Implementation Plan
 
-> **Status:** Base CMS implemented in [`cms/`](cms/README.md) with Directus 11, seeded content, relationships, editorial roles and CMS→API verification. Visual hotspot editors, Directus file migration and the frontend API adapter remain next.
+> **Status:** Base CMS implemented in [`cms/`](cms/README.md) with Directus 11, seeded content, relationships, editorial roles, CMS→API verification and a typed frontend API adapter. Visual hotspot editors and Directus file migration remain next.
 
 ## 1. Key decision: use the existing database or replace it
 

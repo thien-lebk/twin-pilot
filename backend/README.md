@@ -2,7 +2,7 @@
 
 The first backend vertical slice for the IMKAN pilot. It exposes a typed, read-only project discovery API and stores sales enquiries in PostgreSQL. The same database is edited through the Directus CMS in [`cms/`](../cms/README.md).
 
-The public Vite application still uses its fixture data by default. The API is ready for the frontend adapter described in [`backend.md`](../backend.md).
+The public Vite application reads project content from this API when `VITE_DATA_SOURCE=api`; it can still switch to local fixtures with `VITE_DATA_SOURCE=fixtures`.
 
 ## Stack
 
@@ -93,14 +93,16 @@ npm test
 
 The API tests use the configured PostgreSQL database and cover health, bootstrap, unit tours, enquiry validation/storage and OpenAPI. They allow a longer timeout because the pilot database may be remote.
 
-## Next frontend step
+## Frontend connection
 
-Add a typed client and data adapter in the Vite app:
+The Vite app uses the typed adapter in [`src/lib/api.ts`](../src/lib/api.ts):
 
 ```env
 VITE_API_URL=http://127.0.0.1:8787
 VITE_DATA_SOURCE=api
 ```
+
+It loads the project bootstrap for the master plan, the tower/unit endpoints for the tower page, the amenity endpoint for 360 exterior scenes and the unit-tour endpoint for interior scenes. `VITE_DATA_SOURCE=fixtures` keeps the local fixture path for tests.
 
 Keep `VITE_DATA_SOURCE=fixtures` as the offline/test fallback. The adapter should map API responses into the existing `Project`, `Tower`, `Unit`, `Scene` and `Amenity` types so the current components and routes remain unchanged.
 

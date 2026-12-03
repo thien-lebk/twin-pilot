@@ -10,7 +10,7 @@ Ran terminal command: grep -Rni "enquir\|favourite\|compare\|form" src | head -4
 
 # Backend Implementation Plan
 
-> **Status:** Phase 1/2 backend vertical slice implemented in [`backend/`](backend/README.md). The public frontend still uses fixtures; the CMS/admin and frontend adapter remain next.
+> **Status:** Phase 1/2 backend vertical slice implemented in [`backend/`](backend/README.md). The Directus CMS is implemented in [`cms/`](cms/README.md), and the frontend API adapter is implemented behind `VITE_DATA_SOURCE=api`. Visual hotspot editors and production media storage remain next.
 
 ## 1. Recommended architecture
 

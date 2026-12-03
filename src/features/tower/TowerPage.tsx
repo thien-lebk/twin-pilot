@@ -2,12 +2,11 @@ import { useEffect } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
-import { ErrorState } from '../../components/ui/Feedback'
+import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { project } from '../../data/project'
-import { getTower } from '../../data/towers'
-import { unit2br } from '../../data/unit'
+import { loadUnit, useProjectBundle } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
+import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, projectHref, withLang } from '../../lib/projectRoutes'
 import { TowerInfoPanel } from './TowerInfoPanel'
 
@@ -16,25 +15,28 @@ export function TowerPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { play } = useTransition()
-  const tower = getTower(towerId)
+  const { project, towers } = useProjectBundle()
+  const tower = towers.find((item) => item.id === towerId)
   const lang = langFrom(searchParams)
+  const unitId = tower?.unitIds[0]
+  const unitState = useAsyncData((signal) => loadUnit(unitId, signal), [unitId])
 
   useEffect(() => {
     if (!tower) return
-    document.title = `${tower.name} — The Artery | IMKAN`
+    document.title = `${tower.name} — ${project.name} | IMKAN`
     document.documentElement.lang = lang
     preloadImage('/media/panoramas/pool-2048.webp')
     preloadImage('/media/posters/tower-to-pool.webp')
     preloadImage('/media/posters/master-to-tower-reverse.webp')
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
-  }, [lang, tower])
+  }, [lang, project.name, tower])
 
   if (!tower) {
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
           title="Tower not found"
-          message="This tower is not part of the pilot data set."
+          message="This tower is not part of the project content."
           action={
             <Button onClick={() => navigate(projectHref({ lang }))} variant="secondary">
               Return to the master plan
@@ -45,12 +47,40 @@ export function TowerPage() {
     )
   }
 
+  if (unitId && unitState.loading) return <LoadingScreen label="Loading residence" />
+
+  if (unitId && unitState.error) {
+    return (
+      <main className="min-h-[100dvh] bg-ink-950">
+        <ErrorState
+          title="Residence unavailable"
+          message="The tower loaded, but its residence could not be fetched from the API."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={unitState.reload}>Try again</Button>
+              <Button onClick={() => navigate(projectHref({ lang }))} variant="secondary">
+                Return to the master plan
+              </Button>
+            </div>
+          }
+        />
+      </main>
+    )
+  }
+
   if (tower.websiteUrl) {
     return <Navigate to={projectHref({ tower: tower.id, lang })} replace />
   }
 
-  const unit = tower.unitIds.includes(unit2br.id) ? unit2br : null
+  const unit = unitState.data
   const canTour = Boolean(unit)
+  const defaultHero = '/media/towers/tower-view-3840.webp'
+  const heroImage = tower.heroImage || defaultHero
+  const heroSrc = heroImage === defaultHero ? '/media/towers/tower-view-1920.webp' : heroImage
+  const heroSrcSet =
+    heroImage === defaultHero
+      ? '/media/towers/tower-view-1920.webp 1920w, /media/towers/tower-view-3840.webp 3840w'
+      : undefined
 
   const handleMasterPlan = () => {
     play({
@@ -83,8 +113,8 @@ export function TowerPage() {
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <div className="absolute inset-0">
         <img
-          src="/media/towers/tower-view-1920.webp"
-          srcSet="/media/towers/tower-view-1920.webp 1920w, /media/towers/tower-view-3840.webp 3840w"
+          src={heroSrc}
+          srcSet={heroSrcSet}
           sizes="100vw"
           alt={`${tower.name} exterior view`}
           className="media-cover"
@@ -99,6 +129,7 @@ export function TowerPage() {
       />
 
       <TowerInfoPanel
+        project={project}
         tower={tower}
         canTour={canTour}
         onBack={handleMasterPlan}

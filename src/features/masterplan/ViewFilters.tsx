@@ -1,15 +1,15 @@
-import type { ViewTag } from '../../data/types'
-import { viewFilters } from '../../data/project'
+import type { ViewFilterOption, ViewTag } from '../../data/types'
 import { Chip } from '../../components/ui/Chip'
 
 type FilterId = 'all' | ViewTag
 
 type ViewFiltersProps = {
   active: FilterId
+  filters: readonly ViewFilterOption[]
   onChange: (filter: FilterId) => void
 }
 
-export function ViewFilters({ active, onChange }: ViewFiltersProps) {
+export function ViewFilters({ active, filters, onChange }: ViewFiltersProps) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden pb-7 lg:block">
       <div className="mx-auto flex max-w-[1800px] items-end justify-between gap-6 px-8 lg:px-12">
@@ -18,7 +18,7 @@ export function ViewFilters({ active, onChange }: ViewFiltersProps) {
             Filter by view
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {viewFilters.map((filter) => (
+            {filters.map((filter) => (
               <Chip key={filter.id} active={active === filter.id} onClick={() => onChange(filter.id)}>
                 {filter.label}
               </Chip>

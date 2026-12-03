@@ -104,3 +104,33 @@ export type Project = {
   handover: string
   coordinates: string
 }
+
+export type Masterplan = {
+  image: string
+  video?: string
+  poster?: string
+}
+
+export type ViewFilterOption = {
+  id: 'all' | ViewTag
+  label: string
+}
+
+export type ProjectBundle = {
+  project: Project
+  masterplan: Masterplan
+  towers: readonly Tower[]
+  amenities: readonly Amenity[]
+  filters: readonly ViewFilterOption[]
+}
+
+export type GlobeProject = {
+  id: string
+  name: string
+  address: string
+  city: string
+  country: string
+  countryCode: string
+  coordinates: readonly [number, number]
+  route: string
+}

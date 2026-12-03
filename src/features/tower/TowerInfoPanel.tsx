@@ -1,9 +1,9 @@
-import type { Tower } from '../../data/types'
-import { project } from '../../data/project'
+import type { Project, Tower } from '../../data/types'
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
 
 type TowerInfoPanelProps = {
+  project: Project
   tower: Tower
   canTour: boolean
   onBack: () => void
@@ -21,7 +21,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function TowerInfoPanel({ tower, canTour, onBack, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
+export function TowerInfoPanel({ project, tower, canTour, onBack, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
   return (
     <section className="panel-scroll pointer-events-auto absolute inset-x-0 bottom-0 z-30 max-h-[58dvh] overflow-y-auto rounded-t-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:inset-y-0 sm:left-0 sm:right-auto sm:my-auto sm:ml-6 sm:max-h-[calc(100dvh-10rem)] sm:w-[390px] sm:rounded-[1.75rem] sm:p-7 lg:ml-10">
       <button
@@ -49,7 +49,7 @@ export function TowerInfoPanel({ tower, canTour, onBack, onPool, onPromenade, on
 
       {tower.placeholder ? (
         <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-200/5 px-3 py-2 text-[0.66rem] leading-5 text-amber-100/80">
-          Pilot placeholder. Replace this tower’s name, floor count and views in <code>src/data/towers.ts</code>.
+          Pilot placeholder. Replace this tower’s name, floor count and views in the CMS.
         </p>
       ) : null}
 
@@ -61,8 +61,7 @@ export function TowerInfoPanel({ tower, canTour, onBack, onPool, onPromenade, on
           </Button>
         ) : (
           <div className="rounded-2xl border border-white/10 bg-white/4 px-4 py-3 text-[0.72rem] leading-5 text-bone-300">
-            Interior tour is configured at <span className="text-bone-100">Sunstone</span> for this pilot. Add a unit to
-            this tower in the data layer to enable it.
+            Interior tour is not configured for this tower yet. Add a unit to this tower in the CMS to enable it.
           </div>
         )}
         <Button variant="secondary" size="md" onClick={onPool} className="w-full justify-between">

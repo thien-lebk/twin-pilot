@@ -1,3 +1,4 @@
+export const PROJECT_SLUG = 'makers-district'
 export const PROJECT_PATH = '/abu-dhabi/makers-district'
 export const DEFAULT_LANG = 'en'
 

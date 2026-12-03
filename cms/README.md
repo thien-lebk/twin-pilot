@@ -123,5 +123,5 @@ curl -s http://127.0.0.1:3000/v1/projects/makers-district/bootstrap
 
 - The master-plan, floor-plan and 360 hotspot fields are JSON editors, not visual drag-and-drop editors.
 - Media files are not yet migrated into Directus storage.
-- The public frontend still reads its typed fixtures by default; the API adapter is the next integration step.
+- The public frontend reads from the API when `VITE_DATA_SOURCE=api`; `VITE_DATA_SOURCE=fixtures` keeps the offline/test path.
 - Directus license/owner onboarding must be completed by the project owner.

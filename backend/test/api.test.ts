@@ -52,6 +52,16 @@ describe('public API', () => {
     expect(payload.scenes[0].src).toContain('/media/panoramas/')
   })
 
+  it('filters units by view', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/v1/towers/sunstone/units?view=sea',
+    })
+    expect(response.statusCode).toBe(200)
+    const payload = response.json()
+    expect(payload.units.map((unit: { id: string }) => unit.id)).toEqual(['unit-2br-1a-1504'])
+  })
+
   it('rejects an enquiry without a contact or consent', async () => {
     const response = await app.inject({
       method: 'POST',

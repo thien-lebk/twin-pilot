@@ -2,9 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../../components/layout/Logo'
 import { ChevronLeft, ChevronRight, MapIcon, Spinner } from '../../components/ui/Icons'
+import { LoadingScreen } from '../../components/ui/Feedback'
+import { loadGlobeProject } from '../../lib/globeData'
+import { useAsyncData } from '../../lib/useAsyncData'
 import { cn } from '../../lib/cn'
 import { MapboxGlobe, hasMapboxToken, type GlobeMapState, type MapboxGlobeHandle } from './MapboxGlobe'
 import { ProjectPopup } from './ProjectPopup'
+import type { GlobeProject } from '../../data/types'
 import { makersDistrict } from './discoveryData'
 
 function crumbClass(active: boolean): string {
@@ -14,7 +18,7 @@ function crumbClass(active: boolean): string {
   )
 }
 
-function GlobeFallback({ reason }: { reason: 'token' | 'error' }) {
+function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project: GlobeProject }) {
   return (
     <section
       data-testid="globe-fallback"
@@ -28,7 +32,7 @@ function GlobeFallback({ reason }: { reason: 'token' | 'error' }) {
         </span>
         <p className="eyebrow mt-7">Project discovery</p>
         <h1 className="mt-3 text-4xl font-medium tracking-[-0.045em] text-white sm:text-5xl">
-          Makers District, Abu Dhabi
+          {project.name}, {project.city}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-bone-300">
           {reason === 'token'
@@ -42,10 +46,10 @@ function GlobeFallback({ reason }: { reason: 'token' | 'error' }) {
         ) : null}
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            to={makersDistrict.route}
+            to={project.route}
             className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 px-6 text-sm font-medium text-white transition-colors hover:bg-brand-400"
           >
-            Open Makers District project
+            Open {project.name} project
           </Link>
           <a
             href="https://account.mapbox.com/access-tokens/"
@@ -67,6 +71,8 @@ export function GlobeLandingPage() {
   const [uaeSelected, setUaeSelected] = useState(false)
   const [projectOpen, setProjectOpen] = useState(false)
   const globeRef = useRef<MapboxGlobeHandle>(null)
+  const projectState = useAsyncData(loadGlobeProject)
+  const project = projectState.data ?? makersDistrict
 
   useEffect(() => {
     document.title = 'IMKAN — Project discovery'
@@ -108,6 +114,8 @@ export function GlobeLandingPage() {
 
   const handleStateChange = useCallback((state: GlobeMapState) => setMapState(state), [])
 
+  if (hasToken && projectState.loading) return <LoadingScreen label="Loading project discovery" />
+
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-44 bg-gradient-to-b from-ink-950/85 via-ink-950/30 to-transparent" />
@@ -115,15 +123,15 @@ export function GlobeLandingPage() {
       {hasToken ? (
         <MapboxGlobe
           ref={globeRef}
-          project={makersDistrict}
+          project={project}
           onUaeSelect={handleUaeSelect}
           onProjectSelect={handleProjectSelect}
           onStateChange={handleStateChange}
         />
       ) : null}
 
-      {!hasToken ? <GlobeFallback reason="token" /> : null}
-      {hasToken && mapState === 'error' ? <GlobeFallback reason="error" /> : null}
+      {!hasToken ? <GlobeFallback reason="token" project={project} /> : null}
+      {hasToken && mapState === 'error' ? <GlobeFallback reason="error" project={project} /> : null}
 
       {hasToken && mapState === 'loading' ? (
         <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-ink-950/20">
@@ -173,7 +181,7 @@ export function GlobeLandingPage() {
               aria-current={projectOpen ? 'page' : undefined}
               className={crumbClass(projectOpen)}
             >
-              Makers District
+              {project.name}
             </button>
           </nav>
         ) : null}
@@ -182,12 +190,12 @@ export function GlobeLandingPage() {
       {mapState === 'ready' && !projectOpen ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-6">
           <div className="rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-bone-200 backdrop-blur-md">
-            {uaeSelected ? 'Select the Makers District marker' : 'Select the UAE to explore Makers District'}
+            {uaeSelected ? `Select the ${project.name} marker` : `Select the UAE to explore ${project.name}`}
           </div>
         </div>
       ) : null}
 
-      {projectOpen ? <ProjectPopup project={makersDistrict} onClose={() => setProjectOpen(false)} /> : null}
+      {projectOpen ? <ProjectPopup project={project} onClose={() => setProjectOpen(false)} /> : null}
     </main>
   )
 }
