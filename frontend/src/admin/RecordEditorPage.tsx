@@ -230,14 +230,19 @@ function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneC
   }
 
   if (field.options && field.options.length > 0) {
+    const current = value === null || value === undefined ? '' : String(value)
+    // Keep a value that predates the list (or came from the API) visible instead
+    // of silently showing an empty select.
+    const legacy = current && !field.options.includes(current) ? current : null
     return (
       <select
-        value={value === null || value === undefined ? '' : String(value)}
+        value={current}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
         className={`mt-2 ${inputClass}`}
       >
         <option value="">— Select —</option>
+        {legacy ? <option value={legacy}>{legacy} (not in list)</option> : null}
         {field.options.map((option) => (
           <option key={option} value={option}>
             {humanize(option)}

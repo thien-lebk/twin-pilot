@@ -80,10 +80,16 @@ const UNIT_VIEW_LABELS = ['Sea view', 'Partial sea view', 'Pool view', 'Heritage
 // Stored as plain strings; the admin offers the values the frontend understands.
 const AMENITY_CATEGORIES = ['exterior', 'interior']
 
+// The screens a transition clip can move between. `amenity` covers every
+// exterior 360° view (pool deck, promenade, courtyard…) so a project does not
+// have to invent a view name per scene.
+const TRANSITION_VIEWS = ['masterplan', 'tower', 'amenity', 'unit']
+
 const fieldOptions: Record<string, Record<string, readonly string[]>> = {
   Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES, views: UNIT_VIEW_LABELS },
   Amenity: { category: AMENITY_CATEGORIES },
   Enquiry: { status: enumValues('EnquiryStatus') },
+  TransitionClip: { fromView: TRANSITION_VIEWS, toView: TRANSITION_VIEWS },
 }
 
 // Widget hints for JSON columns that hold a simple list of strings.
