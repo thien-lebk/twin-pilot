@@ -39,8 +39,8 @@ export function UnitTourPage() {
   }, [lang, unit])
 
   useEffect(() => {
-    if (!unit) return
-    const target = validScene?.id ?? unit.firstSceneId
+    if (!unit || unit.scenes.length === 0) return
+    const target = validScene?.id ?? unit.scenes[0]
     if (sceneId !== target) {
       navigate(withLang(`/units/${unit.id}/tour/${target}`, lang), { replace: true })
     }
@@ -68,7 +68,26 @@ export function UnitTourPage() {
   }
 
   if (!validScene) {
-    return null
+    // A unit saved without 360° scenes would otherwise render a blank screen.
+    if (unit.scenes.length > 0) return null
+    return (
+      <main className="min-h-[100dvh] bg-ink-950">
+        <ErrorState
+          title="No 360° tour yet"
+          message="This residence exists, but no panorama scenes are attached to it in the CMS."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => navigate(projectHref({ tower: unit.towerId, lang }))} variant="secondary">
+                Back to the tower
+              </Button>
+              <Button onClick={() => navigate(projectHref({ lang }))} variant="secondary">
+                Return to the master plan
+              </Button>
+            </div>
+          }
+        />
+      </main>
+    )
   }
 
   const goToScene = (nextSceneId: string) => {

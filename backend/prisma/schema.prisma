@@ -69,8 +69,8 @@ model Project {
 }
 
 model Tower {
-  id             String  @id
-  slug           String  @unique
+  id             String    @id
+  slug           String    @unique
   projectId      String
   name           String
   code           String
@@ -85,10 +85,11 @@ model Tower {
   description    String
   translations   Json?
   seo            Json?
-  sortOrder      Int     @default(0)
-  published      Boolean @default(true)
-  project        Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sortOrder      Int       @default(0)
+  published      Boolean   @default(true)
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   units          Unit[]
+  amenities      Amenity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -165,6 +166,9 @@ model Scene {
 model Amenity {
   id           String  @id
   projectId    String
+  // Optional: when set the amenity only appears on that tower; empty means every
+  // tower of the project can use it.
+  towerId      String?
   name         String
   category     String
   sceneId      String
@@ -175,11 +179,13 @@ model Amenity {
   sortOrder    Int     @default(0)
   published    Boolean @default(true)
   project      Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tower        Tower?  @relation(fields: [towerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([projectId, sortOrder])
+  @@index([towerId])
 }
 
 model Masterplan {

@@ -14,7 +14,7 @@ type FilterId = 'all' | ViewTag
 
 export function MasterPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { project, masterplan, towers, filters } = useProjectBundle()
+  const { project, masterplan, towers, amenities, filters } = useProjectBundle()
   const lang = langFrom(searchParams)
   const requestedTower = searchParams.get('tower')
   const selectedId = towers.find((tower) => tower.id === requestedTower)?.id ?? null
@@ -65,6 +65,7 @@ export function MasterPlanPage() {
     destination: withLang(`/towers/${tower.id}`, lang),
     label: `Entering ${tower.name}`,
     caption: 'Master plan to tower view',
+    brand: project.name,
   })
 
   const handleExplore = (tower: Tower) => {
@@ -75,14 +76,28 @@ export function MasterPlanPage() {
     play(towerTransition(tower))
   }
 
-  const handlePromenade = () => {
-    const towerId = selected?.id ?? towers[0]?.id ?? 'sunstone'
+  // The CTA follows whatever exterior amenity the tower actually has; a project
+  // without exterior amenities simply shows no button.
+  const promenade = (() => {
+    const towerId = selected?.id ?? towers[0]?.id
+    if (!towerId) return null
+    const forTower = amenities.filter(
+      (item) => item.category === 'exterior' && (!item.towerId || item.towerId === towerId),
+    )
+    const first = forTower.find((item) => Boolean(item.towerId)) ?? forTower[0]
+    return first ? { id: first.id, name: first.name } : null
+  })()
+
+  const handlePromenade = (amenityId: string) => {
+    const towerId = selected?.id ?? towers[0]?.id
+    if (!towerId) return
     play({
       base: '/media/transitions/master-to-promenade',
       poster: '/media/posters/master-to-promenade.webp',
-      destination: withLang(`/towers/${towerId}/amenities/promenade`, lang),
-      label: 'Walking the promenade',
+      destination: withLang(`/towers/${towerId}/amenities/${amenityId}`, lang),
+      label: promenade ? `Walking the ${promenade.name}` : 'Walking the promenade',
       caption: 'Master plan to waterfront promenade',
+      brand: project.name,
     })
   }
 
@@ -113,6 +128,7 @@ export function MasterPlanPage() {
         selected={selected}
         onSelect={(tower) => selectTower(tower.id)}
         onExplore={handleExplore}
+        promenade={promenade}
         onPromenade={handlePromenade}
         onClear={clearSelection}
       />

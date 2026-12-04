@@ -77,8 +77,12 @@ const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'INR']
 // ViewFilter ids the master-plan filter bar uses.
 const UNIT_VIEW_LABELS = ['Sea view', 'Partial sea view', 'Pool view', 'Heritage Museum view']
 
+// Stored as plain strings; the admin offers the values the frontend understands.
+const AMENITY_CATEGORIES = ['exterior', 'interior']
+
 const fieldOptions: Record<string, Record<string, readonly string[]>> = {
   Unit: { status: enumValues('UnitStatus'), currency: CURRENCIES, views: UNIT_VIEW_LABELS },
+  Amenity: { category: AMENITY_CATEGORIES },
   Enquiry: { status: enumValues('EnquiryStatus') },
 }
 
@@ -86,7 +90,7 @@ const fieldOptions: Record<string, Record<string, readonly string[]>> = {
 // `tags` uses the options above, `view-filters` and `scene-ids` load their
 // options from the ViewFilter and Scene collections.
 const fieldFormats: Record<string, Record<string, string>> = {
-  Unit: { price: 'money', views: 'tags', scenes: 'scene-ids' },
+  Unit: { price: 'money', views: 'tags', scenes: 'scene-ids', firstSceneId: 'unit-first-scene' },
   Tower: { views: 'view-filters' },
 }
 

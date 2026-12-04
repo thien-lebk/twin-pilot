@@ -6,9 +6,18 @@ import { masterplan as fixtureMasterplan, project as fixtureProject, viewFilters
 import { amenities as fixtureAmenities, getAmenity, getScene } from '../data/scenes'
 import { towers as fixtureTowers } from '../data/towers'
 import type { ProjectBundle, Scene, Unit } from '../data/types'
-import { getUnit } from '../data/unit'
+import { getUnit, units } from '../data/unit'
 import { dataSource } from './dataSource'
-import { fetchAmenityScene, fetchProjectBundle, fetchUnit, fetchUnitTour } from './api'
+import {
+  ApiError,
+  fetchAmenityScene,
+  fetchProjectBundle,
+  fetchTowerProjectSlug,
+  fetchTowerUnits,
+  fetchUnit,
+  fetchUnitProjectSlug,
+  fetchUnitTour,
+} from './api'
 import { PROJECT_SLUG, projectHref } from './projectRoutes'
 import { useAsyncData } from './useAsyncData'
 
@@ -20,12 +29,17 @@ export function useProjectBundle(): ProjectBundle {
   return value
 }
 
-/** Href builder bound to the project in the current URL. */
+/**
+ * Href builder bound to the project being shown. Flat routes (/towers/:id,
+ * /units/:id) have no project slug in the URL, so the loaded bundle wins.
+ */
 export function useProjectHref(): (options?: { tower?: string | null; lang?: string | null }) => string {
-  const { projectSlug = PROJECT_SLUG } = useParams()
+  const bundle = useContext(ProjectDataContext)
+  const { projectSlug } = useParams()
+  const slug = bundle?.project.slug ?? projectSlug ?? PROJECT_SLUG
   return useCallback(
-    (options?: { tower?: string | null; lang?: string | null }) => projectHref({ ...options, slug: projectSlug }),
-    [projectSlug],
+    (options?: { tower?: string | null; lang?: string | null }) => projectHref({ ...options, slug }),
+    [slug],
   )
 }
 async function loadProjectBundle(slug: string, signal: AbortSignal): Promise<ProjectBundle> {
@@ -44,6 +58,13 @@ export async function loadUnit(unitId: string | undefined, signal: AbortSignal):
   if (!unitId) return null
   if (dataSource === 'api') return fetchUnit(unitId, signal)
   return getUnit(unitId) ?? null
+}
+
+/** Every published unit of a tower, ordered by floor then code. */
+export async function loadTowerUnits(towerId: string | undefined, signal: AbortSignal): Promise<Unit[]> {
+  if (!towerId) return []
+  if (dataSource === 'api') return fetchTowerUnits(towerId, signal)
+  return units.filter((unit) => unit.towerId === towerId)
 }
 
 export async function loadUnitTour(
@@ -68,11 +89,39 @@ export async function loadAmenityScene(amenityId: string | undefined, signal: Ab
   return getScene(getAmenity(amenityId)?.sceneId) ?? null
 }
 
+/**
+ * The master plan route carries the project slug; the tower, amenity and unit
+ * routes do not, so the owning project is read from the record itself.
+ */
+async function resolveProjectSlug(
+  projectSlug: string | undefined,
+  towerId: string | undefined,
+  unitId: string | undefined,
+  signal: AbortSignal,
+): Promise<string> {
+  if (projectSlug) return projectSlug
+  if (dataSource !== 'api') return PROJECT_SLUG
+
+  try {
+    if (towerId) return await fetchTowerProjectSlug(towerId, signal)
+    if (unitId) return await fetchUnitProjectSlug(unitId, signal)
+  } catch (error) {
+    // An unknown id should reach the page's own "not found" state, not replace
+    // the whole project with an API error.
+    if (error instanceof ApiError && error.status === 404) return PROJECT_SLUG
+    throw error
+  }
+  return PROJECT_SLUG
+}
+
 export function ProjectDataLayout() {
-  const { projectSlug = PROJECT_SLUG } = useParams()
+  const { projectSlug, towerId, unitId } = useParams()
   const { data, loading, error, reload } = useAsyncData(
-    (signal) => loadProjectBundle(projectSlug, signal),
-    [projectSlug],
+    async (signal) => {
+      const slug = await resolveProjectSlug(projectSlug, towerId, unitId, signal)
+      return loadProjectBundle(slug, signal)
+    },
+    [projectSlug, towerId, unitId],
   )
 
   if (loading) return <LoadingScreen label="Loading project" />

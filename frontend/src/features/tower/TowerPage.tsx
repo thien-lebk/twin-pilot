@@ -4,23 +4,27 @@ import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
-import { loadUnit, useProjectBundle, useProjectHref } from '../../lib/projectData'
+import { loadTowerUnits, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, withLang } from '../../lib/projectRoutes'
 import { TowerInfoPanel } from './TowerInfoPanel'
+import type { Amenity, Unit } from '../../data/types'
 
 export function TowerPage() {
   const { towerId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { play } = useTransition()
-  const { project, towers } = useProjectBundle()
+  const { project, towers, amenities } = useProjectBundle()
   const projectHref = useProjectHref()
   const tower = towers.find((item) => item.id === towerId)
   const lang = langFrom(searchParams)
-  const unitId = tower?.unitIds[0]
-  const unitState = useAsyncData((signal) => loadUnit(unitId, signal), [unitId])
+  // Tower-specific amenities first, then the project-wide ones.
+  const towerAmenities = amenities
+    .filter((item) => item.category === 'exterior' && (!item.towerId || item.towerId === tower?.id))
+    .sort((a, b) => Number(Boolean(b.towerId)) - Number(Boolean(a.towerId)))
+  const unitState = useAsyncData((signal) => loadTowerUnits(tower?.id, signal), [tower?.id])
 
   useEffect(() => {
     if (!tower) return
@@ -48,9 +52,9 @@ export function TowerPage() {
     )
   }
 
-  if (unitId && unitState.loading) return <LoadingScreen label="Loading residence" />
+  if (tower.unitIds.length > 0 && unitState.loading) return <LoadingScreen label="Loading residences" />
 
-  if (unitId && unitState.error) {
+  if (tower.unitIds.length > 0 && unitState.error) {
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
@@ -73,8 +77,7 @@ export function TowerPage() {
     return <Navigate to={projectHref({ tower: tower.id, lang })} replace />
   }
 
-  const unit = unitState.data
-  const canTour = Boolean(unit)
+  const units = unitState.data ?? []
   const defaultHero = '/media/towers/tower-view-3840.webp'
   const heroImage = tower.heroImage || defaultHero
   const heroSrc = heroImage === defaultHero ? '/media/towers/tower-view-1920.webp' : heroImage
@@ -90,24 +93,33 @@ export function TowerPage() {
       destination: projectHref({ tower: tower.id, lang }),
       label: 'Back to the master plan',
       caption: 'Tower view to master plan',
+      brand: project.name,
     })
   }
 
-  const handlePool = () => {
-    play({
-      base: '/media/transitions/tower-to-pool',
-      poster: '/media/posters/tower-to-pool.webp',
-      destination: withLang(`/towers/${tower.id}/amenities/pool`, lang),
-      label: 'Pool deck',
-      caption: 'Tower view to pool amenity',
-    })
+  const handleAmenity = (amenity: Amenity) => {
+    const destination = withLang(`/towers/${tower.id}/amenities/${amenity.id}`, lang)
+    // Only the pool clip exists, so it keeps the video transition.
+    if (amenity.id === 'pool') {
+      play({
+        base: '/media/transitions/tower-to-pool',
+        poster: '/media/posters/tower-to-pool.webp',
+        destination,
+        label: amenity.name,
+        caption: 'Tower view to pool amenity',
+        brand: project.name,
+      })
+      return
+    }
+    navigate(destination)
   }
 
-  const handlePromenade = () => navigate(withLang(`/towers/${tower.id}/amenities/promenade`, lang))
-
-  const handleUnit = () => {
-    if (!unit) return
-    navigate(withLang(`/units/${unit.id}/tour/${unit.firstSceneId}`, lang))
+  const handleUnit = (unit: Unit) => {
+    const sceneId = unit.scenes.includes(unit.firstSceneId) ? unit.firstSceneId : unit.scenes[0]
+    // The plain unit route falls back to `firstSceneId`, and shows a "no tour
+    // yet" message when the residence has no scenes at all.
+    const path = sceneId ? `/units/${unit.id}/tour/${sceneId}` : `/units/${unit.id}`
+    navigate(withLang(path, lang))
   }
 
   return (
@@ -132,10 +144,10 @@ export function TowerPage() {
       <TowerInfoPanel
         project={project}
         tower={tower}
-        canTour={canTour}
+        units={units}
+        amenities={towerAmenities}
         onBack={handleMasterPlan}
-        onPool={handlePool}
-        onPromenade={handlePromenade}
+        onAmenity={handleAmenity}
         onUnit={handleUnit}
       />
 

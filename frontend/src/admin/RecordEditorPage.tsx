@@ -198,15 +198,36 @@ function MoneyInput({ value, onChange, disabled, currency }: {
   )
 }
 
-function FieldInput({ field, value, onChange, disabled, lockId, currency }: {
+function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneChoices }: {
   field: AdminField
   value: unknown
   onChange: (value: unknown) => void
   disabled?: boolean
   lockId?: boolean
   currency?: string
+  /** Scenes attached to this record; `firstSceneId` may only point at one of them. */
+  sceneChoices?: Option[]
 }) {
   if (field.relation) return <RelationSelect field={field} value={value} onChange={onChange} disabled={disabled} />
+
+  if (field.format === 'unit-first-scene') {
+    const list = sceneChoices ?? []
+    return (
+      <select
+        value={value === null || value === undefined ? '' : String(value)}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled || list.length === 0}
+        className={`mt-2 ${inputClass}`}
+      >
+        <option value="">{list.length === 0 ? 'Add scenes to this unit first' : '— Select —'}</option>
+        {list.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    )
+  }
 
   if (field.options && field.options.length > 0) {
     return (
@@ -467,8 +488,14 @@ export function RecordEditorPage() {
     }
   }
 
-  const renderStructured = (field: AdminField) => {
-    const disabled = busy || readOnly
+  // `Unit.firstSceneId` is the scene the tour opens with, so it may only point
+  // at a scene the unit actually lists.
+  const rawScenes = structuredValue('scenes')
+  const unitSceneChoices: Option[] = (Array.isArray(rawScenes) ? (rawScenes as unknown[]) : [])
+    .filter((item): item is string => typeof item === 'string')
+    .map((id) => ({ value: id, label: sceneOptions.find((option) => option.value === id)?.label ?? id }))
+
+  const renderStructured = (field: AdminField) => {    const disabled = busy || readOnly
 
     if (field.format === 'tags' || field.format === 'view-filters' || field.format === 'scene-ids') {
       const options =
@@ -576,6 +603,7 @@ export function RecordEditorPage() {
                   disabled={busy || readOnly}
                   lockId={!isNew}
                   currency={typeof values.currency === 'string' ? values.currency : undefined}
+                  sceneChoices={unitSceneChoices}
                 />
                 {field.id && field.type === 'String' ? (
                   <span className="mt-1 block text-[0.6rem] text-bone-500">

@@ -134,6 +134,17 @@ test('master plan → tower → pool → promenade → 2BHK tour', async ({ page
   await expect(page.locator('.psv-marker--visible').first()).toBeAttached()
 })
 
+test('tower page lists every residence and explains a missing tour', async ({ page }) => {
+  await page.goto('/towers/sunstone?lang=en')
+
+  await expect(page.getByRole('button', { name: 'Explore 2BR Type 1A · F15' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore 2BR Type 1B · F14' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Explore 2BR Type 1B · F14' }).click()
+  await expect(page).toHaveURL(/\/units\/unit-2br-1a-1506\?lang=en$/)
+  await expect(page.getByRole('heading', { name: 'No 360° tour yet' })).toBeVisible()
+})
+
 test('reduced motion skips the transition video', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(PROJECT_URL)

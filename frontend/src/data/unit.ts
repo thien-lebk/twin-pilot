@@ -82,7 +82,21 @@ export const unit2br: Unit = {
   firstSceneId: '2bhk-01',
 }
 
-export const units: readonly Unit[] = [unit2br]
+// A residence saved without 360° scenes: the tour has nothing to show, so the
+// unit page must explain that instead of rendering a blank screen.
+export const unitNoTour: Unit = {
+  ...unit2br,
+  id: 'unit-2br-1a-1506',
+  code: 'Unit 1506',
+  type: '2BR Type 1B',
+  floor: 'F14',
+  views: ['Pool view'],
+  rooms: [],
+  scenes: [],
+  firstSceneId: '',
+}
+
+export const units: readonly Unit[] = [unit2br, unitNoTour]
 
 export function getUnit(id: string | undefined): Unit | undefined {
   return units.find((unit) => unit.id === id)

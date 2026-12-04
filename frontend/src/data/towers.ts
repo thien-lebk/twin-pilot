@@ -26,7 +26,7 @@ export const towers: readonly Tower[] = [
     views: ['sea', 'pool'],
     description:
       'A waterfront address at The Artery, with direct access to the promenade and the pool deck. Unit inventory is configured in the pilot data layer.',
-    unitIds: ['unit-2br-1a-1504'],
+    unitIds: ['unit-2br-1a-1504', 'unit-2br-1a-1506'],
   },
   {
     id: 'pixel-district',

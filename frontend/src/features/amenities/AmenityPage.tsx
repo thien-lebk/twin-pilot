@@ -18,18 +18,21 @@ export function AmenityPage() {
   const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
   const tower = towers.find((item) => item.id === towerId)
-  const amenity = amenities.find((item) => item.id === amenityId)
+  // A tower-specific amenity only belongs to that tower; a project amenity
+  // (towerId empty) belongs to every tower of the project.
+  const towerAmenities = amenities.filter((item) => !item.towerId || item.towerId === towerId)
+  const amenity = towerAmenities.find((item) => item.id === amenityId)
   const sceneState = useAsyncData((signal) => loadAmenityScene(amenity?.id, signal), [amenity?.id])
   const scene = sceneState.data
   const canTour = Boolean(tower && tower.unitIds.length > 0)
-  const visibleAmenities = canTour ? amenities : amenities.filter((item) => item.category === 'exterior')
+  const visibleAmenities = canTour ? towerAmenities : towerAmenities.filter((item) => item.category === 'exterior')
 
   useEffect(() => {
     if (!tower || !amenity) return
     document.title = `${amenity.name} — ${tower.name} | IMKAN`
     document.documentElement.lang = lang
-    amenities.forEach((item) => preloadImage(item.thumbnail))
-  }, [amenity, amenities, lang, tower])
+    towerAmenities.forEach((item) => preloadImage(item.thumbnail))
+  }, [amenity, lang, tower, towerAmenities])
 
   useEffect(() => {
     if (!tower || !amenity || amenity.category !== 'interior' || !canTour) return
@@ -84,7 +87,7 @@ export function AmenityPage() {
   }
 
   const handleScene = (nextSceneId: string) => {
-    const nextAmenity = amenities.find((item) => item.sceneId === nextSceneId)
+    const nextAmenity = towerAmenities.find((item) => item.sceneId === nextSceneId)
     if (nextAmenity) handleAmenity(nextAmenity.id)
   }
 

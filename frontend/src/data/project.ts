@@ -2,6 +2,7 @@ import type { Project, ViewTag } from './types'
 
 export const project: Project = {
   id: 'the-artery',
+  slug: 'makers-district',
   name: 'The Artery',
   location: 'Al Reem Island',
   city: 'Abu Dhabi',

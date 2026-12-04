@@ -68,6 +68,7 @@ type ApiAmenity = {
   id: string
   name: string
   category: 'exterior' | 'interior'
+  towerId: string | null
   sceneId: string
   thumbnail: string
   description: string
@@ -182,6 +183,7 @@ function formatCoordinates({ latitude, longitude }: ApiCoordinates): string {
 function toProject(dto: ApiProject): Project {
   return {
     id: dto.id,
+    slug: dto.slug,
     name: dto.name,
     location: dto.location,
     city: dto.city,
@@ -217,6 +219,7 @@ function toAmenity(dto: ApiAmenity): Amenity {
     id: dto.id,
     name: dto.name,
     category: dto.category,
+    towerId: dto.towerId ?? null,
     sceneId: dto.sceneId,
     thumbnail: apiMediaUrl(dto.thumbnail),
     description: dto.description,
@@ -283,6 +286,18 @@ function toFilters(dto: Array<{ id: string; label: string }>): ViewFilterOption[
   return filters.length > 0 ? filters : [{ id: 'all', label: 'All towers' }]
 }
 
+/** The project a tower belongs to — flat /towers/:id routes carry no project slug. */
+export async function fetchTowerProjectSlug(towerId: string, signal: AbortSignal): Promise<string> {
+  const dto = await getJson<{ project: { slug: string } }>(`/v1/towers/${encodeURIComponent(towerId)}`, signal)
+  return dto.project.slug
+}
+
+/** The project a unit belongs to — flat /units/:id routes carry no project slug. */
+export async function fetchUnitProjectSlug(unitId: string, signal: AbortSignal): Promise<string> {
+  const dto = await getJson<{ project: { slug: string } }>(`/v1/units/${encodeURIComponent(unitId)}`, signal)
+  return dto.project.slug
+}
+
 export async function fetchProjectBundle(slug: string, signal: AbortSignal): Promise<ProjectBundle> {
   const dto = await getJson<ApiBootstrap>(`/v1/projects/${encodeURIComponent(slug)}/bootstrap`, signal)
   return {
@@ -297,6 +312,11 @@ export async function fetchProjectBundle(slug: string, signal: AbortSignal): Pro
 export async function fetchUnit(unitId: string, signal: AbortSignal): Promise<Unit> {
   const dto = await getJson<{ unit: ApiUnit }>(`/v1/units/${encodeURIComponent(unitId)}`, signal)
   return toUnit(dto.unit)
+}
+
+export async function fetchTowerUnits(towerId: string, signal: AbortSignal): Promise<Unit[]> {
+  const dto = await getJson<{ units: ApiUnit[] }>(`/v1/towers/${encodeURIComponent(towerId)}/units`, signal)
+  return dto.units.map(toUnit)
 }
 
 export async function fetchUnitTour(

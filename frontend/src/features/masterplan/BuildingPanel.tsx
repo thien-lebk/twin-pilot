@@ -17,7 +17,9 @@ type BuildingPanelProps = {
   selected: Tower | null
   onSelect: (tower: Tower) => void
   onExplore: (tower: Tower) => void
-  onPromenade: () => void
+  /** First exterior amenity of the selected tower; hidden when the project has none. */
+  promenade: { id: string; name: string } | null
+  onPromenade: (amenityId: string) => void
   onClear: () => void
 }
 
@@ -36,6 +38,7 @@ export function BuildingPanel({
   selected,
   onSelect,
   onExplore,
+  promenade,
   onPromenade,
   onClear,
 }: BuildingPanelProps) {
@@ -161,13 +164,20 @@ export function BuildingPanel({
                       Explore tower
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-                    <Button variant="secondary" size="md" onClick={onPromenade} className="w-full justify-between">
-                      <span className="flex items-center gap-2">
-                        <MapIcon className="h-4 w-4" />
-                        Walk the promenade
-                      </span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Button>
+                    {promenade ? (
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        onClick={() => onPromenade(promenade.id)}
+                        className="w-full justify-between"
+                      >
+                        <span className="flex items-center gap-2">
+                          <MapIcon className="h-4 w-4" />
+                          Walk the {promenade.name}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                   </>
                 )}
               </div>
@@ -214,15 +224,22 @@ export function BuildingPanel({
                 ))}
               </div>
 
-              <div className="mt-5">
-                <Button variant="secondary" size="md" onClick={onPromenade} className="w-full justify-between">
-                  <span className="flex items-center gap-2">
-                    <MapIcon className="h-4 w-4" />
-                    Walk the promenade
-                  </span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </Button>
-              </div>
+              {promenade ? (
+                <div className="mt-5">
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => onPromenade(promenade.id)}
+                    className="w-full justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <MapIcon className="h-4 w-4" />
+                      Walk the {promenade.name}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : null}
             </div>
           )}
 

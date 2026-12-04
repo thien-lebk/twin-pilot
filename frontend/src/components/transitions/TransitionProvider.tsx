@@ -10,6 +10,8 @@ export type TransitionRequest = {
   destination: string
   label: string
   caption?: string
+  /** Project name shown while the clip plays. */
+  brand?: string
 }
 
 type TransitionProviderProps = {
@@ -43,6 +45,7 @@ export function TransitionProvider({
   const [progress, setProgress] = useState(0)
   const [videoReady, setVideoReady] = useState(false)
   const closeTimer = useRef<number | null>(null)
+  const safetyTimer = useRef<number | null>(null)
 
   const finish = useCallback(() => {
     setClosing(true)
@@ -55,6 +58,16 @@ export function TransitionProvider({
     }, 430)
   }, [])
 
+  // A clip that stalls (background tab, blocked autoplay, 404) must never leave
+  // the overlay covering the page, so every transition is capped by a timer.
+  const armSafety = useCallback(
+    (ms: number) => {
+      if (safetyTimer.current) window.clearTimeout(safetyTimer.current)
+      safetyTimer.current = window.setTimeout(finish, ms)
+    },
+    [finish],
+  )
+
   const play = useCallback(
     (next: TransitionRequest) => {
       if (shouldSkipTransitionVideo()) {
@@ -66,9 +79,10 @@ export function TransitionProvider({
       setVideoReady(false)
       preloadImage(next.poster)
       setRequest(next)
+      armSafety(10000)
       navigate(next.destination)
     },
-    [navigate],
+    [armSafety, navigate],
   )
 
   const preload = useCallback((next: TransitionRequest) => {
@@ -80,6 +94,7 @@ export function TransitionProvider({
   useEffect(() => {
     return () => {
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
+      if (safetyTimer.current) window.clearTimeout(safetyTimer.current)
     }
   }, [])
 
@@ -125,6 +140,11 @@ export function TransitionProvider({
             onCanPlay={() => setVideoReady(true)}
             onLoadedData={() => setVideoReady(true)}
             onPlaying={() => setVideoReady(true)}
+            onLoadedMetadata={(event) => {
+              const duration = event.currentTarget.duration
+              if (Number.isFinite(duration) && duration > 0) armSafety(Math.min(duration * 1000 + 800, 10000))
+            }}
+            onStalled={() => armSafety(3000)}
             onEnded={finish}
             onError={finish}
             onTimeUpdate={
@@ -140,7 +160,7 @@ export function TransitionProvider({
 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-6 sm:p-10">
             <div className="rise-enter">
-              <p className="eyebrow mb-2 text-bone-200">The Artery</p>
+              <p className="eyebrow mb-2 text-bone-200">{request.brand ?? 'The Artery'}</p>
               <p className="text-xl font-medium tracking-tight text-white sm:text-2xl">{request.label}</p>
               {request.caption ? (
                 <p className="mt-1 max-w-sm text-xs leading-5 text-bone-200">{request.caption}</p>

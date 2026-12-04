@@ -66,6 +66,8 @@ export type Amenity = {
   id: string
   name: string
   category: 'exterior' | 'interior'
+  /** Set when the amenity belongs to one tower; empty means every tower of the project. */
+  towerId: string | null
   sceneId: string
   thumbnail: string
   description: string
@@ -100,6 +102,7 @@ export type Unit = {
 
 export type Project = {
   id: string
+  slug: string
   name: string
   location: string
   city: string

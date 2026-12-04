@@ -1,15 +1,22 @@
-import type { Project, Tower } from '../../data/types'
+import type { Amenity, Project, Tower, Unit } from '../../data/types'
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
 
 type TowerInfoPanelProps = {
   project: Project
   tower: Tower
-  canTour: boolean
+  /** Published units of this tower, ordered by floor. */
+  units: readonly Unit[]
+  /** Exterior amenities available to this tower, tower-specific ones first. */
+  amenities: readonly Amenity[]
   onBack: () => void
-  onPool: () => void
-  onPromenade: () => void
-  onUnit: () => void
+  onAmenity: (amenity: Amenity) => void
+  onUnit: (unit: Unit) => void
+}
+
+/** "2BR Type 1A · F15", falling back to the unit code when no type is set. */
+function unitLabel(unit: Unit): string {
+  return [unit.type || unit.code, unit.floor].filter(Boolean).join(' · ')
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -21,7 +28,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function TowerInfoPanel({ project, tower, canTour, onBack, onPool, onPromenade, onUnit }: TowerInfoPanelProps) {
+export function TowerInfoPanel({ project, tower, units, amenities, onBack, onAmenity, onUnit }: TowerInfoPanelProps) {
   return (
     <section className="panel-scroll pointer-events-auto absolute inset-x-0 bottom-0 z-30 max-h-[58dvh] overflow-y-auto rounded-t-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:inset-y-0 sm:left-0 sm:right-auto sm:my-auto sm:ml-6 sm:max-h-[calc(100dvh-10rem)] sm:w-[390px] sm:rounded-[1.75rem] sm:p-7 lg:ml-10">
       <button
@@ -54,27 +61,64 @@ export function TowerInfoPanel({ project, tower, canTour, onBack, onPool, onProm
       ) : null}
 
       <div className="mt-6 flex flex-col gap-2">
-        {canTour ? (
-          <Button size="lg" onClick={onUnit} className="w-full justify-between">
-            Explore the 2BR residence
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        ) : (
+        {units.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-white/4 px-4 py-3 text-[0.72rem] leading-5 text-bone-300">
             Interior tour is not configured for this tower yet. Add a unit to this tower in the CMS to enable it.
           </div>
+        ) : (
+          <>
+            <p className="eyebrow">
+              {units.length === 1 ? 'Residence' : `Residences · ${units.length}`}
+            </p>
+            {units.map((unit, index) =>
+              index === 0 ? (
+                <Button key={unit.id} size="lg" onClick={() => onUnit(unit)} className="w-full justify-between">
+                  Explore {unitLabel(unit)}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : (
+                <Button
+                  key={unit.id}
+                  variant="secondary"
+                  size="md"
+                  onClick={() => onUnit(unit)}
+                  className="w-full justify-between"
+                >
+                  Explore {unitLabel(unit)}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              ),
+            )}
+          </>
         )}
-        <Button variant="secondary" size="md" onClick={onPool} className="w-full justify-between">
-          <span className="flex items-center gap-2">
-            <MapIcon className="h-4 w-4" />
-            Pool deck in 360°
-          </span>
-          <ArrowUpRight className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onPromenade} className="w-full justify-between px-1">
-          <span>Waterfront promenade</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Button>
+        {amenities.map((amenity, index) =>
+          index === 0 ? (
+            <Button
+              key={amenity.id}
+              variant="secondary"
+              size="md"
+              onClick={() => onAmenity(amenity)}
+              className="w-full justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <MapIcon className="h-4 w-4" />
+                {amenity.name} in 360°
+              </span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              key={amenity.id}
+              variant="ghost"
+              size="sm"
+              onClick={() => onAmenity(amenity)}
+              className="w-full justify-between px-1"
+            >
+              <span>{amenity.name} in 360°</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          ),
+        )}
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[0.56rem] uppercase tracking-[0.16em] text-bone-500">
