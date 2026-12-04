@@ -223,23 +223,6 @@ export function BuildingPanel({
                   </button>
                 ))}
               </div>
-
-              {promenade ? (
-                <div className="mt-5">
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => onPromenade(promenade.id)}
-                    className="w-full justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <MapIcon className="h-4 w-4" />
-                      Walk the {promenade.name}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : null}
             </div>
           )}
 
