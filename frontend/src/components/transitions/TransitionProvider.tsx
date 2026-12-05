@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useNavigate } from 'react-router-dom'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { preloadImage, preloadVideo } from '../../lib/preload'
+import { debugTransition as debug } from '../../lib/transitionDebug'
 import { ArrowRight } from '../ui/Icons'
 
 export type TransitionRequest = {
@@ -34,6 +35,19 @@ function videoSource(base: string): string {
   return `${base}-${suffix}.mp4`
 }
 
+function videoState(video: HTMLVideoElement | null | undefined) {
+  if (!video) return {}
+  const buffered = video.buffered.length > 0 ? `${video.buffered.start(0).toFixed(1)}-${video.buffered.end(0).toFixed(1)}` : 'none'
+  return {
+    t: Number(video.currentTime.toFixed(2)),
+    readyState: video.readyState,
+    networkState: video.networkState,
+    paused: video.paused,
+    buffered,
+    duration: Number.isFinite(video.duration) ? Number(video.duration.toFixed(2)) : null,
+  }
+}
+
 export function TransitionProvider({
   children,
   showSkip = false,
@@ -50,15 +64,26 @@ export function TransitionProvider({
   const stallAt = useRef(0)
   const startTimer = useRef<number | null>(null)
   const startedRef = useRef(false)
+  const startedAt = useRef(0)
+  const lastVideo = useRef<HTMLVideoElement | null>(null)
+  const activeRef = useRef(false)
+  const elapsed = () => Math.round(performance.now() - startedAt.current)
 
   const clear = (timer: { current: number | null }) => {
     if (timer.current) window.clearTimeout(timer.current)
     timer.current = null
   }
 
-  const finish = useCallback(() => {
+  const finish = useCallback((reason: string) => {
+    if (!activeRef.current) {
+      debug('finish-ignored', { reason, at: elapsed() })
+      return
+    }
+    activeRef.current = false
+    debug('finish', { reason, at: elapsed(), ...videoState(lastVideo.current) })
     clear(startTimer)
     clear(stallTimer)
+    clear(safetyTimer)
     setClosing(true)
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
     closeTimer.current = window.setTimeout(() => {
@@ -73,8 +98,9 @@ export function TransitionProvider({
   // the overlay covering the page, so every transition is capped by a timer.
   const armSafety = useCallback(
     (ms: number) => {
+      debug('safety-armed', { ms, at: elapsed(), ...videoState(lastVideo.current) })
       if (safetyTimer.current) window.clearTimeout(safetyTimer.current)
-      safetyTimer.current = window.setTimeout(finish, ms)
+      safetyTimer.current = window.setTimeout(() => finish('safety-timeout'), ms)
     },
     [finish],
   )
@@ -88,8 +114,11 @@ export function TransitionProvider({
     (video: HTMLVideoElement) => {
       clear(stallTimer)
       stallAt.current = video.currentTime
+      debug('stall-watchdog-armed', { at: elapsed(), ...videoState(video) })
       stallTimer.current = window.setTimeout(() => {
-        if (Math.abs(video.currentTime - stallAt.current) < 0.08) finish()
+        const moved = Math.abs(video.currentTime - stallAt.current) >= 0.08
+        if (!moved) finish('stalled-freeze')
+        else debug('stall-recovered', { at: elapsed(), ...videoState(video) })
       }, 3000)
     },
     [finish],
@@ -97,10 +126,26 @@ export function TransitionProvider({
 
   const play = useCallback(
     (next: TransitionRequest) => {
-      if (shouldSkipTransitionVideo()) {
+      startedAt.current = performance.now()
+      const skip = shouldSkipTransitionVideo()
+      const connection = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }).connection
+      debug('start', {
+        base: next.base,
+        src: videoSource(next.base),
+        destination: next.destination,
+        skipped: skip,
+        dev: import.meta.env.DEV,
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        visibility: document.visibilityState,
+        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        connection: connection?.effectiveType ?? 'unknown',
+        downlink: connection?.downlink ?? null,
+      })
+      if (skip) {
         navigate(next.destination)
         return
       }
+      activeRef.current = true
       setClosing(false)
       setProgress(0)
       setVideoReady(false)
@@ -112,7 +157,7 @@ export function TransitionProvider({
       // A poster that never turns into video is worse than no transition.
       clear(startTimer)
       startTimer.current = window.setTimeout(() => {
-        if (!startedRef.current) finish()
+        if (!startedRef.current) finish('never-started')
       }, 4500)
       navigate(next.destination)
     },
@@ -171,22 +216,56 @@ export function TransitionProvider({
             className={`media-cover absolute inset-0 transition-opacity duration-300 ${
               videoReady ? 'opacity-100' : 'opacity-0'
             }`}
-            onCanPlay={() => setVideoReady(true)}
-            onLoadedData={() => setVideoReady(true)}
-            onPlaying={() => {
+            ref={(element) => {
+              if (!element) return
+              if (element !== lastVideo.current) {
+                debug('element-mounted', { at: elapsed(), ...videoState(element) })
+              }
+              lastVideo.current = element
+            }}
+            onCanPlay={(event) => {
+              setVideoReady(true)
+              debug('canplay', { at: elapsed(), ...videoState(event.currentTarget) })
+            }}
+            onLoadedData={(event) => {
+              setVideoReady(true)
+              debug('loadeddata', { at: elapsed(), ...videoState(event.currentTarget) })
+            }}
+            onPlaying={(event) => {
               setVideoReady(true)
               startedRef.current = true
               clear(startTimer)
               clear(stallTimer)
+              debug('playing', { at: elapsed(), ...videoState(event.currentTarget) })
             }}
             onLoadedMetadata={(event) => {
               const duration = event.currentTarget.duration
+              debug('loadedmetadata', { at: elapsed(), ...videoState(event.currentTarget) })
               if (Number.isFinite(duration) && duration > 0) armSafety(Math.min(duration * 1000 + 800, 10000))
             }}
-            onWaiting={(event) => watchStall(event.currentTarget)}
-            onStalled={(event) => watchStall(event.currentTarget)}
-            onEnded={finish}
-            onError={finish}
+            onWaiting={(event) => {
+              debug('waiting', { at: elapsed(), ...videoState(event.currentTarget) })
+              watchStall(event.currentTarget)
+            }}
+            onStalled={(event) => {
+              debug('stalled', { at: elapsed(), ...videoState(event.currentTarget) })
+              watchStall(event.currentTarget)
+            }}
+            onPause={(event) => debug('pause', { at: elapsed(), ...videoState(event.currentTarget) })}
+            onEnded={(event) => {
+              debug('ended', { at: elapsed(), ...videoState(event.currentTarget) })
+              finish('ended')
+            }}
+            onError={(event) => {
+              const video = event.currentTarget
+              debug('error', {
+                at: elapsed(),
+                code: video.error?.code ?? null,
+                message: video.error?.message ?? '',
+                ...videoState(video),
+              })
+              finish('video-error')
+            }}
             onTimeUpdate={(event) => {
               const video = event.currentTarget
               // Only a real advance cancels the stall watchdog; a frozen clip
@@ -208,7 +287,7 @@ export function TransitionProvider({
             {showSkip ? (
               <button
                 type="button"
-                onClick={finish}
+                onClick={() => finish('skip')}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-ink-950/40 px-4 text-[0.68rem] font-semibold tracking-[0.12em] text-white backdrop-blur-md transition-colors hover:border-white/50 hover:bg-ink-950/65"
               >
                 Skip

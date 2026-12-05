@@ -5,6 +5,7 @@ import { AutorotatePlugin } from '@photo-sphere-viewer/autorotate-plugin'
 import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { Scene } from '../../data/types'
+import { debugTransition as debug } from '../../lib/transitionDebug'
 import { Button } from '../../components/ui/Button'
 import { Compass, Expand, Help, Minimize, RotateReset, ZoomIn, ZoomOut } from '../../components/ui/Icons'
 
@@ -162,6 +163,7 @@ export function PanoramaViewer({
         // The authored default view is applied at construction, so report it
         // once: the navigator cone would otherwise sit at 0° until the first drag.
         emitView()
+        debug('panorama-ready', { scene: sceneRef.current.id, at: Math.round(performance.now()) })
       }
       const onLoaded = () => setLoading(false)
       const onPanoramaError = () => {
@@ -208,6 +210,8 @@ export function PanoramaViewer({
     let cancelled = false
     setLoading(true)
     const start = startView(scene, zoomLevel)
+    const swapStartedAt = performance.now()
+    debug('panorama-swap-start', { scene: scene.id, at: Math.round(swapStartedAt) })
     viewer
       .setPanorama(scene.src, {
         position: { yaw: start.yaw, pitch: start.pitch },
@@ -217,6 +221,10 @@ export function PanoramaViewer({
       })
       .then(() => {
         if (cancelled) return
+        debug('panorama-swap-done', {
+          scene: scene.id,
+          ms: Math.round(performance.now() - swapStartedAt),
+        })
         setLoading(false)
         applyMarkers(scene)
         const position = viewer.getPosition()
