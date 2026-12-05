@@ -1,3 +1,4 @@
+import { findSceneRoom } from '../../data/unit'
 import type { Scene, Unit } from '../../data/types'
 import { cn } from '../../lib/cn'
 
@@ -21,7 +22,7 @@ function viewConePath(radius: number, angleDegrees: number) {
 const VIEW_CONE_PATH = viewConePath(VIEW_CONE_RADIUS, VIEW_CONE_ANGLE)
 
 export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps) {
-  const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? null
+  const currentRoom = findSceneRoom(unit, scene)
 
   return (
     <aside
@@ -44,14 +45,19 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
 
           {unit.rooms.map((room) => {
             const active = room.id === currentRoom?.id
+            const empty = room.sceneIds.length === 0
             return (
               <button
                 key={room.id}
                 type="button"
-                title={room.label}
+                title={empty ? `${room.label} — no 360° scene yet` : room.label}
                 aria-label={`Go to ${room.label}`}
                 onClick={() => onSelect(room.sceneIds[0])}
-                className="absolute z-10 -translate-x-1/2 -translate-y-1/2 p-2"
+                disabled={empty}
+                className={cn(
+                  'absolute z-10 -translate-x-1/2 -translate-y-1/2 p-2',
+                  empty && 'cursor-not-allowed opacity-40',
+                )}
                 style={{ left: `${room.planHotspot.x * 100}%`, top: `${room.planHotspot.y * 100}%` }}
               >
                 <span

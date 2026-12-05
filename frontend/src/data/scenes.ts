@@ -1,6 +1,13 @@
 import type { Amenity, Scene } from './types'
 
-function interiorScene(id: string, title: string, roomId: string, caption: string, hotspots: Scene['hotspots']): Scene {
+function interiorScene(
+  id: string,
+  title: string,
+  roomId: string,
+  caption: string,
+  hotspots: Scene['hotspots'],
+  defaultView: Scene['defaultView'] = null,
+): Scene {
   return {
     id,
     kind: 'panorama',
@@ -10,6 +17,7 @@ function interiorScene(id: string, title: string, roomId: string, caption: strin
     roomId,
     caption,
     hotspots,
+    defaultView,
   }
 }
 
@@ -143,6 +151,7 @@ export const exteriorScenes: readonly Scene[] = [
     title: 'Pool deck',
     caption: 'The pool terrace sits between the towers, framed by palms and the waterfront.',
     hotspots: [{ id: 'pool-to-promenade', targetSceneId: 'promenade', yaw: 14, label: 'Promenade' }],
+    defaultView: { yaw: 14, pitch: -4, zoom: 48 },
   },
   {
     id: 'promenade',
@@ -152,6 +161,7 @@ export const exteriorScenes: readonly Scene[] = [
     title: 'Promenade',
     caption: 'A waterfront promenade connects the towers, the pool deck and the public realm.',
     hotspots: [{ id: 'promenade-to-pool', targetSceneId: 'pool', yaw: -14, label: 'Pool deck' }],
+    defaultView: null,
   },
 ]
 

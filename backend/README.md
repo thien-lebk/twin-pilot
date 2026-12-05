@@ -2,7 +2,7 @@
 
 The API for the IMKAN pilot: a typed project discovery API, the content CRUD endpoints behind the
 built-in CMS, media uploads and sales enquiries, all on PostgreSQL. The content is edited in the
-admin at `/admin` in the frontend app (see [`cms.md`](../cms.md)).
+admin at `/admin` in the frontend app (see [`CONTENT-GUIDE.md`](../CONTENT-GUIDE.md)).
 
 The public Vite application reads project content from this API when `VITE_DATA_SOURCE=api`; it can still switch to local fixtures with `VITE_DATA_SOURCE=fixtures`.
 
@@ -151,7 +151,7 @@ Keep `VITE_DATA_SOURCE=fixtures` as the offline/test fallback. The adapter shoul
 ## Not included yet
 
 The API, the content CRUD routes, the CMS auth/permissions layer and media uploads are
-implemented (see [`cms.md`](../cms.md)). This slice intentionally does not include:
+implemented (see [`CONTENT-GUIDE.md`](../CONTENT-GUIDE.md)). This slice intentionally does not include:
 
 - CRM import and price workflows
 - CDN purge and production caching policy

@@ -37,6 +37,13 @@ export type SceneHotspot = {
   label: string
 }
 
+/** Camera the 360° opens on; `null` lets the viewer pick its default framing. */
+export type SceneView = {
+  yaw: number
+  pitch: number
+  zoom: number | null
+}
+
 export type Scene = {
   id: string
   kind: 'panorama'
@@ -46,6 +53,7 @@ export type Scene = {
   roomId?: string
   caption: string
   hotspots: readonly SceneHotspot[]
+  defaultView: SceneView | null
 }
 
 export type PlanHotspot = {

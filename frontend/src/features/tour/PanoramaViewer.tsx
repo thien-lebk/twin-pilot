@@ -21,6 +21,19 @@ function initialZoom(): number {
   return typeof window !== 'undefined' && window.innerWidth < 640 ? 26 : 48
 }
 
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180
+
+/** Authored camera for the scene, or the viewer's own framing when none is set. */
+function startView(scene: Scene, fallbackZoom: number): { yaw: number; pitch: number; zoom: number } {
+  const view = scene.defaultView
+  if (!view) return { yaw: 0, pitch: 0, zoom: fallbackZoom }
+  return {
+    yaw: toRadians(view.yaw),
+    pitch: toRadians(view.pitch),
+    zoom: view.zoom ?? fallbackZoom,
+  }
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -103,6 +116,7 @@ export function PanoramaViewer({
       if (cancelled) return
       loadedSceneIdRef.current = current.id
 
+      const start = startView(current, zoomLevel)
       const createdViewer = new Viewer({
         container,
         panorama: current.src,
@@ -110,9 +124,9 @@ export function PanoramaViewer({
         navbar: false,
         loadingTxt: '',
         loadingImg: current.preview,
-        defaultYaw: 0,
-        defaultPitch: 0,
-        defaultZoomLvl: zoomLevel,
+        defaultYaw: start.yaw,
+        defaultPitch: start.pitch,
+        defaultZoomLvl: start.zoom,
         minFov: 32,
         maxFov: 95,
         moveSpeed: 1.1,
@@ -134,10 +148,20 @@ export function PanoramaViewer({
         ;(window as Window & { __psv?: Viewer }).__psv = createdViewer
       }
 
+      const emitView = () => {
+        const position = createdViewer.getPosition()
+        viewChangeRef.current?.({
+          yaw: ((((position.yaw * 180) / Math.PI) % 360) + 360) % 360,
+          pitch: (position.pitch * 180) / Math.PI,
+        })
+      }
       const onReady = () => {
         setLoading(false)
         createdViewer.getPlugin<AutorotatePlugin>(AutorotatePlugin).stop()
         applyMarkers(sceneRef.current)
+        // The authored default view is applied at construction, so report it
+        // once: the navigator cone would otherwise sit at 0° until the first drag.
+        emitView()
       }
       const onLoaded = () => setLoading(false)
       const onPanoramaError = () => {
@@ -183,10 +207,11 @@ export function PanoramaViewer({
     loadedSceneIdRef.current = scene.id
     let cancelled = false
     setLoading(true)
+    const start = startView(scene, zoomLevel)
     viewer
       .setPanorama(scene.src, {
-        position: { yaw: 0, pitch: 0 },
-        zoom: zoomLevel,
+        position: { yaw: start.yaw, pitch: start.pitch },
+        zoom: start.zoom,
         transition: { effect: 'fade', speed: 520, rotation: false },
         showLoader: false,
       })
@@ -194,6 +219,11 @@ export function PanoramaViewer({
         if (cancelled) return
         setLoading(false)
         applyMarkers(scene)
+        const position = viewer.getPosition()
+        viewChangeRef.current?.({
+          yaw: ((((position.yaw * 180) / Math.PI) % 360) + 360) % 360,
+          pitch: (position.pitch * 180) / Math.PI,
+        })
       })
       .catch(() => {
         if (!cancelled) {
@@ -274,7 +304,10 @@ export function PanoramaViewer({
         </button>
         <button
           type="button"
-          onClick={() => viewerRef.current?.animate({ yaw: 0, pitch: 0, zoom: zoomLevel, speed: '1.2rpm' })}
+          onClick={() => {
+            const start = startView(sceneRef.current, zoomLevel)
+            viewerRef.current?.animate({ yaw: start.yaw, pitch: start.pitch, zoom: start.zoom, speed: '1.2rpm' })
+          }}
           aria-label="Reset view"
           title="Reset view"
           className="grid h-11 w-11 place-items-center rounded-full text-bone-100 transition-colors hover:bg-white/10 hover:text-white"

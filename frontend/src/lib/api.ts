@@ -96,6 +96,7 @@ type ApiScene = {
   title: string
   roomId: string | null
   caption: string
+  defaultView?: { yaw: number; pitch: number; zoom: number | null } | null
   hotspots: Array<{
     id: string
     targetSceneId: string
@@ -235,6 +236,7 @@ function toScene(dto: ApiScene): Scene {
     title: dto.title,
     roomId: dto.roomId ?? undefined,
     caption: dto.caption,
+    defaultView: dto.defaultView ?? null,
     hotspots: dto.hotspots.map(
       (hotspot): SceneHotspot => ({
         id: hotspot.id,

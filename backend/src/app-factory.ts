@@ -62,6 +62,17 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
+/**
+ * Scene ids the unit tour may open: the ticked `Unit.scenes` plus every scene a
+ * room points at, so a room button can never fall back to another room.
+ */
+export function unitTourSceneIds(unit: { scenes: unknown; rooms: unknown }): string[] {
+  const roomIds = Array.isArray(unit.rooms)
+    ? (unit.rooms as Array<{ sceneIds?: unknown }>).flatMap((room) => stringArray(room?.sceneIds))
+    : []
+  return [...new Set([...stringArray(unit.scenes), ...roomIds])]
+}
+
 const unitViewLabels: Record<string, string> = {
   sea: 'Sea view',
   pool: 'Pool view',
@@ -423,7 +434,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       })
       if (!unit) throw new HttpError(404, 'Unit not found')
       const scenes = await db.scene.findMany({
-        where: { id: { in: stringArray(unit.scenes) }, published: true },
+        where: { id: { in: unitTourSceneIds(unit) }, published: true },
       })
       cache(reply)
       return {

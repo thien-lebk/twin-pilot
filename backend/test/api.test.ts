@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildApp } from '../src/app-factory.js'
+import { buildApp, unitTourSceneIds } from '../src/app-factory.js'
 import { prisma } from '../src/db.js'
 
 const app = await buildApp({ logger: false })
@@ -12,6 +12,26 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close()
   await prisma.$disconnect()
+})
+
+describe('unit tour scene list', () => {
+  it('includes the scenes each room points at, even when the unit does not tick them', () => {
+    const ids = unitTourSceneIds({
+      scenes: ['living-1'],
+      rooms: [
+        { id: 'living', sceneIds: ['living-1', 'living-2'] },
+        { id: 'bath', sceneIds: ['bath-1'] },
+        { id: 'empty' },
+        'not-a-room',
+      ],
+    })
+    expect(ids).toEqual(['living-1', 'living-2', 'bath-1'])
+  })
+
+  it('survives units with no rooms and no scenes', () => {
+    expect(unitTourSceneIds({ scenes: null, rooms: null })).toEqual([])
+    expect(unitTourSceneIds({ scenes: ['a'], rooms: [] })).toEqual(['a'])
+  })
 })
 
 describe('public API', () => {

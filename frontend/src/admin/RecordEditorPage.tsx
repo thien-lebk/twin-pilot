@@ -17,8 +17,10 @@ import {
 import { useCollection } from './auth'
 import { RoomHotspotEditor } from './editors/RoomHotspotEditor'
 import { SceneHotspotEditor } from './editors/SceneHotspotEditor'
+import { SceneViewEditor } from './editors/SceneViewEditor'
 import { TowerOverlayEditor, type TowerOverlay } from './editors/TowerOverlayEditor'
 import { MediaPicker } from './MediaPicker'
+import type { SceneView } from '../data/types'
 import { Notice, Panel, humanize, inputClass, labelClass, textareaClass } from './ui'
 
 type Option = { value: string; label: string }
@@ -29,7 +31,12 @@ const MEDIA_FIELDS = ['heroImage', 'image', 'src', 'preview', 'thumbnail', 'post
 
 // Legacy fields that stay in the schema (the master plan falls back to them)
 // but are no longer edited by hand: the tower outline is drawn with `overlay`.
-const HIDDEN_FIELDS: Record<string, string[]> = { Tower: ['hotspot'], Unit: ['unitTypeId'] }
+const HIDDEN_FIELDS: Record<string, string[]> = {
+  Tower: ['hotspot'],
+  Unit: ['unitTypeId'],
+  // Authored with the panorama editor instead of raw number inputs.
+  Scene: ['defaultYaw', 'defaultPitch', 'defaultZoom'],
+}
 // Columns kept for a later phase (Arabic copy, per-record SEO) and not yet read
 // by the site, so they stay out of every form instead of showing as raw JSON.
 const HIDDEN_EVERYWHERE = ['translations', 'seo']
@@ -619,6 +626,33 @@ export function RecordEditorPage() {
             ))}
           </div>
         </Panel>
+
+        {collection.name === 'Scene' ? (
+          <Panel
+            title="Default 360° view"
+            description="Where the panorama opens for the visitor, and where Reset view returns to."
+          >
+            <SceneViewEditor
+              value={
+                typeof values.defaultYaw === 'number' || typeof values.defaultPitch === 'number'
+                  ? {
+                      yaw: typeof values.defaultYaw === 'number' ? values.defaultYaw : 0,
+                      pitch: typeof values.defaultPitch === 'number' ? values.defaultPitch : 0,
+                      zoom: typeof values.defaultZoom === 'number' ? values.defaultZoom : null,
+                    }
+                  : null
+              }
+              onChange={(next: SceneView | null) => {
+                setValue('defaultYaw', next ? next.yaw : null)
+                setValue('defaultPitch', next ? next.pitch : null)
+                setValue('defaultZoom', next ? next.zoom : null)
+              }}
+              panoramaSrc={typeof values.src === 'string' ? resolveMediaUrl(values.src) : ''}
+              sceneTitle={typeof values.title === 'string' ? values.title : ''}
+              disabled={busy || readOnly}
+            />
+          </Panel>
+        ) : null}
 
         {structuredFields.map((field) => {
           const visual = renderStructured(field)

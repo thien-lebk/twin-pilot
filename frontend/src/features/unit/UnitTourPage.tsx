@@ -24,12 +24,29 @@ export function UnitTourPage() {
   const tourState = useAsyncData((signal) => loadUnitTour(unitId, signal), [unitId])
   const unit = tourState.data?.unit
   const scenes = tourState.data?.scenes ?? []
-  const scene = scenes.find((item) => item.id === (sceneId ?? unit?.firstSceneId))
   const [planOpen, setPlanOpen] = useState(false)
   const [hintOpen, setHintOpen] = useState(() => !hasSeenTourHint())
   const [view, setView] = useState({ yaw: 0, pitch: 0 })
 
-  const validScene = scene && unit?.scenes.includes(scene.id) ? scene : null
+  // `firstSceneId` wins when it still exists; otherwise the first scene of the tour.
+  const firstSceneId = unit
+    ? scenes.some((item) => item.id === unit.firstSceneId)
+      ? unit.firstSceneId
+      : scenes[0]?.id
+    : undefined
+  const requestedSceneId = sceneId ?? firstSceneId
+  const scene = scenes.find((item) => item.id === requestedSceneId) ?? null
+  const validScene = scene
+  // A link to a scene that is not part of this residence is reported instead of
+  // silently opening a different room.
+  const missingScene = Boolean(unit && sceneId && scenes.length > 0 && !scene)
+
+  // Keep the URL canonical: /units/<id> opens the residence's first scene, while
+  // a link to a scene that exists is left exactly as the visitor asked for it.
+  useEffect(() => {
+    if (!unit || !firstSceneId || sceneId !== undefined) return
+    navigate(withLang(`/units/${unit.id}/tour/${firstSceneId}`, lang), { replace: true })
+  }, [firstSceneId, lang, navigate, sceneId, unit])
 
   useEffect(() => {
     if (!unit) return
@@ -38,13 +55,10 @@ export function UnitTourPage() {
     unit.scenes.forEach((id) => preloadImage(`/media/panoramas/${id}-1024.webp`))
   }, [lang, unit])
 
-  useEffect(() => {
-    if (!unit || unit.scenes.length === 0) return
-    const target = validScene?.id ?? unit.scenes[0]
-    if (sceneId !== target) {
-      navigate(withLang(`/units/${unit.id}/tour/${target}`, lang), { replace: true })
-    }
-  }, [lang, navigate, sceneId, unit, validScene?.id])
+  const goToScene = (nextSceneId: string) => {
+    if (!unit) return
+    navigate(withLang(`/units/${unit.id}/tour/${nextSceneId}`, lang), { replace: true })
+  }
 
   if (tourState.loading) return <LoadingScreen label="Loading 360°" />
 
@@ -68,16 +82,21 @@ export function UnitTourPage() {
   }
 
   if (!validScene) {
-    // A unit saved without 360° scenes would otherwise render a blank screen.
-    if (unit.scenes.length > 0) return null
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
-          title="No 360° tour yet"
-          message="This residence exists, but no panorama scenes are attached to it in the CMS."
+          title={missingScene ? 'Scene not found' : 'No 360° tour yet'}
+          message={
+            missingScene
+              ? 'This 360° scene is not part of the residence any more. Open the tour from the first scene instead.'
+              : 'This residence exists, but no panorama scenes are attached to it in the CMS.'
+          }
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => navigate(projectHref({ tower: unit.towerId, lang }))} variant="secondary">
+              {missingScene && firstSceneId ? (
+                <Button onClick={() => goToScene(firstSceneId)}>Open the first scene</Button>
+              ) : null}
+              <Button onClick={() => navigate(withLang(`/towers/${unit.towerId}`, lang))} variant="secondary">
                 Back to the tower
               </Button>
               <Button onClick={() => navigate(projectHref({ lang }))} variant="secondary">
@@ -88,10 +107,6 @@ export function UnitTourPage() {
         />
       </main>
     )
-  }
-
-  const goToScene = (nextSceneId: string) => {
-    navigate(withLang(`/units/${unit.id}/tour/${nextSceneId}`, lang), { replace: true })
   }
 
   const closeHint = () => {

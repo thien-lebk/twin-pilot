@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { project, viewFilters } from '../data/project'
 import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
 import { towers } from '../data/towers'
-import { unit2br } from '../data/unit'
+import { findSceneRoom, unit2br } from '../data/unit'
 import { makersDistrict, projectFocusViewFor, projectMassing } from '../features/discovery/discoveryData'
 import { projectHref } from '../lib/projectRoutes'
 
@@ -160,5 +160,21 @@ describe('pilot data integrity', () => {
 
   it('keeps the exterior scenes restricted to the two supplied amenities', () => {
     expect(exteriorScenes.map((scene) => scene.id).sort()).toEqual(['pool', 'promenade'])
+  })
+
+  it('resolves a room from the scene list it navigates with, not the legacy scene.roomId', () => {
+    const bath = unit2br.rooms.find((room) => room.sceneIds.includes('2bhk-05'))!
+    const stale = { ...interiorScenes.find((scene) => scene.id === '2bhk-05')!, roomId: 'bath-vanity' }
+    expect(findSceneRoom(unit2br, stale)?.id).toBe(bath.id)
+
+    // A scene no room lists must not be reported as the first room.
+    const orphan = { ...stale, id: 'unlisted', roomId: 'nowhere' }
+    expect(findSceneRoom(unit2br, orphan)).toBeNull()
+    expect(findSceneRoom(unit2br, null)).toBeNull()
+  })
+
+  it('opens a 360° at the authored default view when the scene has one', () => {
+    expect(exteriorScenes.find((scene) => scene.id === 'pool')?.defaultView).toMatchObject({ yaw: 14, pitch: -4 })
+    expect(exteriorScenes.find((scene) => scene.id === 'promenade')?.defaultView).toBeNull()
   })
 })

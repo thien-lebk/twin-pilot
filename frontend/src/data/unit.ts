@@ -1,4 +1,4 @@
-import type { Unit } from './types'
+import type { Room, Scene, Unit } from './types'
 
 export const unit2br: Unit = {
   id: 'unit-2br-1a-1504',
@@ -97,6 +97,20 @@ export const unitNoTour: Unit = {
 }
 
 export const units: readonly Unit[] = [unit2br, unitNoTour]
+
+/**
+ * The room a scene belongs to. The room's own `sceneIds` decides, because that
+ * is the list the room buttons navigate with; `Scene.roomId` is only a legacy
+ * hint that can drift after a room is renamed in the CMS.
+ */
+export function findSceneRoom(unit: Unit, scene: Scene | null | undefined): Room | null {
+  if (!scene) return null
+  return (
+    unit.rooms.find((room) => room.sceneIds.includes(scene.id)) ??
+    unit.rooms.find((room) => room.id === scene.roomId) ??
+    null
+  )
+}
 
 export function getUnit(id: string | undefined): Unit | undefined {
   return units.find((unit) => unit.id === id)

@@ -4,7 +4,7 @@ A React pilot with a Fastify/PostgreSQL API and a built-in content studio that d
 
 **Mapbox globe → Master plan → Tower selection → Exterior amenities → 360° virtual tour**
 
-The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Project, tower, amenity and 360 content is read from the PostgreSQL/Fastify API in [`backend/`](backend/README.md) and edited through the CMS at `/admin` (see [`cms.md`](cms.md)). The typed fixtures remain available for offline development and the Playwright suite.
+The app uses the supplied IMKAN/The Artery renders, floor plans, transition videos and 360° panoramas. Project, tower, amenity and 360 content is read from the PostgreSQL/Fastify API in [`backend/`](backend/README.md) and edited through the CMS at `/admin` (see [`CONTENT-GUIDE.md`](CONTENT-GUIDE.md)). The typed fixtures remain available for offline development and the Playwright suite. For a guided tour of the build, the demo script and the architecture summary, see [`DEMO-GUIDE.md`](DEMO-GUIDE.md); for creating and connecting records in the CMS, see [`CONTENT-GUIDE.md`](CONTENT-GUIDE.md).
 
 ---
 
@@ -303,7 +303,7 @@ These are deliberate, documented gaps rather than hidden assumptions:
 9. **Balcony / laundry / maid’s room.** These rooms appear on the floor plan but have no supplied render. They are shown as plan context in the floor-plan modal but are not navigable scenes.
 10. **Brand assets.** No SVG logo or font files were supplied. The wordmark uses styled type and the body uses Inter; replace both when the brand assets arrive.
 11. **Unit identity.** The design shows Unit 1504 in the information panel and Unit 1404 in the top bar. The pilot uses **Unit 1504** consistently.
-12. **Backend, CMS and API adapter are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint, built-in CMS (see [`cms.md`](cms.md)) and frontend API adapter are implemented. CRM, analytics and end-user auth are still pending.
+12. **Backend, CMS and API adapter are a first slice.** The Fastify/Prisma/PostgreSQL API, seed, enquiry endpoint, built-in CMS (see [`CONTENT-GUIDE.md`](CONTENT-GUIDE.md)) and frontend API adapter are implemented. CRM, analytics and end-user auth are still pending.
 13. **Master-plan zoom/pan.** The stage fills the viewport with a 16:9 cover crop that matches the transition-video framing, plus hover/selection, a looping video and pulsing tower markers; geographic zoom/pan is a next-step enhancement.
 14. **Aesthetic sign-off.** The implementation follows the PDF and OCR-extracted layout/text, but final visual fidelity should be reviewed against the Figma source.
 

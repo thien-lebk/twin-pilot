@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { findSceneRoom } from '../../data/unit'
 import type { Scene, Unit, UnitStatus } from '../../data/types'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Help, MapIcon } from '../../components/ui/Icons'
 import { Button } from '../../components/ui/Button'
@@ -46,10 +47,10 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
   const [open, setOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 640))
   // A unit can exist without rooms yet (Rooms is optional in the CMS), so the
   // panel must survive an empty room list instead of blanking the page.
-  const currentRoom = unit.rooms.find((room) => room.id === scene.roomId) ?? unit.rooms[0] ?? null
-  const roomScenes = (currentRoom?.sceneIds ?? [])
-    .map((id) => (unit.scenes.includes(id) ? id : null))
-    .filter((id): id is string => Boolean(id))
+  const currentRoom = findSceneRoom(unit, scene)
+  // The tour payload already includes every scene a room points at, so the room
+  // list is the source of truth for the "views in this room" thumbnails.
+  const roomScenes = currentRoom?.sceneIds ?? []
 
   return (
     <section
@@ -159,17 +160,21 @@ export function UnitInfoPanel({ unit, scene, onRoomSelect, onSceneSelect, onOpen
         <div className="mt-3 grid grid-cols-2 gap-1.5">
           {unit.rooms.map((room) => {
             const active = room.id === currentRoom?.id
+            const empty = room.sceneIds.length === 0
             return (
               <button
                 key={room.id}
                 type="button"
                 onClick={() => onRoomSelect(room.sceneIds[0])}
                 aria-pressed={active}
+                disabled={empty}
+                title={empty ? 'No 360° scene is attached to this room yet' : undefined}
                 className={cn(
                   'flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-[0.72rem] font-medium transition-colors',
                   active
                     ? 'border-brand-400 bg-brand-500 text-white'
                     : 'border-white/10 bg-white/3 text-bone-200 hover:border-white/25 hover:bg-white/8 hover:text-white',
+                  empty && 'cursor-not-allowed opacity-45 hover:border-white/10 hover:bg-white/3 hover:text-bone-200',
                 )}
               >
                 <span>{room.label}</span>

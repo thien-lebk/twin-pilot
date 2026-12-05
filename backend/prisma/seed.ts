@@ -82,6 +82,9 @@ async function main() {
       roomId: scene.roomId ?? null,
       caption: scene.caption,
       hotspots: json(scene.hotspots),
+      defaultYaw: scene.defaultView?.yaw ?? null,
+      defaultPitch: scene.defaultView?.pitch ?? null,
+      defaultZoom: scene.defaultView?.zoom ?? null,
     })),
   })
 

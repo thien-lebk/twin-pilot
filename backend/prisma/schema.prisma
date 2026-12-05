@@ -155,6 +155,10 @@ model Scene {
   roomId       String?
   caption      String
   hotspots     Json
+  /// Camera the 360° opens on: yaw/pitch in degrees, zoom as a PSP percentage.
+  defaultYaw   Float?
+  defaultPitch Float?
+  defaultZoom  Float?
   translations Json?
   seo          Json?
   published    Boolean @default(true)

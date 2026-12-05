@@ -88,6 +88,9 @@ type SceneRecord = {
   roomId: string | null
   caption: string
   hotspots: unknown
+  defaultYaw: number | null
+  defaultPitch: number | null
+  defaultZoom: number | null
 }
 
 type AmenityRecord = {
@@ -205,6 +208,15 @@ export function sceneDto(scene: SceneRecord) {
     roomId: scene.roomId,
     caption: scene.caption,
     hotspots: scene.hotspots,
+    // null when the scene has no authored camera and the viewer picks its own.
+    defaultView:
+      scene.defaultYaw === null && scene.defaultPitch === null && scene.defaultZoom === null
+        ? null
+        : {
+            yaw: scene.defaultYaw ?? 0,
+            pitch: scene.defaultPitch ?? 0,
+            zoom: scene.defaultZoom ?? null,
+          },
   }
 }
 
