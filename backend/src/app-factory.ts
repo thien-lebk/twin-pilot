@@ -15,6 +15,7 @@ import {
   projectDto,
   sceneDto,
   towerDto,
+  transitionClipDto,
   unitDto,
 } from './serializers.js'
 import {
@@ -66,10 +67,11 @@ function stringArray(value: unknown): string[] {
  * Scene ids the unit tour may open: the ticked `Unit.scenes` plus every scene a
  * room points at, so a room button can never fall back to another room.
  */
-export function unitTourSceneIds(unit: { scenes: unknown; rooms: unknown }): string[] {
-  const roomIds = Array.isArray(unit.rooms)
-    ? (unit.rooms as Array<{ sceneIds?: unknown }>).flatMap((room) => stringArray(room?.sceneIds))
-    : []
+export function unitTourSceneIds(unit: {
+  scenes: unknown
+  rooms?: Array<{ sceneIds?: unknown }>
+}): string[] {
+  const roomIds = (unit.rooms ?? []).flatMap((room) => stringArray(room?.sceneIds))
   return [...new Set([...stringArray(unit.scenes), ...roomIds])]
 }
 
@@ -269,12 +271,19 @@ export async function buildApp(options: BuildAppOptions = {}) {
         orderBy: { sortOrder: 'asc' },
         select: { id: true, label: true },
       })
+      // Clips are optional per project: one without clips simply navigates
+      // without a video transition.
+      const clips = await db.transitionClip.findMany({
+        where: { published: true, OR: [{ projectId: project.id }, { projectId: null }] },
+        orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      })
       cache(reply)
       return {
         project: projectDto(project),
         masterplan: masterplanDto(project.masterplan),
         towers: project.towers.map(towerDto),
         amenities: project.amenities.map(amenityDto),
+        transitionClips: clips.map(transitionClipDto),
         filters,
         language: query.lang,
       }
@@ -369,6 +378,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       if (!tower) throw new HttpError(404, 'Tower not found')
 
       const units = await db.unit.findMany({
+        include: { rooms: { where: { published: true }, orderBy: { sortOrder: 'asc' } } },
         where: {
           towerId: tower.id,
           published: true,
@@ -401,7 +411,10 @@ export async function buildApp(options: BuildAppOptions = {}) {
       const { id } = parse(unitIdParams, request.params)
       const unit = await db.unit.findFirst({
         where: { id, published: true },
-        include: { tower: { include: { project: true } } },
+        include: {
+          tower: { include: { project: true } },
+          rooms: { where: { published: true }, orderBy: { sortOrder: 'asc' } },
+        },
       })
       if (!unit) throw new HttpError(404, 'Unit not found')
       cache(reply)
@@ -430,7 +443,10 @@ export async function buildApp(options: BuildAppOptions = {}) {
       const { id } = parse(unitIdParams, request.params)
       const unit = await db.unit.findFirst({
         where: { id, published: true },
-        include: { tower: { include: { project: true } } },
+        include: {
+          tower: { include: { project: true } },
+          rooms: { where: { published: true }, orderBy: { sortOrder: 'asc' } },
+        },
       })
       if (!unit) throw new HttpError(404, 'Unit not found')
       const scenes = await db.scene.findMany({

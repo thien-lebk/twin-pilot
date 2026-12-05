@@ -2,7 +2,12 @@ import { createContext, useCallback, useContext } from 'react'
 import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { ErrorState, LoadingScreen } from '../components/ui/Feedback'
-import { masterplan as fixtureMasterplan, project as fixtureProject, viewFilters } from '../data/project'
+import {
+  masterplan as fixtureMasterplan,
+  project as fixtureProject,
+  transitionClips as fixtureTransitionClips,
+  viewFilters,
+} from '../data/project'
 import { amenities as fixtureAmenities, getAmenity, getScene } from '../data/scenes'
 import { towers as fixtureTowers } from '../data/towers'
 import type { ProjectBundle, Scene, Unit } from '../data/types'
@@ -50,6 +55,7 @@ async function loadProjectBundle(slug: string, signal: AbortSignal): Promise<Pro
     masterplan: fixtureMasterplan,
     towers: fixtureTowers,
     amenities: fixtureAmenities,
+    transitionClips: fixtureTransitionClips,
     filters: viewFilters,
   }
 }

@@ -14,6 +14,32 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
+describe('rooms', () => {
+  it('serves the unit rooms from their own records, in plan coordinates', async () => {
+    const response = await app.inject({ method: 'GET', url: '/v1/units/unit-2br-1a-1504/tour' })
+    const rooms = response.json().unit.rooms as Array<{
+      id: string
+      label: string
+      sceneIds: string[]
+      planHotspot: { x: number; y: number; label: string }
+    }>
+    expect(rooms.length).toBeGreaterThan(0)
+    for (const room of rooms) {
+      expect(room.planHotspot.x).toBeGreaterThanOrEqual(0)
+      expect(room.planHotspot.x).toBeLessThanOrEqual(1)
+      expect(room.planHotspot.y).toBeGreaterThanOrEqual(0)
+      expect(room.planHotspot.y).toBeLessThanOrEqual(1)
+      expect(Array.isArray(room.sceneIds)).toBe(true)
+    }
+  })
+
+  it('lists rooms as their own admin collection', async () => {
+    const response = await app.inject({ method: 'GET', url: '/v1/admin/Room' })
+    // Unauthenticated requests are rejected, which proves the collection exists.
+    expect([401, 403]).toContain(response.statusCode)
+  })
+})
+
 describe('unit tour scene list', () => {
   it('includes the scenes each room points at, even when the unit does not tick them', () => {
     const ids = unitTourSceneIds({

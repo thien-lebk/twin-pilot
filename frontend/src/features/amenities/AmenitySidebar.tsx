@@ -9,6 +9,8 @@ type AmenitySidebarProps = {
   currentId: string
   amenities: readonly Amenity[]
   onSelect: (amenity: Amenity) => void
+  /** Plays the amenity → tower clip; falls back to a plain link when not given. */
+  onBackToTower?: () => void
   canTour: boolean
 }
 
@@ -48,7 +50,7 @@ function AmenityRow({ amenity, active, onSelect }: { amenity: Amenity; active: b
   )
 }
 
-export function AmenitySidebar({ towerId, currentId, amenities, onSelect, canTour }: AmenitySidebarProps) {
+export function AmenitySidebar({ towerId, currentId, amenities, onSelect, onBackToTower, canTour }: AmenitySidebarProps) {
   const [searchParams] = useSearchParams()
   const lang = langFrom(searchParams)
   const exterior = amenities.filter((amenity) => amenity.category === 'exterior')
@@ -59,13 +61,24 @@ export function AmenitySidebar({ towerId, currentId, amenities, onSelect, canTou
       <aside className="pointer-events-none absolute left-6 top-28 z-30 hidden w-[268px] lg:block xl:left-10">
         <div className="pointer-events-auto rounded-[1.5rem] border border-white/12 bg-ink-950/68 p-4 shadow-2xl backdrop-blur-2xl">
           <div className="flex items-center justify-between">
-            <Link
-              to={withLang(`/towers/${towerId}`, lang)}
-              className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Tower
-            </Link>
+            {onBackToTower ? (
+              <button
+                type="button"
+                onClick={onBackToTower}
+                className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Tower
+              </button>
+            ) : (
+              <Link
+                to={withLang(`/towers/${towerId}`, lang)}
+                className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Tower
+              </Link>
+            )}
             <span className="text-[0.55rem] uppercase tracking-[0.14em] text-bone-500">Amenities</span>
           </div>
 

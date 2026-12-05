@@ -1,12 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { project, viewFilters } from '../data/project'
+import { project, transitionClips, viewFilters } from '../data/project'
 import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
 import { towers } from '../data/towers'
 import { findSceneRoom, unit2br } from '../data/unit'
 import { makersDistrict, projectFocusViewFor, projectMassing } from '../features/discovery/discoveryData'
 import { projectHref } from '../lib/projectRoutes'
+import { findTransitionClip } from '../lib/transitionClips'
 
 const root = process.cwd()
 
@@ -147,15 +148,25 @@ describe('pilot data integrity', () => {
     expect(assetExists('/media/masterplan/masterplan-loop-720.mp4')).toBe(true)
   })
 
-  it('has the transition clips, posters and the reverse tower-to-master clip', () => {
-    for (const name of ['master-to-tower', 'tower-to-pool', 'master-to-promenade']) {
-      expect(assetExists(`/media/transitions/${name}-1080.mp4`), name).toBe(true)
-      expect(assetExists(`/media/transitions/${name}-720.mp4`), name).toBe(true)
-      expect(assetExists(`/media/posters/${name}.webp`), name).toBe(true)
+  it('has every transition clip, forward and reverse, with its poster', () => {
+    for (const clip of transitionClips) {
+      const base = clip.videoBase.replace('/media/transitions/', '')
+      expect(assetExists(`/media/transitions/${base}-1080.mp4`), base).toBe(true)
+      expect(assetExists(`/media/transitions/${base}-720.mp4`), base).toBe(true)
+      expect(assetExists(clip.poster), clip.poster).toBe(true)
     }
-    expect(assetExists('/media/transitions/master-to-tower-reverse-1080.mp4')).toBe(true)
-    expect(assetExists('/media/transitions/master-to-tower-reverse-720.mp4')).toBe(true)
-    expect(assetExists('/media/posters/master-to-tower-reverse.webp')).toBe(true)
+  })
+
+  it('pairs every amenity journey with a clip, and never borrows another amenity’s', () => {
+    const toPool = findTransitionClip(transitionClips, 'tower', 'amenity', 'pool')
+    expect(toPool?.id).toBe('tower-to-pool')
+    expect(findTransitionClip(transitionClips, 'amenity', 'tower', 'pool')?.id).toBe('tower-to-pool-reverse')
+    expect(findTransitionClip(transitionClips, 'amenity', 'masterplan', 'pool')?.id).toBe('master-to-promenade-reverse')
+
+    // A project-wide clip covers every amenity…
+    expect(findTransitionClip(transitionClips, 'masterplan', 'amenity', 'promenade')?.id).toBe('master-to-promenade')
+    // …but an amenity-bound clip never plays for a different amenity.
+    expect(findTransitionClip(transitionClips, 'tower', 'amenity', 'promenade')).toBeNull()
   })
 
   it('keeps the exterior scenes restricted to the two supplied amenities', () => {

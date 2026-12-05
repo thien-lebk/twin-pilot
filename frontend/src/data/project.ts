@@ -1,4 +1,4 @@
-import type { Project, ViewTag } from './types'
+import type { Project, TransitionClip, ViewTag } from './types'
 
 export const project: Project = {
   id: 'the-artery',
@@ -26,3 +26,71 @@ export const masterplan = {
   video: '/media/masterplan/masterplan-loop-1080.mp4',
   poster: '/media/masterplan/master-plan-view-1920.webp',
 } as const
+
+/**
+ * Camera moves between screens. `amenityId` ties a pair to the exterior amenity
+ * it enters or leaves, so the tower and the master plan can look up their own
+ * clip instead of hardcoding a video path.
+ */
+export const transitionClips: readonly TransitionClip[] = [
+  {
+    id: 'master-to-tower',
+    amenityId: null,
+    fromView: 'masterplan',
+    toView: 'tower',
+    videoBase: '/media/transitions/master-to-tower',
+    poster: '/media/posters/master-to-tower.webp',
+    label: 'Entering tower',
+    caption: 'Master plan to tower view',
+  },
+  {
+    id: 'master-to-tower-reverse',
+    amenityId: null,
+    fromView: 'tower',
+    toView: 'masterplan',
+    videoBase: '/media/transitions/master-to-tower-reverse',
+    poster: '/media/posters/master-to-tower-reverse.webp',
+    label: 'Back to the master plan',
+    caption: 'Tower view to master plan',
+  },
+  {
+    id: 'tower-to-pool',
+    amenityId: 'pool',
+    fromView: 'tower',
+    toView: 'amenity',
+    videoBase: '/media/transitions/tower-to-pool',
+    poster: '/media/posters/tower-to-pool.webp',
+    label: 'Pool deck',
+    caption: 'Tower view to pool amenity',
+  },
+  {
+    id: 'tower-to-pool-reverse',
+    amenityId: 'pool',
+    fromView: 'amenity',
+    toView: 'tower',
+    videoBase: '/media/transitions/tower-to-pool-reverse',
+    poster: '/media/posters/tower-to-pool-reverse.webp',
+    label: 'Back to the tower',
+    caption: 'Pool amenity to tower view',
+  },
+  {
+    id: 'master-to-promenade',
+    amenityId: null,
+    fromView: 'masterplan',
+    toView: 'amenity',
+    videoBase: '/media/transitions/master-to-promenade',
+    poster: '/media/posters/master-to-promenade.webp',
+    label: 'Walking the promenade',
+    caption: 'Master plan to waterfront promenade',
+  },
+  {
+    id: 'master-to-promenade-reverse',
+    amenityId: null,
+    fromView: 'amenity',
+    toView: 'masterplan',
+    videoBase: '/media/transitions/master-to-promenade-reverse',
+    poster: '/media/posters/master-to-promenade-reverse.webp',
+    label: 'Walking back to the master plan',
+    caption: 'Promenade to master plan view',
+  },
+]

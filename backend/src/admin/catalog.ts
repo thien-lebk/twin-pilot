@@ -5,6 +5,7 @@ export const ADMIN_MODELS = [
   'Project',
   'Tower',
   'Unit',
+  'Room',
   'UnitStatusHistory',
   'Scene',
   'Amenity',
@@ -31,6 +32,7 @@ const relationTargets: Record<string, string> = {
   towerId: 'Tower',
   unitId: 'Unit',
   sceneId: 'Scene',
+  amenityId: 'Amenity',
 }
 
 const displayFields: Record<string, string> = {
@@ -38,6 +40,7 @@ const displayFields: Record<string, string> = {
   Project: 'name',
   Tower: 'name',
   Unit: 'code',
+  Room: 'label',
   UnitStatusHistory: 'status',
   Scene: 'title',
   Amenity: 'name',
@@ -54,6 +57,7 @@ const listFields: Record<string, string[]> = {
   Project: ['name', 'slug', 'city', 'countryId', 'published'],
   Tower: ['name', 'code', 'projectId', 'published'],
   Unit: ['code', 'floor', 'status', 'price', 'published'],
+  Room: ['label', 'unitId', 'sortOrder', 'published'],
   UnitStatusHistory: ['status', 'previousStatus', 'actor', 'createdAt'],
   Scene: ['title', 'roomId', 'published'],
   Amenity: ['name', 'category', 'sceneId', 'published'],
@@ -98,6 +102,7 @@ const fieldOptions: Record<string, Record<string, readonly string[]>> = {
 const fieldFormats: Record<string, Record<string, string>> = {
   Unit: { price: 'money', views: 'tags', scenes: 'scene-ids', firstSceneId: 'unit-first-scene' },
   Tower: { views: 'view-filters' },
+  Room: { sceneIds: 'scene-ids' },
 }
 
 /** URL-friendly collection name: UnitStatusHistory → unit-status-history. */
@@ -140,26 +145,45 @@ export function adminSchema() {
       displayField: modelDisplayField(name),
       listFields: modelListFields(name),
       idField,
-      fields: model.fields
-        .filter((field) => field.kind !== 'object')
-        .map((field) => ({
-          name: field.name,
-          type: field.type,
-          isList: field.isList,
-          required: field.isRequired,
-          id: field.isId,
-          unique: field.isUnique,
-          default:
-            field.hasDefaultValue && field.default !== undefined
-              ? typeof field.default === 'object'
-                ? JSON.stringify(field.default)
-                : String(field.default)
-              : null,
-          editable: field.name !== 'createdAt' && field.name !== 'updatedAt',
-          relation: targetForField(field.name) ?? null,
-          options: fieldOptions[name]?.[field.name] ?? null,
-          format: fieldFormats[name]?.[field.name] ?? null,
-        })),
+      fields: [
+        ...model.fields
+          .filter((field) => field.kind !== 'object')
+          .map((field) => ({
+            name: field.name,
+            type: field.type,
+            isList: field.isList,
+            required: field.isRequired,
+            id: field.isId,
+            unique: field.isUnique,
+            default:
+              field.hasDefaultValue && field.default !== undefined
+                ? typeof field.default === 'object'
+                  ? JSON.stringify(field.default)
+                  : String(field.default)
+                : null,
+            editable: field.name !== 'createdAt' && field.name !== 'updatedAt',
+            relation: targetForField(field.name) ?? null,
+            options: fieldOptions[name]?.[field.name] ?? null,
+            format: fieldFormats[name]?.[field.name] ?? null,
+          })),
+        // Rooms are their own collection, but the plan editor draws them on the
+        // unit form, so the schema advertises them as one more field.
+        ...(name === 'Unit' ? [ROOMS_FIELD] : []),
+      ],
     }
   })
+}
+
+const ROOMS_FIELD = {
+  name: 'rooms',
+  type: 'Json',
+  isList: false,
+  required: false,
+  id: false,
+  unique: false,
+  default: null,
+  editable: true,
+  relation: null,
+  options: null,
+  format: 'rooms',
 }

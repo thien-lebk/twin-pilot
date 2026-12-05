@@ -132,11 +132,25 @@ export type ViewFilterOption = {
   label: string
 }
 
+/** A camera move between two screens, with the video that plays it. */
+export type TransitionClip = {
+  id: string
+  /** Set when the clip enters or leaves a specific exterior amenity. */
+  amenityId: string | null
+  fromView: string
+  toView: string
+  videoBase: string
+  poster: string
+  label: string
+  caption: string
+}
+
 export type ProjectBundle = {
   project: Project
   masterplan: Masterplan
   towers: readonly Tower[]
   amenities: readonly Amenity[]
+  transitionClips: readonly TransitionClip[]
   filters: readonly ViewFilterOption[]
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import type { Tower, ViewTag } from '../../data/types'
 import { useProjectBundle } from '../../lib/projectData'
+import { findTransitionClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { langFrom, withLang } from '../../lib/projectRoutes'
 import { BuildingPanel } from './BuildingPanel'
@@ -14,7 +15,8 @@ type FilterId = 'all' | ViewTag
 
 export function MasterPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { project, masterplan, towers, amenities, filters } = useProjectBundle()
+  const { project, masterplan, towers, amenities, transitionClips, filters } = useProjectBundle()
+  const navigate = useNavigate()
   const lang = langFrom(searchParams)
   const requestedTower = searchParams.get('tower')
   const selectedId = towers.find((tower) => tower.id === requestedTower)?.id ?? null
@@ -91,12 +93,18 @@ export function MasterPlanPage() {
   const handlePromenade = (amenityId: string) => {
     const towerId = selected?.id ?? towers[0]?.id
     if (!towerId) return
+    const destination = withLang(`/towers/${towerId}/amenities/${amenityId}`, lang)
+    const clip = findTransitionClip(transitionClips, 'masterplan', 'amenity', amenityId)
+    if (!clip) {
+      navigate(destination)
+      return
+    }
     play({
-      base: '/media/transitions/master-to-promenade',
-      poster: '/media/posters/master-to-promenade.webp',
-      destination: withLang(`/towers/${towerId}/amenities/${amenityId}`, lang),
-      label: promenade ? `Walking the ${promenade.name}` : 'Walking the promenade',
-      caption: 'Master plan to waterfront promenade',
+      base: clip.videoBase,
+      poster: clip.poster,
+      destination,
+      label: clip.label || (promenade ? `Walking the ${promenade.name}` : 'Walking the promenade'),
+      caption: clip.caption,
       brand: project.name,
     })
   }

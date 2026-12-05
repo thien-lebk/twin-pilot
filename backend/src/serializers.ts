@@ -71,12 +71,22 @@ type UnitRecord = {
   views: unknown
   planImage: string
   planAspect: number
-  rooms: unknown
+  rooms: RoomRecord[]
   scenes: unknown
   firstSceneId: string
   status: string
   price: number | null
   currency: string
+}
+
+type RoomRecord = {
+  id: string
+  label: string
+  shortLabel: string
+  sceneIds: unknown
+  planX: number
+  planY: number
+  planLabel: string
 }
 
 type SceneRecord = {
@@ -189,7 +199,14 @@ export function unitDto(unit: UnitRecord) {
     views: asStringArray(unit.views),
     planImage: mediaUrl(unit.planImage),
     planAspect: unit.planAspect,
-    rooms: unit.rooms,
+    // Kept in the shape the app already draws: percentages plus a hotspot label.
+    rooms: unit.rooms.map((room) => ({
+      id: room.id,
+      label: room.label,
+      shortLabel: room.shortLabel,
+      sceneIds: Array.isArray(room.sceneIds) ? room.sceneIds : [],
+      planHotspot: { x: room.planX, y: room.planY, label: room.planLabel },
+    })),
     scenes: asStringArray(unit.scenes),
     firstSceneId: unit.firstSceneId,
     status: unit.status,
@@ -229,6 +246,30 @@ export function amenityDto(amenity: AmenityRecord) {
     sceneId: amenity.sceneId,
     thumbnail: mediaUrl(amenity.thumbnail),
     description: amenity.description,
+  }
+}
+
+export function transitionClipDto(clip: {
+  id: string
+  amenityId: string | null
+  fromView: string
+  toView: string
+  videoBase: string
+  poster: string
+  label: string
+  caption: string
+  sortOrder: number
+}) {
+  return {
+    id: clip.id,
+    amenityId: clip.amenityId ?? null,
+    fromView: clip.fromView,
+    toView: clip.toView,
+    videoBase: mediaUrl(clip.videoBase),
+    poster: mediaUrl(clip.poster),
+    label: clip.label,
+    caption: clip.caption,
+    sortOrder: clip.sortOrder,
   }
 }
 

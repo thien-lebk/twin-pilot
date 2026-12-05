@@ -154,6 +154,65 @@ function idWhere(modelName: string, id: string): Record<string, unknown> {
   return { [modelId(modelName)]: id }
 }
 
+type UnitRoomInput = {
+  id?: unknown
+  label?: unknown
+  shortLabel?: unknown
+  sceneIds?: unknown
+  planHotspot?: { x?: unknown; y?: unknown; label?: unknown }
+}
+
+/**
+ * Rooms are their own records, but the plan editor draws them inside the unit
+ * form: it sends the whole array and this syncs it. Ids are namespaced by unit
+ * because the table is global and every unit wants to call one room `living`.
+ */
+function roomIdForUnit(unitId: string, roomId: string): string {
+  return roomId.startsWith(`${unitId}--`) ? roomId : `${unitId}--${roomId}`
+}
+
+function roomSlug(roomId: string): string {
+  const index = roomId.indexOf('--')
+  return index === -1 ? roomId : roomId.slice(index + 2)
+}
+
+async function readUnitRooms(db: PrismaClient, unitId: string) {
+  const rows = await db.room.findMany({ where: { unitId }, orderBy: { sortOrder: 'asc' } })
+  return rows.map((room) => ({
+    id: roomSlug(room.id),
+    label: room.label,
+    shortLabel: room.shortLabel,
+    sceneIds: Array.isArray(room.sceneIds) ? room.sceneIds : [],
+    planHotspot: { x: room.planX, y: room.planY, label: room.planLabel },
+  }))
+}
+
+async function syncUnitRooms(db: PrismaClient, unitId: string, input: unknown) {
+  if (!Array.isArray(input)) return
+  const rooms = input as UnitRoomInput[]
+  const keep: string[] = []
+
+  for (const [index, room] of rooms.entries()) {
+    const slug = String(room.id ?? `room-${index + 1}`)
+    const id = roomIdForUnit(unitId, slug)
+    keep.push(id)
+    const label = String(room.label ?? `Room ${index + 1}`)
+    const data = {
+      unitId,
+      label,
+      shortLabel: String(room.shortLabel ?? label),
+      sceneIds: Array.isArray(room.sceneIds) ? room.sceneIds : [],
+      planX: Number(room.planHotspot?.x ?? 0.5),
+      planY: Number(room.planHotspot?.y ?? 0.5),
+      planLabel: String(room.planHotspot?.label ?? label),
+      sortOrder: index,
+    }
+    await db.room.upsert({ where: { id }, create: { id, ...data }, update: data })
+  }
+
+  await db.room.deleteMany({ where: { unitId, id: { notIn: keep } } })
+}
+
 async function audit(
   db: PrismaClient,
   actor: AdminContext['user'] | null,
@@ -436,6 +495,9 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
     if (!requirePermission(request.adminContext, collection, 'read', reply)) return
     const item = await modelDelegate(db, collection).findUnique({ where: idWhere(collection, id) })
     if (!item) return reply.code(404).send({ error: 'Record not found' })
+    if (collection === 'Unit') {
+      return reply.send({ item: { ...(item as Record<string, unknown>), rooms: await readUnitRooms(db, id) } })
+    }
     return reply.send({ item })
   })
 
@@ -448,6 +510,10 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
     try {
       const data = coerceRecord(collection, request.body, true)
       const item = await modelDelegate(db, collection).create({ data })
+      if (collection === 'Unit') {
+        const unitId = String((item as Record<string, unknown>)[modelId(collection)])
+        await syncUnitRooms(db, unitId, (request.body as { rooms?: unknown }).rooms)
+      }
       await audit(db, request.adminContext.user, 'create', collection, String((item as Record<string, unknown>)[modelId(collection)]), undefined, item)
       return reply.code(201).send({ item })
     } catch (error) {
@@ -470,6 +536,7 @@ export async function registerAdminRoutes(app: FastifyInstance, db: PrismaClient
       const item = await delegate.update({ where: idWhere(collection, id), data })
 
       if (collection === 'Unit') {
+        await syncUnitRooms(db, id, (request.body as { rooms?: unknown }).rooms)
         const previous = before as { status?: string; price?: number | null }
         const next = item as { status?: string; price?: number | null }
         if (previous.status !== next.status || previous.price !== next.price) {

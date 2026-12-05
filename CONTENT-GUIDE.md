@@ -52,8 +52,8 @@ In words:
    **Towers**.
 3. A **Tower** is a building inside the project. Its **Overlay** is the plot outline drawn on the
    master plan — that is the shape a visitor hovers and clicks.
-4. A **Unit** belongs to a tower. It owns its floor-plan image, its **Rooms** (markers on that plan)
-   and its **Scenes** (the 360° panoramas of the apartment).
+4. A **Unit** belongs to a tower. It owns its floor-plan image, its **Rooms** (their own records, each
+   with a marker on that plan) and its **Scenes** (the 360° panoramas of the apartment).
 5. A **Scene** is one 360° panorama. Its **Hotspots** are the arrows inside the panorama that move
    the visitor to another scene.
 6. An **Amenity** is an exterior attraction (pool deck, promenade) and points at one **Scene**. It can
@@ -145,7 +145,7 @@ The 360° panoramas. A scene is used by a Unit (interior) or an Amenity (exterio
 | Src | R | The equirectangular image used by the viewer |
 | Preview | R | Smaller image used in lists and thumbnails |
 | Title | R | Name shown in the room list and the tour header |
-| Room Id | – | Optional grouping key (`living`, `master`…) |
+| Room Id | hidden | Legacy hint. The room owns its scene list, so this is no longer edited |
 | Caption | R | One sentence shown under the tour |
 | Hotspots | R | The arrows inside the panorama — see §4.1 |
 | Default view | – | Where the 360° opens (and where **Reset view** returns). Authored with the panorama editor — see §4.4 |
@@ -218,7 +218,7 @@ Every published unit of a tower becomes one button on the tower page — *Explor
 | Views | – | Chips from a fixed list; shown as tags on the apartment panel |
 | Plan Image | R | **The floor plan the rooms are placed on** |
 | Plan Aspect | R | Plan width ÷ height (e.g. `0.7064` for 7017 × 9933). Only reserves the box before the image loads — the plan and the room markers always follow the image's real ratio |
-| Rooms | – | Room markers on the plan — see §4.3 |
+| Rooms | – | The plan editor on this form — every marker is a **Room** record (§3.8, §4.3) |
 | Scenes | – | Checkbox list: which 360° scenes belong to this apartment |
 | First Scene Id | R | Dropdown of **this unit's** scenes: the one the 360° tour opens on. Empty until you tick a scene; if it points at a scene you later remove, the tour falls back to the first scene in the list |
 | Status | – | `available`, `reserved`, `sold`, `coming_soon` — badge on the apartment panel |
@@ -227,7 +227,33 @@ Every published unit of a tower becomes one button on the tower page — *Explor
 
 Changing **Status** or **Price** automatically appends a row to **Unit Status History**.
 
-### 3.8 View Filter — `/admin/view-filter`
+### 3.8 Room — `/admin/room`
+
+The rooms of an apartment. Rooms are **their own records**: every row belongs to one unit and carries
+its plan position, its labels and the 360° scenes that belong to it — so a room can be listed, searched
+and edited on its own, and the apartment plan, the navigator and the "views in this room" thumbnails all
+read the same row.
+
+Rooms are still **drawn** on the unit form (§4.3) — that is the fastest way to place them — and every
+marker on that plan is a row of this collection.
+
+| Field | R | What it does |
+|---|---|---|
+| Id | R | `<unit id>--<slug>` (e.g. `unit-2br-1a-1504--living`). Generated from the label when you place a room; never edit it — the room's scene links depend on it |
+| Unit Id | R | Which apartment the room belongs to |
+| Label | R | `Master bedroom` — the name in the apartment panel and the plan tooltip |
+| Short Label | R | `Master` — the label drawn on the plan marker |
+| Plan X / Plan Y | R | Position on the plan image, 0–1 (0.5 / 0.5 = centre). Same frame the public plan uses |
+| Plan Label | R | Longer tooltip on the public plan ("Master bedroom, 12.4 m²") |
+| Scene Ids | – | Checkbox list: the 360° scenes of this room, in order. The first one is what the room button opens |
+| Sort Order | – | Row order in `/admin/room` |
+| Published | – | Unpublished rooms disappear from the apartment |
+
+**Rooms vs scenes.** The room owns the list of scenes (§3.4); the scene's own `Room Id` is a legacy hint
+and is hidden in the CMS. Deleting a room never deletes its scenes — remove the scene from the unit's
+**Scenes** list instead.
+
+### 3.9 View Filter — `/admin/view-filter`
 
 The chips under "Filter by view" on the master plan.
 
@@ -241,25 +267,39 @@ The chips under "Filter by view" on the master plan.
 `Tower.views` must contain **ids**, not labels. `Unit.views` uses **labels** — that is intentional:
 the tower filter matches ids, the apartment panel displays labels.
 
-### 3.9 Transition Clip — `/admin/transition-clip`
+### 3.10 Transition Clip — `/admin/transition-clip`
 
-The video transitions between views (master plan → tower, tower → pool…).
+The video that plays while the app moves between two screens. A journey **only animates when a
+matching clip exists** — with no clip it navigates straight away.
 
 | Field | R | What it does |
 |---|---|---|
 | Id | R | Referenced in code when a transition plays |
-| Project Id | – | Which project it belongs to |
-| From View / To View | R | Dropdown: `masterplan`, `tower`, `amenity`, `unit`. `amenity` covers every exterior 360° (pool deck, promenade…) |
-| Video Base | R | Path without extension, e.g. `/media/transitions/master-to-tower` |
+| Project Id | – | Which project it belongs to (empty = every project) |
+| Amenity Id | – | Ties the clip to one exterior amenity. Empty = the clip serves **every** amenity of that journey |
+| From View / To View | R | Dropdown: `masterplan`, `tower`, `amenity`, `unit` |
+| Video Base | R | Path without extension, e.g. `/media/transitions/master-to-tower` (the player appends `-1080.mp4` / `-720.mp4`) |
 | Poster | R | First-frame image |
 | Label / Caption | R | Shown under the video while it plays |
 | Sort Order | – | – |
 | Published | – | – |
 
-New clips are only useful when the frontend calls them by id; today the journey uses
-`master-to-tower`, `master-to-tower-reverse`, `tower-to-pool` and `master-to-promenade`.
+The six clips the pilot ships with — every journey has a return leg:
 
-### 3.10 Media Asset — `/admin/media-asset`
+| Journey | Clip | Amenity |
+|---|---|---|
+| Master plan → tower | `master-to-tower` | – |
+| Tower → master plan | `master-to-tower-reverse` | – |
+| Master plan → exterior 360° | `master-to-promenade` | – (any amenity) |
+| Exterior 360° → master plan | `master-to-promenade-reverse` | – (any amenity) |
+| Tower → pool deck | `tower-to-pool` | `pool` |
+| Pool deck → tower | `tower-to-pool-reverse` | `pool` |
+
+A clip bound to an amenity also wins over a project-wide one for that amenity, and an amenity-bound
+clip never plays for a different amenity. The reverse renders come from the media pipeline
+(`npm run media` reverses every forward clip).
+
+### 3.11 Media Asset — `/admin/media-asset`
 
 The upload library. You rarely create records here — **uploading from any image field registers one
 automatically**.
@@ -272,7 +312,7 @@ automatically**.
 | Width / Height / Duration | – | Optional metadata |
 | Alt | – | Screen-reader text |
 
-### 3.11 Site Settings — `/admin/site-settings`
+### 3.12 Site Settings — `/admin/site-settings`
 
 One record, `id = default`.
 
@@ -284,7 +324,7 @@ One record, `id = default`.
 | Discovery | – | JSON used by the globe |
 | Enquiry Consent | – | Consent copy for the enquiry endpoint |
 
-### 3.12 Enquiry — `/admin/enquiry`
+### 3.13 Enquiry — `/admin/enquiry`
 
 Written by `POST /v1/enquiries`. Read-only in practice (no public form yet).
 
@@ -328,8 +368,10 @@ Rooms are markers on the **unit plan image**, each linked to one or more scenes.
    screen are always the ones you clicked. Drag a marker to reposition it; `Repeat` and the delete
    button sit on each room row.
 
-Each room stores: `id` (slug of the label), `label`, `shortLabel`, `sceneIds`, and
-`planHotspot { x, y, label }` where x/y are fractions of the plan (0–1).
+Each marker is a **Room** record (§3.8): saving the unit stores `label`, `shortLabel`, `sceneIds` and
+the plan position (`planX` / `planY`, fractions of the plan 0–1). New rooms get an id from their label,
+namespaced by unit (`unit-2br-1a-1504--living`), and the room rows are synced on every save — adding,
+moving or removing a marker in this editor does the same to the collection.
 
 The apartment panel builds its **Apartment navigator** from these rooms. A unit with no rooms still
 loads, but shows no room list and no plan markers.
@@ -364,11 +406,11 @@ than a blank wall.
 | Tower page amenity buttons | `Amenity.name` of the tower's own amenities plus the project-wide ones (see §3.5) |
 | Exterior 360° page | `Amenity.sceneId` → `Scene.src`, `title`, `caption`, `hotspots` |
 | Apartment panel | `Unit.code`, `type`, `floor`, `bedrooms`, `bathrooms`, `parking`, areas, `views`, `price`, `currency`, `status` |
-| Apartment navigator and room list | `Unit.rooms[]` |
-| Floor-plan modal | `Unit.planImage`, `planAspect`, room markers |
+| Apartment navigator and room list | `Room` rows of the unit, ordered by `sortOrder` |
+| Floor-plan modal | `Unit.planImage`, `planAspect`, and the `Room` plan positions |
 | 360° tour | `Unit.scenes`, `Unit.firstSceneId` and every scene a room lists → `Scene` records; opens at `Scene` default view |
-| "Views in <room>" thumbnails | `Room.sceneIds` in their stored order |
-| Transition videos | `TransitionClip.videoBase`, `poster`, `label` |
+| "Views in <room>" thumbnails | the room's `Scene Ids` in their stored order |
+| Transition videos | `TransitionClip` rows: `videoBase`, `poster`, `label`, matched by From/To View + Amenity Id (§3.10) |
 
 ---
 
@@ -420,7 +462,7 @@ within 30 seconds; nothing is deleted.
 | **`Unit.firstSceneId` must exist in `Unit.scenes`** | The dropdown only offers that unit's scenes; if the scene is later removed the tour opens the first remaining scene |
 | **A unit with no scenes shows "No 360° tour yet"** | The tower page still lists the residence; tick **Scenes** and pick a **First Scene Id** to make the tour play |
 | **A room keeps working even if its scene is not ticked in `Scenes`** | The tour endpoint adds every scene a room lists, so the room button never sends the visitor to another room |
-| **`Scene.roomId` is only a legacy hint** | The apartment panel and navigator match the current room by the room's own scene list, so a stale Room Id cannot highlight the wrong room |
+| **`Scene.roomId` is only a legacy hint** | Hidden in the CMS. The apartment panel and navigator match the current room by the room's own scene list, so a stale Room Id cannot highlight the wrong room |
 | **`Plan Aspect` = image width ÷ height** | A wrong value stretches the room markers |
 | **Tower views store View Filter *ids*, Unit views store *labels*** | The filter bar matches ids; the apartment panel prints labels |
 | **A tower-specific amenity disappears from the other towers** | `Amenity.towerId` scopes it; clear the field to share it across the project |

@@ -180,6 +180,20 @@ test('tower back to master plan plays the reverse transition', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
 })
 
+test('amenity back to the tower plays the reverse amenity clip', async ({ page }) => {
+  await page.goto('/towers/sunstone/amenities/pool?lang=en')
+  await expect(page.locator('.psv-canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Tower', exact: true }).first().click()
+
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay.locator('img')).toHaveAttribute('src', /tower-to-pool-reverse\.webp/)
+  await expect(overlay.locator('video')).toHaveAttribute('src', /tower-to-pool-reverse-1080\.mp4/)
+  await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
+  await expect(overlay).toHaveCount(0, { timeout: 8_000 })
+  await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
+})
+
 test('mobile master plan stays within the viewport and opens the tower sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(PROJECT_URL)

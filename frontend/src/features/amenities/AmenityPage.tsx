@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
+import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/projectData'
+import { findTransitionClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, withLang } from '../../lib/projectRoutes'
@@ -14,7 +16,8 @@ export function AmenityPage() {
   const { towerId, amenityId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { project, towers, amenities } = useProjectBundle()
+  const { play } = useTransition()
+  const { project, towers, amenities, transitionClips } = useProjectBundle()
   const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
   const tower = towers.find((item) => item.id === towerId)
@@ -91,13 +94,34 @@ export function AmenityPage() {
     if (nextAmenity) handleAmenity(nextAmenity.id)
   }
 
+  // Leaving an amenity plays its return clip when the CMS has one; otherwise the
+  // journey simply navigates.
+  const leaveTo = (to: 'tower' | 'masterplan') => {
+    const destination =
+      to === 'tower' ? withLang(`/towers/${tower.id}`, lang) : projectHref({ tower: tower.id, lang })
+    const clip = findTransitionClip(transitionClips, 'amenity', to, amenity.id)
+    if (!clip) {
+      navigate(destination)
+      return
+    }
+    play({
+      base: clip.videoBase,
+      poster: clip.poster,
+      destination,
+      label: clip.label,
+      caption: clip.caption,
+      brand: project.name,
+    })
+  }
+
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
         masterPlanHref={projectHref({ tower: tower.id, lang })}
+        onMasterPlanClick={() => leaveTo('masterplan')}
         crumbs={[
-          { label: project.name, to: projectHref({ tower: tower.id, lang }) },
-          { label: tower.name, to: withLang(`/towers/${tower.id}`, lang) },
+          { label: project.name, onClick: () => leaveTo('masterplan') },
+          { label: tower.name, onClick: () => leaveTo('tower') },
           { label: amenity.name },
         ]}
       />
@@ -110,6 +134,7 @@ export function AmenityPage() {
         amenities={visibleAmenities}
         canTour={canTour}
         onSelect={(next) => handleAmenity(next.id)}
+        onBackToTower={() => leaveTo('tower')}
       />
 
       <div className="pointer-events-none absolute right-6 top-28 z-20 hidden text-right lg:block xl:right-10">

@@ -11,6 +11,7 @@ import type {
   SceneHotspot,
   Tower,
   TowerOverlay,
+  TransitionClip,
   Unit,
   UnitStatus,
   ViewFilterOption,
@@ -85,7 +86,19 @@ type ApiBootstrap = {
   masterplan: ApiMasterplan | null
   towers: ApiTower[]
   amenities: ApiAmenity[]
+  transitionClips?: ApiTransitionClip[]
   filters: Array<{ id: string; label: string }>
+}
+
+type ApiTransitionClip = {
+  id: string
+  amenityId: string | null
+  fromView: string
+  toView: string
+  videoBase: string
+  poster: string
+  label: string
+  caption: string
 }
 
 type ApiScene = {
@@ -307,6 +320,18 @@ export async function fetchProjectBundle(slug: string, signal: AbortSignal): Pro
     masterplan: toMasterplan(dto.masterplan),
     towers: dto.towers.map(toTower),
     amenities: dto.amenities.map(toAmenity),
+    transitionClips: (dto.transitionClips ?? []).map(
+      (clip): TransitionClip => ({
+        id: clip.id,
+        amenityId: clip.amenityId ?? null,
+        fromView: clip.fromView,
+        toView: clip.toView,
+        videoBase: apiMediaUrl(clip.videoBase),
+        poster: apiMediaUrl(clip.poster),
+        label: clip.label,
+        caption: clip.caption,
+      }),
+    ),
     filters: toFilters(dto.filters),
   }
 }

@@ -34,8 +34,9 @@ const MEDIA_FIELDS = ['heroImage', 'image', 'src', 'preview', 'thumbnail', 'post
 const HIDDEN_FIELDS: Record<string, string[]> = {
   Tower: ['hotspot'],
   Unit: ['unitTypeId'],
-  // Authored with the panorama editor instead of raw number inputs.
-  Scene: ['defaultYaw', 'defaultPitch', 'defaultZoom'],
+  // Authored with the panorama editor instead of raw number inputs, plus a
+  // legacy room hint: rooms are resolved from the room's own scene list.
+  Scene: ['defaultYaw', 'defaultPitch', 'defaultZoom', 'roomId'],
 }
 // Columns kept for a later phase (Arabic copy, per-record SEO) and not yet read
 // by the site, so they stay out of every form instead of showing as raw JSON.
@@ -240,6 +241,7 @@ function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneC
     const current = value === null || value === undefined ? '' : String(value)
     // Keep a value that predates the list (or came from the API) visible instead
     // of silently showing an empty select.
+    console.log('field.options', field.options, current)
     const legacy = current && !field.options.includes(current) ? current : null
     return (
       <select
@@ -405,6 +407,7 @@ export function RecordEditorPage() {
       !(isNew && field.id && Boolean(field.default)),
   )
   const scalarFields = visibleFields.filter((field) => field.type !== 'Json')
+  console.log('scalarFields', scalarFields, visibleFields, collection.fields)
   const structuredFields = visibleFields.filter((field) => field.type === 'Json')
   const idField = collection.fields.find((field) => field.id)
   const idNeedsEntry = isNew && idField?.type === 'String' && !idField.default
@@ -619,7 +622,11 @@ export function RecordEditorPage() {
                 />
                 {field.id && field.type === 'String' ? (
                   <span className="mt-1 block text-[0.6rem] text-bone-500">
-                    {isNew ? 'Used in URLs and links; filled in from the name until you edit it.' : 'The id cannot change after the record exists.'}
+                    {!isNew
+                      ? 'The id cannot change after the record exists.'
+                      : collection.name === 'Room'
+                        ? 'Use <unit id>--<slug>, e.g. unit-2br-1a-1504--living. Rooms placed on the unit plan get this automatically.'
+                        : 'Used in URLs and links; filled in from the name until you edit it.'}
                   </span>
                 ) : null}
               </label>

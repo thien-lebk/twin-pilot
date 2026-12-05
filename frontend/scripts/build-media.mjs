@@ -237,5 +237,7 @@ if (!videosOnly) {
   buildMasterplanVideo()
 }
 for (const [name, src] of files.videos) await buildVideo(name, src)
-await buildReverseVideo('master-to-tower')
+// Every forward clip gets its return journey: the reverse render is what plays
+// when a visitor walks back out of an amenity or a tower.
+for (const [name] of files.videos) await buildReverseVideo(name)
 console.log('Media build complete.')

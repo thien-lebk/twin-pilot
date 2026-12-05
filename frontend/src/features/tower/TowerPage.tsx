@@ -5,6 +5,7 @@ import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadTowerUnits, useProjectBundle, useProjectHref } from '../../lib/projectData'
+import { findTransitionClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { langFrom, withLang } from '../../lib/projectRoutes'
@@ -16,7 +17,7 @@ export function TowerPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { play } = useTransition()
-  const { project, towers, amenities } = useProjectBundle()
+  const { project, towers, amenities, transitionClips } = useProjectBundle()
   const projectHref = useProjectHref()
   const tower = towers.find((item) => item.id === towerId)
   const lang = langFrom(searchParams)
@@ -99,19 +100,20 @@ export function TowerPage() {
 
   const handleAmenity = (amenity: Amenity) => {
     const destination = withLang(`/towers/${tower.id}/amenities/${amenity.id}`, lang)
-    // Only the pool clip exists, so it keeps the video transition.
-    if (amenity.id === 'pool') {
-      play({
-        base: '/media/transitions/tower-to-pool',
-        poster: '/media/posters/tower-to-pool.webp',
-        destination,
-        label: amenity.name,
-        caption: 'Tower view to pool amenity',
-        brand: project.name,
-      })
+    // The clip is content: add one in the CMS and this journey starts animating.
+    const clip = findTransitionClip(transitionClips, 'tower', 'amenity', amenity.id)
+    if (!clip) {
+      navigate(destination)
       return
     }
-    navigate(destination)
+    play({
+      base: clip.videoBase,
+      poster: clip.poster,
+      destination,
+      label: clip.label || amenity.name,
+      caption: clip.caption,
+      brand: project.name,
+    })
   }
 
   const handleUnit = (unit: Unit) => {

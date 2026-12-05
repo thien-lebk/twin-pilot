@@ -12,7 +12,7 @@
 | Exterior 360° panoramas (pool deck, promenade) | **Done** — Photo Sphere Viewer, drag/zoom, hotspot markers |
 | Apartment 360° tour with room navigation | **Done** — room list, plan hotspots, floor-plan modal, "views in room" thumbnails, and an optional per-scene default camera |
 | Unit facts, areas, views | **Done** — read from the same record the CMS edits |
-| Content editable without a code release | **Done** — built-in CMS: 13 content collections, media upload, users/roles, audit log |
+| Content editable without a code release | **Done** — built-in CMS: 14 content collections (rooms are their own records), media upload, users/roles, audit log. Video transitions are content too: add/edit/disable a clip and the journey follows |
 
 ---
 

@@ -203,9 +203,23 @@ async function main() {
     data: {
       unitTypeId: 'unit-type-2br-1a',
       views: [...unit2br.views],
-      rooms: json(unit2br.rooms),
       scenes: [...unit2br.scenes],
     },
+  })
+
+  // Rooms are their own records; ids are namespaced by unit like the CMS does.
+  await prisma.room.createMany({
+    data: unit2br.rooms.map((room, index) => ({
+      id: `${unit2br.id}--${room.id}`,
+      unitId: unit2br.id,
+      label: room.label,
+      shortLabel: room.shortLabel,
+      sceneIds: json(room.sceneIds),
+      planX: room.planHotspot.x,
+      planY: room.planHotspot.y,
+      planLabel: room.planHotspot.label,
+      sortOrder: index,
+    })),
   })
 
   await prisma.viewFilter.createMany({
@@ -243,6 +257,7 @@ async function main() {
       {
         id: 'tower-to-pool',
         projectId: project.id,
+        amenityId: 'pool',
         fromView: 'tower',
         toView: 'amenity',
         videoBase: '/media/transitions/tower-to-pool',
@@ -250,6 +265,18 @@ async function main() {
         label: 'Pool deck',
         caption: 'Tower view to pool amenity',
         sortOrder: 2,
+      },
+      {
+        id: 'tower-to-pool-reverse',
+        projectId: project.id,
+        amenityId: 'pool',
+        fromView: 'amenity',
+        toView: 'tower',
+        videoBase: '/media/transitions/tower-to-pool-reverse',
+        poster: '/media/posters/tower-to-pool-reverse.webp',
+        label: 'Back to the tower',
+        caption: 'Pool amenity to tower view',
+        sortOrder: 3,
       },
       {
         id: 'master-to-promenade',
@@ -260,7 +287,18 @@ async function main() {
         poster: '/media/posters/master-to-promenade.webp',
         label: 'Walking the promenade',
         caption: 'Master plan to waterfront promenade',
-        sortOrder: 3,
+        sortOrder: 4,
+      },
+      {
+        id: 'master-to-promenade-reverse',
+        projectId: project.id,
+        fromView: 'amenity',
+        toView: 'masterplan',
+        videoBase: '/media/transitions/master-to-promenade-reverse',
+        poster: '/media/posters/master-to-promenade-reverse.webp',
+        label: 'Walking back to the master plan',
+        caption: 'Promenade to master plan view',
+        sortOrder: 5,
       },
     ],
   })

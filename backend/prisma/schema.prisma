@@ -113,7 +113,8 @@ model Unit {
   views        Json?
   planImage    String
   planAspect   Float
-  rooms        Json?
+  /// Room rows are managed in the Room collection (and drawn on the plan in the unit form).
+  rooms        Room[]
   scenes       Json?
   firstSceneId String
   translations Json?
@@ -146,6 +147,26 @@ model UnitStatusHistory {
   @@index([unitId, createdAt])
 }
 
+model Room {
+  id         String  @id
+  unitId     String
+  label      String
+  shortLabel String
+  sceneIds   Json
+  /// Fraction of the plan image (0–1), same frame the public plan draws with.
+  planX      Float
+  planY      Float
+  planLabel  String
+  sortOrder  Int     @default(0)
+  published  Boolean @default(true)
+  unit       Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([unitId, sortOrder])
+}
+
 model Scene {
   id           String  @id
   kind         String  @default("panorama")
@@ -168,22 +189,23 @@ model Scene {
 }
 
 model Amenity {
-  id           String  @id
-  projectId    String
+  id              String           @id
+  projectId       String
   // Optional: when set the amenity only appears on that tower; empty means every
   // tower of the project can use it.
-  towerId      String?
-  name         String
-  category     String
-  sceneId      String
-  thumbnail    String
-  description  String
-  translations Json?
-  seo          Json?
-  sortOrder    Int     @default(0)
-  published    Boolean @default(true)
-  project      Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tower        Tower?  @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  towerId         String?
+  name            String
+  category        String
+  sceneId         String
+  thumbnail       String
+  description     String
+  translations    Json?
+  seo             Json?
+  sortOrder       Int              @default(0)
+  published       Boolean          @default(true)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tower           Tower?           @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  transitionClips TransitionClip[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -244,19 +266,24 @@ model FloorPlan {
 }
 
 model TransitionClip {
-  id        String  @id
+  id        String   @id
   projectId String?
+  /// The exterior amenity the clip moves to or from; null for view-to-view clips.
+  amenityId String?
   fromView  String
   toView    String
   videoBase String
   poster    String
   label     String
   caption   String
-  sortOrder Int     @default(0)
-  published Boolean @default(true)
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  amenity   Amenity? @relation(fields: [amenityId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([amenityId])
 }
 
 model ViewFilter {
