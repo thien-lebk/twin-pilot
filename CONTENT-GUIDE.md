@@ -299,6 +299,10 @@ A clip bound to an amenity also wins over a project-wide one for that amenity, a
 clip never plays for a different amenity. The reverse renders come from the media pipeline
 (`npm run media` reverses every forward clip).
 
+The transitions never block the visitor: a clip that cannot start within ~4.5 s is skipped, and one that
+freezes mid-play is closed 3 s after the freeze. Buffering alone never shortens a clip that is still
+playing, so the same click always shows the whole video.
+
 ### 3.11 Media Asset — `/admin/media-asset`
 
 The upload library. You rarely create records here — **uploading from any image field registers one

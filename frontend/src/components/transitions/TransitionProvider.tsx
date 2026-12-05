@@ -46,8 +46,19 @@ export function TransitionProvider({
   const [videoReady, setVideoReady] = useState(false)
   const closeTimer = useRef<number | null>(null)
   const safetyTimer = useRef<number | null>(null)
+  const stallTimer = useRef<number | null>(null)
+  const stallAt = useRef(0)
+  const startTimer = useRef<number | null>(null)
+  const startedRef = useRef(false)
+
+  const clear = (timer: { current: number | null }) => {
+    if (timer.current) window.clearTimeout(timer.current)
+    timer.current = null
+  }
 
   const finish = useCallback(() => {
+    clear(startTimer)
+    clear(stallTimer)
     setClosing(true)
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
     closeTimer.current = window.setTimeout(() => {
@@ -68,6 +79,22 @@ export function TransitionProvider({
     [finish],
   )
 
+  /**
+   * Buffering only ends a transition if the picture has actually stopped: a
+   * `stalled` event alone must never shorten the clip, or the same click plays
+   * for one second on a slow link and five on a fast one.
+   */
+  const watchStall = useCallback(
+    (video: HTMLVideoElement) => {
+      clear(stallTimer)
+      stallAt.current = video.currentTime
+      stallTimer.current = window.setTimeout(() => {
+        if (Math.abs(video.currentTime - stallAt.current) < 0.08) finish()
+      }, 3000)
+    },
+    [finish],
+  )
+
   const play = useCallback(
     (next: TransitionRequest) => {
       if (shouldSkipTransitionVideo()) {
@@ -77,12 +104,19 @@ export function TransitionProvider({
       setClosing(false)
       setProgress(0)
       setVideoReady(false)
+      startedRef.current = false
+      clear(stallTimer)
       preloadImage(next.poster)
       setRequest(next)
       armSafety(10000)
+      // A poster that never turns into video is worse than no transition.
+      clear(startTimer)
+      startTimer.current = window.setTimeout(() => {
+        if (!startedRef.current) finish()
+      }, 4500)
       navigate(next.destination)
     },
-    [armSafety, navigate],
+    [armSafety, finish, navigate],
   )
 
   const preload = useCallback((next: TransitionRequest) => {
@@ -139,22 +173,27 @@ export function TransitionProvider({
             }`}
             onCanPlay={() => setVideoReady(true)}
             onLoadedData={() => setVideoReady(true)}
-            onPlaying={() => setVideoReady(true)}
+            onPlaying={() => {
+              setVideoReady(true)
+              startedRef.current = true
+              clear(startTimer)
+              clear(stallTimer)
+            }}
             onLoadedMetadata={(event) => {
               const duration = event.currentTarget.duration
               if (Number.isFinite(duration) && duration > 0) armSafety(Math.min(duration * 1000 + 800, 10000))
             }}
-            onStalled={() => armSafety(3000)}
+            onWaiting={(event) => watchStall(event.currentTarget)}
+            onStalled={(event) => watchStall(event.currentTarget)}
             onEnded={finish}
             onError={finish}
-            onTimeUpdate={
-              showProgress
-                ? (event) => {
-                    const video = event.currentTarget
-                    if (video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
-                  }
-                : undefined
-            }
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget
+              // Only a real advance cancels the stall watchdog; a frozen clip
+              // keeps ticking timeupdate with the same currentTime.
+              if (stallTimer.current && Math.abs(video.currentTime - stallAt.current) > 0.08) clear(stallTimer)
+              if (showProgress && video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
+            }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-ink-950/35" />
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
@@ -16,15 +16,20 @@ export function TowerPage() {
   const { towerId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { play } = useTransition()
+  const { play, preload } = useTransition()
   const { project, towers, amenities, transitionClips } = useProjectBundle()
   const projectHref = useProjectHref()
   const tower = towers.find((item) => item.id === towerId)
   const lang = langFrom(searchParams)
   // Tower-specific amenities first, then the project-wide ones.
-  const towerAmenities = amenities
-    .filter((item) => item.category === 'exterior' && (!item.towerId || item.towerId === tower?.id))
-    .sort((a, b) => Number(Boolean(b.towerId)) - Number(Boolean(a.towerId)))
+  const resolvedTowerId = tower?.id
+  const towerAmenities = useMemo(
+    () =>
+      amenities
+        .filter((item) => item.category === 'exterior' && (!item.towerId || item.towerId === resolvedTowerId))
+        .sort((a, b) => Number(Boolean(b.towerId)) - Number(Boolean(a.towerId))),
+    [amenities, resolvedTowerId],
+  )
   const unitState = useAsyncData((signal) => loadTowerUnits(tower?.id, signal), [tower?.id])
 
   useEffect(() => {
@@ -35,7 +40,13 @@ export function TowerPage() {
     preloadImage('/media/posters/tower-to-pool.webp')
     preloadImage('/media/posters/master-to-tower-reverse.webp')
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
-  }, [lang, project.name, tower])
+    // Fetch the amenity clips while the visitor reads the panel: a cold 5 MB
+    // download at click time is what made the transition look inconsistent.
+    for (const amenity of towerAmenities.slice(0, 2)) {
+      const clip = findTransitionClip(transitionClips, 'tower', 'amenity', amenity.id)
+      if (clip) preload({ base: clip.videoBase, poster: clip.poster, destination: '', label: clip.label })
+    }
+  }, [lang, preload, project.name, tower, towerAmenities, transitionClips])
 
   if (!tower) {
     return (

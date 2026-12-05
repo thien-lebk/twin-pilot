@@ -167,6 +167,27 @@ test('transition controls are hidden by default', async ({ page }) => {
   await expect(overlay).toHaveCount(0, { timeout: 8_000 })
 })
 
+test('a buffering hiccup does not cut the transition short', async ({ page }) => {
+  await page.goto('/towers/sunstone?lang=en')
+  await page.getByRole('button', { name: /Pool deck in 360/ }).click()
+
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  const video = overlay.locator('video')
+  await video.waitFor()
+  await expect(video).toHaveAttribute('src', /tower-to-pool-1080\.mp4/)
+
+  // A `stalled` event alone must not shorten the clip: the old behaviour closed
+  // the overlay three seconds after it, which is what looked inconsistent.
+  await page.waitForTimeout(700)
+  await video.dispatchEvent('stalled')
+  await page.waitForTimeout(2600)
+  await expect(overlay).toBeVisible()
+
+  await expect(overlay).toHaveCount(0, { timeout: 8_000 })
+  await expect(page).toHaveURL(/\/towers\/sunstone\/amenities\/pool\?lang=en$/)
+})
+
 test('tower back to master plan plays the reverse transition', async ({ page }) => {
   await page.goto('/towers/sunstone')
   await page.locator('section').getByRole('button', { name: 'Master plan' }).click()
