@@ -93,6 +93,7 @@ type ApiBootstrap = {
 type ApiTransitionClip = {
   id: string
   amenityId: string | null
+  towerId: string | null
   fromView: string
   toView: string
   videoBase: string
@@ -324,6 +325,7 @@ export async function fetchProjectBundle(slug: string, signal: AbortSignal): Pro
       (clip): TransitionClip => ({
         id: clip.id,
         amenityId: clip.amenityId ?? null,
+        towerId: clip.towerId ?? null,
         fromView: clip.fromView,
         toView: clip.toView,
         videoBase: apiMediaUrl(clip.videoBase),

@@ -57,16 +57,16 @@
 | API | Fastify 5 + Prisma 6 + PostgreSQL | One typed API for site and studio; Zod validation; OpenAPI |
 | Media | Vercel Blob (private store) | Browser uploads straight to storage; API proxies private reads |
 | Hosting | Vercel — two projects (`frontend`, `backend`) | Independent deploys from one repository |
-| Tests | Vitest (14 unit), Playwright (13 journeys), Vitest on the API (7) | Guards the data contract and the whole journey |
+| Tests | Vitest (19 unit), Playwright (18 journeys), Vitest on the API (11) | Guards the data contract and the whole journey |
 
 ### How content drives the screens
 
 ```
 Country ─┬─ Project ─┬─ Masterplan (image / video / poster)
-         │           ├─ Tower ─── Unit ─── Scene (360° panorama + hotspots)
-         │           ├─ Amenity ─────────── Scene
+         │           ├─ Tower ─── Unit ─── Room ─── Scene (360° panorama + hotspots)
+         │           ├─ Amenity ─────────── Scene (entered from the master plan or a tower)
          │           ├─ ViewFilter (master-plan filter chips)
-         │           └─ TransitionClip (video transitions)
+         │           └─ TransitionClip (video transitions, optional tower / amenity scope)
          ├─ SiteSettings (languages, default project)
          └─ Enquiry (sales leads)
 
@@ -79,9 +79,10 @@ MediaAsset (uploads) · AdminUser / AdminRole / AdminAuditLog
 | Route | Screen |
 |---|---|
 | `/` | Globe: countries, then projects |
-| `/abu-dhabi/:projectSlug` | Master plan (hover, select, filters, video loop) |
+| `/abu-dhabi/:projectSlug` | Master plan (hover, select, filters, video loop, *Exterior views* buttons for the 360°s it can animate — project-wide ones first, plus the selected tower's own) |
 | `/towers/:towerId` | Tower hero, facts, and one button per amenity (tower-specific, then project-wide) |
-| `/towers/:towerId/amenities/:amenityId` | Exterior 360° scene |
+| `/towers/:towerId/amenities/:amenityId` | Exterior 360° scene inside a tower (breadcrumb keeps the tower) |
+| `/abu-dhabi/:projectSlug/amenities/:amenityId` | Project-wide exterior 360° (breadcrumb: project → amenity, back to the master plan) |
 | `/units/:unitId` | Apartment tour (first scene) |
 | `/units/:unitId/tour/:sceneId` | Apartment tour at a specific scene |
 
@@ -143,7 +144,7 @@ Collection URLs are lowercase: `/admin/unit`, `/admin/unit-status-history`, `/ad
 | Scene | `/admin/scene` | A 360° panorama: image, title, caption, hotspot markers |
 | Amenity | `/admin/amenity` | Exterior amenity card and its 360° scene |
 | Masterplan | `/admin/masterplan` | Master-plan render, looping video and poster |
-| Transition Clip | `/admin/transition-clip` | Video transitions between views |
+| Transition Clip | `/admin/transition-clip` | Video transitions between views; scope each one to a tower and/or an exterior 360° |
 | View Filter | `/admin/view-filter` | The filter chips on the master plan |
 | Site Settings | `/admin/site-settings` | Languages, default project |
 | Media Asset | `/admin/media-asset` | Uploaded files and their library entries |
@@ -234,4 +235,30 @@ and cannot be edited or deleted by anyone.
 | Media and uploads | `backend/src/admin/media.ts` |
 | Admin schema published to the CMS | `backend/src/admin/catalog.ts` |
 | Database model | `backend/prisma/schema.prisma` |
-| CMS documentation | `cms.md` |
+| CMS documentation | [CONTENT-GUIDE.md](./CONTENT-GUIDE.md) |
+
+---
+
+## Transition diagnostics
+
+The video between screens logs why it started, played and stopped. In development it is always on; on a
+built site enable it once and reload:
+
+```js
+localStorage.setItem('transition-debug', '1')   // '0' turns it off again
+```
+
+Reproduce the click that looks wrong and copy every line that starts with `[transition]`:
+
+| Reason in `finish` | Meaning |
+|---|---|
+| `ended` | The clip played to the end — normal |
+| `stalled-freeze` | The video really stopped advancing for 3 s |
+| `never-started` | Nothing was playable 4.5 s after the click |
+| `safety-timeout` | Backstop (clip duration + 0.8 s, max 10 s) |
+| `video-error` | The browser rejected the file — check the `code`/`message` in the log |
+| `skip` | Someone pressed Skip |
+
+`start` also prints `skipped: true` when the OS asks for reduced motion or the network reports Save-Data —
+in that case no clip plays on purpose. `dev: false` in the `start` line means the browser is running a
+deployed build, so a local fix may simply not be in it yet.

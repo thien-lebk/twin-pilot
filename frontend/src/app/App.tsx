@@ -54,6 +54,7 @@ export default function App() {
             <Route path="/admin/*" element={<AdminApp />} />
             <Route element={<ProjectDataLayout />}>
               <Route path="/abu-dhabi/:projectSlug" element={<MasterPlanPage />} />
+              <Route path="/abu-dhabi/:projectSlug/amenities/:amenityId" element={<AmenityPage />} />
               <Route path="/towers/:towerId" element={<TowerPage />} />
               <Route path="/towers/:towerId/amenities/:amenityId" element={<AmenityPage />} />
               <Route path="/units/:unitId" element={<UnitTourPage />} />

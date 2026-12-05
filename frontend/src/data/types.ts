@@ -137,6 +137,8 @@ export type TransitionClip = {
   id: string
   /** Set when the clip enters or leaves a specific exterior amenity. */
   amenityId: string | null
+  /** Set when the clip was authored for one tower; null covers every tower. */
+  towerId: string | null
   fromView: string
   toView: string
   videoBase: string

@@ -85,6 +85,51 @@ test('globe map reaches the Makers District project popup and project page', asy
   await expect(page.getByRole('heading', { name: 'The Artery' })).toBeVisible()
 })
 
+test('the master plan offers the exterior views that have a transition', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+
+  const walkPromenade = page.getByRole('button', { name: 'Walk the Promenade' })
+  await expect(walkPromenade).toBeVisible()
+  // The pool deck is a real 360°, but no masterplan → amenity clip enters it yet,
+  // so the panel does not offer a journey that would jump without a transition.
+  await expect(page.getByRole('button', { name: 'Walk the Pool deck' })).toHaveCount(0)
+
+  await walkPromenade.click()
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay).toContainText('Walking the promenade')
+
+  await skipTransition(page)
+  // A project-wide 360° opens on the project, not under a tower it does not belong to.
+  await expect(page).toHaveURL(/\/abu-dhabi\/makers-district\/amenities\/promenade\?lang=en$/)
+  await expect(page.locator('.psv-canvas')).toBeVisible()
+  const crumbs = page.locator('nav[aria-label="Breadcrumb"]')
+  await expect(crumbs).toContainText('The Artery')
+  await expect(crumbs).toContainText('Promenade')
+  await expect(crumbs).not.toContainText('Sunstone')
+})
+
+test('selecting a tower adds its own exterior views to the panel', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+  await expect(page.getByRole('button', { name: 'Walk the Pool deck' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /Sunstone Tower 01/ }).click()
+  const walkPool = page.getByRole('button', { name: 'Walk the Pool deck' })
+  await expect(walkPool).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Walk the Promenade' })).toBeVisible()
+
+  await walkPool.click()
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay).toContainText('Pool deck')
+  await expect(overlay.locator('video')).toHaveAttribute('src', /tower-to-pool-1080\.mp4/)
+
+  await skipTransition(page)
+  // Entered from the tower, so the 360° keeps the tower in its breadcrumb.
+  await expect(page).toHaveURL(/\/towers\/sunstone\/amenities\/pool\?lang=en$/)
+  await expect(page.locator('nav[aria-label="Breadcrumb"]')).toContainText('Sunstone')
+})
+
 test('project URL is directly accessible and browser back returns to discovery', async ({ page }) => {
   await page.goto('/')
   await page.goto(PROJECT_URL)
@@ -186,6 +231,20 @@ test('a buffering hiccup does not cut the transition short', async ({ page }) =>
 
   await expect(overlay).toHaveCount(0, { timeout: 8_000 })
   await expect(page).toHaveURL(/\/towers\/sunstone\/amenities\/pool\?lang=en$/)
+})
+
+test('a tower-scoped entry clip plays for its tower', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+  await page.getByRole('button', { name: /Sunstone Tower 01/ }).click()
+  await page.getByRole('button', { name: 'Explore tower' }).click()
+
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay).toContainText('Entering Sunstone')
+  await expect(overlay.locator('video')).toHaveAttribute('src', /master-to-tower-1080\.mp4/)
+
+  await skipTransition(page)
+  await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
 })
 
 test('tower back to master plan plays the reverse transition', async ({ page }) => {

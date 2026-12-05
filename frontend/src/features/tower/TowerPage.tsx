@@ -37,13 +37,18 @@ export function TowerPage() {
     document.title = `${tower.name} — ${project.name} | IMKAN`
     document.documentElement.lang = lang
     preloadImage('/media/panoramas/pool-2048.webp')
-    preloadImage('/media/posters/tower-to-pool.webp')
-    preloadImage('/media/posters/master-to-tower-reverse.webp')
+    preloadImage(
+      findTransitionClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })?.poster ??
+        '/media/posters/master-to-tower-reverse.webp',
+    )
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
     // Fetch the amenity clips while the visitor reads the panel: a cold 5 MB
     // download at click time is what made the transition look inconsistent.
     for (const amenity of towerAmenities.slice(0, 2)) {
-      const clip = findTransitionClip(transitionClips, 'tower', 'amenity', amenity.id)
+      const clip = findTransitionClip(transitionClips, 'tower', 'amenity', {
+        amenityId: amenity.id,
+        towerId: tower.id,
+      })
       if (clip) preload({ base: clip.videoBase, poster: clip.poster, destination: '', label: clip.label })
     }
   }, [lang, preload, project.name, tower, towerAmenities, transitionClips])
@@ -99,12 +104,15 @@ export function TowerPage() {
       : undefined
 
   const handleMasterPlan = () => {
+    // Same rule as the entry film: this tower's clip first, then the one that
+    // covers every tower, then the bundled reverse film.
+    const clip = findTransitionClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })
     play({
-      base: '/media/transitions/master-to-tower-reverse',
-      poster: '/media/posters/master-to-tower-reverse.webp',
+      base: clip?.videoBase ?? '/media/transitions/master-to-tower-reverse',
+      poster: clip?.poster ?? '/media/posters/master-to-tower-reverse.webp',
       destination: projectHref({ tower: tower.id, lang }),
-      label: 'Back to the master plan',
-      caption: 'Tower view to master plan',
+      label: clip?.label || 'Back to the master plan',
+      caption: clip?.caption ?? 'Tower view to master plan',
       brand: project.name,
     })
   }
@@ -112,7 +120,10 @@ export function TowerPage() {
   const handleAmenity = (amenity: Amenity) => {
     const destination = withLang(`/towers/${tower.id}/amenities/${amenity.id}`, lang)
     // The clip is content: add one in the CMS and this journey starts animating.
-    const clip = findTransitionClip(transitionClips, 'tower', 'amenity', amenity.id)
+    const clip = findTransitionClip(transitionClips, 'tower', 'amenity', {
+      amenityId: amenity.id,
+      towerId: tower.id,
+    })
     if (!clip) {
       navigate(destination)
       return

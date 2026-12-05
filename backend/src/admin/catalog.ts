@@ -62,7 +62,7 @@ const listFields: Record<string, string[]> = {
   Scene: ['title', 'roomId', 'published'],
   Amenity: ['name', 'category', 'sceneId', 'published'],
   Masterplan: ['projectId', 'image', 'published'],
-  TransitionClip: ['label', 'fromView', 'toView', 'published'],
+  TransitionClip: ['label', 'fromView', 'toView', 'towerId', 'amenityId', 'published'],
   ViewFilter: ['label', 'sortOrder', 'published'],
   SiteSettings: ['id', 'defaultLanguage', 'defaultProjectSlug'],
   MediaAsset: ['key', 'mimeType', 'url'],

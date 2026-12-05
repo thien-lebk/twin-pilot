@@ -257,6 +257,7 @@ async function main() {
       {
         id: 'tower-to-pool',
         projectId: project.id,
+        towerId: 'sunstone',
         amenityId: 'pool',
         fromView: 'tower',
         toView: 'amenity',
@@ -269,6 +270,7 @@ async function main() {
       {
         id: 'tower-to-pool-reverse',
         projectId: project.id,
+        towerId: 'sunstone',
         amenityId: 'pool',
         fromView: 'amenity',
         toView: 'tower',
@@ -281,6 +283,7 @@ async function main() {
       {
         id: 'master-to-promenade',
         projectId: project.id,
+        amenityId: 'promenade',
         fromView: 'masterplan',
         toView: 'amenity',
         videoBase: '/media/transitions/master-to-promenade',

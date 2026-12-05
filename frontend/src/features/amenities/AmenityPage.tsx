@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
@@ -8,7 +8,7 @@ import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/pr
 import { findTransitionClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, withLang } from '../../lib/projectRoutes'
+import { amenityHref, langFrom, withLang } from '../../lib/projectRoutes'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 import { AmenitySidebar } from './AmenitySidebar'
 
@@ -20,22 +20,26 @@ export function AmenityPage() {
   const { project, towers, amenities, transitionClips } = useProjectBundle()
   const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
-  const tower = towers.find((item) => item.id === towerId)
+  const tower = towerId ? towers.find((item) => item.id === towerId) : undefined
+  const record = amenities.find((item) => item.id === amenityId)
   // A tower-specific amenity only belongs to that tower; a project amenity
-  // (towerId empty) belongs to every tower of the project.
-  const towerAmenities = amenities.filter((item) => !item.towerId || item.towerId === towerId)
-  const amenity = towerAmenities.find((item) => item.id === amenityId)
+  // (towerId empty) belongs to the project and renders without a tower.
+  const amenity = record && (!record.towerId || record.towerId === towerId) ? record : undefined
+  const misplacedTowerId = !towerId && record?.towerId ? record.towerId : null
+  const towerAmenities = amenities.filter((item) =>
+    tower ? !item.towerId || item.towerId === tower.id : !item.towerId,
+  )
   const sceneState = useAsyncData((signal) => loadAmenityScene(amenity?.id, signal), [amenity?.id])
   const scene = sceneState.data
   const canTour = Boolean(tower && tower.unitIds.length > 0)
   const visibleAmenities = canTour ? towerAmenities : towerAmenities.filter((item) => item.category === 'exterior')
 
   useEffect(() => {
-    if (!tower || !amenity) return
-    document.title = `${amenity.name} — ${tower.name} | IMKAN`
+    if (!amenity) return
+    document.title = `${amenity.name} — ${tower?.name ?? project.name} | IMKAN`
     document.documentElement.lang = lang
     towerAmenities.forEach((item) => preloadImage(item.thumbnail))
-  }, [amenity, lang, tower, towerAmenities])
+  }, [amenity, lang, project.name, tower, towerAmenities])
 
   useEffect(() => {
     if (!tower || !amenity || amenity.category !== 'interior' || !canTour) return
@@ -43,7 +47,17 @@ export function AmenityPage() {
     if (unitId) navigate(withLang(`/units/${unitId}`, lang), { replace: true })
   }, [amenity, canTour, lang, navigate, tower])
 
-  if (!tower || !amenity) {
+  // A tower-bound amenity asked for without its tower belongs under that tower.
+  if (misplacedTowerId && record) {
+    return (
+      <Navigate
+        to={amenityHref({ slug: project.slug, towerId: misplacedTowerId, amenityId: record.id, lang })}
+        replace
+      />
+    )
+  }
+
+  if (!amenity || (towerId && !tower)) {
     return (
       <main className="min-h-[100dvh] bg-ink-950">
         <ErrorState
@@ -82,11 +96,21 @@ export function AmenityPage() {
 
   const handleAmenity = (nextId: string) => {
     if (nextId === '2bhk-tour') {
-      const unitId = tower.unitIds[0]
+      const unitId = tower?.unitIds[0]
       if (unitId) navigate(withLang(`/units/${unitId}`, lang))
       return
     }
-    navigate(withLang(`/towers/${tower.id}/amenities/${nextId}`, lang))
+    // Stay in the context the visitor arrived with: a tower page keeps the tower,
+    // the master plan keeps the project.
+    const next = amenities.find((item) => item.id === nextId)
+    navigate(
+      amenityHref({
+        slug: project.slug,
+        towerId: tower?.id ?? next?.towerId ?? null,
+        amenityId: nextId,
+        lang,
+      }),
+    )
   }
 
   const handleScene = (nextSceneId: string) => {
@@ -98,8 +122,13 @@ export function AmenityPage() {
   // journey simply navigates.
   const leaveTo = (to: 'tower' | 'masterplan') => {
     const destination =
-      to === 'tower' ? withLang(`/towers/${tower.id}`, lang) : projectHref({ tower: tower.id, lang })
-    const clip = findTransitionClip(transitionClips, 'amenity', to, amenity.id)
+      to === 'tower' && tower
+        ? withLang(`/towers/${tower.id}`, lang)
+        : projectHref({ tower: tower?.id ?? null, lang })
+    const clip = findTransitionClip(transitionClips, 'amenity', to, {
+      amenityId: amenity.id,
+      towerId: tower?.id ?? null,
+    })
     if (!clip) {
       navigate(destination)
       return
@@ -117,11 +146,11 @@ export function AmenityPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
-        masterPlanHref={projectHref({ tower: tower.id, lang })}
+        masterPlanHref={projectHref({ tower: tower?.id ?? null, lang })}
         onMasterPlanClick={() => leaveTo('masterplan')}
         crumbs={[
           { label: project.name, onClick: () => leaveTo('masterplan') },
-          { label: tower.name, onClick: () => leaveTo('tower') },
+          ...(tower ? [{ label: tower.name, onClick: () => leaveTo('tower') }] : []),
           { label: amenity.name },
         ]}
       />
@@ -129,12 +158,13 @@ export function AmenityPage() {
       <PanoramaViewer scene={scene} onNavigate={handleScene} controlsClassName="bottom-28 lg:bottom-6" />
 
       <AmenitySidebar
-        towerId={tower.id}
+        backLabel={tower ? 'Tower' : 'Master plan'}
+        backHref={tower ? withLang(`/towers/${tower.id}`, lang) : projectHref({ lang })}
+        onBack={() => leaveTo(tower ? 'tower' : 'masterplan')}
         currentId={amenity.id}
         amenities={visibleAmenities}
         canTour={canTour}
         onSelect={(next) => handleAmenity(next.id)}
-        onBackToTower={() => leaveTo('tower')}
       />
 
       <div className="pointer-events-none absolute right-6 top-28 z-20 hidden text-right lg:block xl:right-10">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
@@ -6,8 +6,8 @@ import type { Tower, ViewTag } from '../../data/types'
 import { useProjectBundle } from '../../lib/projectData'
 import { findTransitionClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
-import { langFrom, withLang } from '../../lib/projectRoutes'
-import { BuildingPanel } from './BuildingPanel'
+import { amenityHref, langFrom, withLang } from '../../lib/projectRoutes'
+import { BuildingPanel, type AmenityLink } from './BuildingPanel'
 import { MasterPlanStage } from './MasterPlanStage'
 import { ViewFilters } from './ViewFilters'
 
@@ -53,22 +53,102 @@ export function MasterPlanPage() {
     document.documentElement.lang = lang
     preloadImage('/media/towers/tower-view-1920.webp')
     preloadImage('/media/cards/pool-card-960.webp')
-    preloadImage('/media/posters/master-to-promenade.webp')
   }, [lang, project.name])
 
   useEffect(() => {
     if (!selected) return
-    preloadImage('/media/posters/master-to-tower.webp')
-  }, [selected])
+    const clip = findTransitionClip(transitionClips, 'masterplan', 'tower', { towerId: selected.id })
+    preloadImage(clip?.poster ?? '/media/posters/master-to-tower.webp')
+  }, [selected, transitionClips])
 
-  const towerTransition = (tower: Tower) => ({
-    base: '/media/transitions/master-to-tower',
-    poster: '/media/posters/master-to-tower.webp',
-    destination: withLang(`/towers/${tower.id}`, lang),
-    label: `Entering ${tower.name}`,
-    caption: 'Master plan to tower view',
-    brand: project.name,
-  })
+  // The entry film is content: a clip authored for this tower wins, a clip
+  // authored for every tower covers the rest, and the bundled film keeps the
+  // journey animated before anything is authored.
+  const towerTransition = (tower: Tower) => {
+    const clip = findTransitionClip(transitionClips, 'masterplan', 'tower', { towerId: tower.id })
+    return {
+      base: clip?.videoBase ?? '/media/transitions/master-to-tower',
+      poster: clip?.poster ?? '/media/posters/master-to-tower.webp',
+      destination: withLang(`/towers/${tower.id}`, lang),
+      label: clip?.label || `Entering ${tower.name}`,
+      caption: clip?.caption ?? 'Master plan to tower view',
+      brand: project.name,
+    }
+  }
+
+  // Every exterior 360° of the project is reachable from here, with or without a
+  // tower selected: the amenity page opens under the amenity's own tower, or the
+  // current / first tower for a project-wide one. A view is only offered when the
+  // master plan has a clip to enter it, so the panel never plays a journey
+  // without its transition.
+  // The film that enters a 360° from here: the plan-level clip first, then — once
+  // a tower is selected — that tower's own tower → amenity clip, which lands the
+  // visitor inside the building they picked.
+  const entryClip = useCallback(
+    (amenityId: string, amenityTowerId: string | null) => {
+      const fromPlan = findTransitionClip(transitionClips, 'masterplan', 'amenity', {
+        amenityId,
+        towerId: amenityTowerId,
+      })
+      if (fromPlan) return { clip: fromPlan, towerId: amenityTowerId }
+      if (!selected) return null
+      const fromTower = findTransitionClip(transitionClips, 'tower', 'amenity', {
+        amenityId,
+        towerId: selected.id,
+      })
+      return fromTower ? { clip: fromTower, towerId: selected.id } : null
+    },
+    [selected, transitionClips],
+  )
+
+  const amenityLinks = useMemo<AmenityLink[]>(
+    () =>
+      amenities
+        .filter((amenity) => amenity.category === 'exterior')
+        .filter((amenity) => !selected || !amenity.towerId || amenity.towerId === selected.id)
+        .sort((a, b) =>
+          selected
+            ? Number(Boolean(b.towerId)) - Number(Boolean(a.towerId))
+            : Number(Boolean(a.towerId)) - Number(Boolean(b.towerId)),
+        )
+        .map((amenity) => ({ id: amenity.id, name: amenity.name, towerId: amenity.towerId }))
+        // Only offer a view this panel can actually animate (§3.10).
+        .filter((link) => entryClip(link.id, link.towerId) !== null),
+    [amenities, entryClip, selected],
+  )
+
+  useEffect(() => {
+    // Warm the clips of the amenities on screen so the first click plays at once.
+    for (const link of amenityLinks.slice(0, 2)) {
+      const entry = entryClip(link.id, link.towerId)
+      if (entry) {
+        preload({ base: entry.clip.videoBase, poster: entry.clip.poster, destination: '', label: entry.clip.label })
+      }
+    }
+  }, [amenityLinks, entryClip, preload])
+
+  const handleAmenity = (link: AmenityLink) => {
+    const entry = entryClip(link.id, link.towerId)
+    const destination = amenityHref({
+      slug: project.slug,
+      towerId: entry?.towerId ?? link.towerId,
+      amenityId: link.id,
+      lang,
+    })
+    if (!entry) {
+      navigate(destination)
+      return
+    }
+    const { clip } = entry
+    play({
+      base: clip.videoBase,
+      poster: clip.poster,
+      destination,
+      label: clip.label || `Walking the ${link.name}`,
+      caption: clip.caption,
+      brand: project.name,
+    })
+  }
 
   const handleExplore = (tower: Tower) => {
     if (tower.websiteUrl) {
@@ -76,37 +156,6 @@ export function MasterPlanPage() {
       return
     }
     play(towerTransition(tower))
-  }
-
-  // The CTA follows whatever exterior amenity the tower actually has; a project
-  // without exterior amenities simply shows no button.
-  const promenade = (() => {
-    const towerId = selected?.id ?? towers[0]?.id
-    if (!towerId) return null
-    const forTower = amenities.filter(
-      (item) => item.category === 'exterior' && (!item.towerId || item.towerId === towerId),
-    )
-    const first = forTower.find((item) => Boolean(item.towerId)) ?? forTower[0]
-    return first ? { id: first.id, name: first.name } : null
-  })()
-
-  const handlePromenade = (amenityId: string) => {
-    const towerId = selected?.id ?? towers[0]?.id
-    if (!towerId) return
-    const destination = withLang(`/towers/${towerId}/amenities/${amenityId}`, lang)
-    const clip = findTransitionClip(transitionClips, 'masterplan', 'amenity', amenityId)
-    if (!clip) {
-      navigate(destination)
-      return
-    }
-    play({
-      base: clip.videoBase,
-      poster: clip.poster,
-      destination,
-      label: clip.label || (promenade ? `Walking the ${promenade.name}` : 'Walking the promenade'),
-      caption: clip.caption,
-      brand: project.name,
-    })
   }
 
   return (
@@ -134,10 +183,10 @@ export function MasterPlanPage() {
         project={project}
         towers={towers}
         selected={selected}
+        amenityLinks={amenityLinks}
         onSelect={(tower) => selectTower(tower.id)}
         onExplore={handleExplore}
-        promenade={promenade}
-        onPromenade={handlePromenade}
+        onAmenity={handleAmenity}
         onClear={clearSelection}
       />
 

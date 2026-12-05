@@ -1,16 +1,17 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { Amenity } from '../../data/types'
 import { ArrowLeft, ArrowUpRight } from '../../components/ui/Icons'
 import { cn } from '../../lib/cn'
-import { langFrom, withLang } from '../../lib/projectRoutes'
 
 type AmenitySidebarProps = {
-  towerId: string
+  /** "Tower" inside a building, "Master plan" for a project-wide exterior. */
+  backLabel: string
+  backHref: string
+  /** Plays the paired return clip; the plain link is the fallback. */
+  onBack: () => void
   currentId: string
   amenities: readonly Amenity[]
   onSelect: (amenity: Amenity) => void
-  /** Plays the amenity → tower clip; falls back to a plain link when not given. */
-  onBackToTower?: () => void
   canTour: boolean
 }
 
@@ -50,9 +51,7 @@ function AmenityRow({ amenity, active, onSelect }: { amenity: Amenity; active: b
   )
 }
 
-export function AmenitySidebar({ towerId, currentId, amenities, onSelect, onBackToTower, canTour }: AmenitySidebarProps) {
-  const [searchParams] = useSearchParams()
-  const lang = langFrom(searchParams)
+export function AmenitySidebar({ backLabel, backHref, onBack, currentId, amenities, onSelect, canTour }: AmenitySidebarProps) {
   const exterior = amenities.filter((amenity) => amenity.category === 'exterior')
   const interior = amenities.filter((amenity) => amenity.category === 'interior')
 
@@ -61,24 +60,14 @@ export function AmenitySidebar({ towerId, currentId, amenities, onSelect, onBack
       <aside className="pointer-events-none absolute left-6 top-28 z-30 hidden w-[268px] lg:block xl:left-10">
         <div className="pointer-events-auto rounded-[1.5rem] border border-white/12 bg-ink-950/68 p-4 shadow-2xl backdrop-blur-2xl">
           <div className="flex items-center justify-between">
-            {onBackToTower ? (
-              <button
-                type="button"
-                onClick={onBackToTower}
-                className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Tower
-              </button>
-            ) : (
-              <Link
-                to={withLang(`/towers/${towerId}`, lang)}
-                className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Tower
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {backLabel}
+            </button>
             <span className="text-[0.55rem] uppercase tracking-[0.14em] text-bone-500">Amenities</span>
           </div>
 
@@ -121,11 +110,11 @@ export function AmenitySidebar({ towerId, currentId, amenities, onSelect, onBack
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 lg:hidden">
         <div className="pointer-events-auto flex gap-2 overflow-x-auto border-t border-white/10 bg-ink-950/72 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl">
           <Link
-            to={withLang(`/towers/${towerId}`, lang)}
+            to={backHref}
             className="grid h-[72px] w-[66px] shrink-0 place-items-center rounded-2xl border border-white/12 bg-white/4 text-[0.55rem] font-semibold uppercase tracking-[0.1em] text-bone-200"
           >
             <ArrowLeft className="mb-1 h-4 w-4" />
-            Tower
+            {backLabel}
           </Link>
           {amenities.map((amenity) => (
             <button

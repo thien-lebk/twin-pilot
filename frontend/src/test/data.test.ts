@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { project, transitionClips, viewFilters } from '../data/project'
 import { allScenes, amenities, exteriorScenes, interiorScenes } from '../data/scenes'
 import { towers } from '../data/towers'
+import type { TransitionClip } from '../data/types'
 import { findSceneRoom, unit2br } from '../data/unit'
 import { makersDistrict, projectFocusViewFor, projectMassing } from '../features/discovery/discoveryData'
 import { projectHref } from '../lib/projectRoutes'
@@ -158,15 +159,58 @@ describe('pilot data integrity', () => {
   })
 
   it('pairs every amenity journey with a clip, and never borrows another amenity’s', () => {
-    const toPool = findTransitionClip(transitionClips, 'tower', 'amenity', 'pool')
+    const toPool = findTransitionClip(transitionClips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'sunstone' })
     expect(toPool?.id).toBe('tower-to-pool')
-    expect(findTransitionClip(transitionClips, 'amenity', 'tower', 'pool')?.id).toBe('tower-to-pool-reverse')
-    expect(findTransitionClip(transitionClips, 'amenity', 'masterplan', 'pool')?.id).toBe('master-to-promenade-reverse')
+    expect(
+      findTransitionClip(transitionClips, 'amenity', 'tower', { amenityId: 'pool', towerId: 'sunstone' })?.id,
+    ).toBe('tower-to-pool-reverse')
+    expect(
+      findTransitionClip(transitionClips, 'amenity', 'masterplan', { amenityId: 'pool' })?.id,
+    ).toBe('master-to-promenade-reverse')
 
-    // A project-wide clip covers every amenity…
-    expect(findTransitionClip(transitionClips, 'masterplan', 'amenity', 'promenade')?.id).toBe('master-to-promenade')
-    // …but an amenity-bound clip never plays for a different amenity.
-    expect(findTransitionClip(transitionClips, 'tower', 'amenity', 'promenade')).toBeNull()
+    // The master plan enters the promenade with its own clip…
+    expect(findTransitionClip(transitionClips, 'masterplan', 'amenity', { amenityId: 'promenade' })?.id).toBe(
+      'master-to-promenade',
+    )
+    // The pool deck is entered from the tower that owns the clip…
+    expect(findTransitionClip(transitionClips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'sunstone' })?.id).toBe(
+      'tower-to-pool',
+    )
+    // …and that clip is not borrowed by another tower.
+    expect(
+      findTransitionClip(transitionClips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'pixel-district' }),
+    ).toBeNull()
+    // …and never reuses it for the pool deck, which has no master-plan entry yet.
+    expect(findTransitionClip(transitionClips, 'masterplan', 'amenity', { amenityId: 'pool' })).toBeNull()
+    expect(findTransitionClip(transitionClips, 'tower', 'amenity', { amenityId: 'promenade' })).toBeNull()
+  })
+
+  it('never plays a tower-bound clip for another tower', () => {
+    const clip = (id: string, fromView: string, toView: string, towerId: string | null, amenityId: string | null) =>
+      ({ id, fromView, toView, towerId, amenityId, videoBase: `/${id}`, poster: `/${id}.webp`, label: id, caption: '' }) satisfies TransitionClip
+
+    const clips = [
+      clip('every-tower-entry', 'masterplan', 'tower', null, null),
+      clip('sunstone-entry', 'masterplan', 'tower', 'sunstone', null),
+      clip('sunstone-pool', 'tower', 'amenity', 'sunstone', 'pool'),
+      clip('every-tower-pool', 'tower', 'amenity', null, 'pool'),
+      clip('cmc-entry', 'masterplan', 'tower', 'cmc-towner', null),
+    ]
+
+    // The tower's own film wins…
+    expect(findTransitionClip(clips, 'masterplan', 'tower', { towerId: 'sunstone' })?.id).toBe('sunstone-entry')
+    expect(findTransitionClip(clips, 'masterplan', 'tower', { towerId: 'cmc-towner' })?.id).toBe('cmc-entry')
+    // …a tower without one falls back to the film that covers every tower…
+    expect(findTransitionClip(clips, 'masterplan', 'tower', { towerId: 'pixel-district' })?.id).toBe(
+      'every-tower-entry',
+    )
+    // …and another tower's film is never borrowed by an amenity journey.
+    expect(findTransitionClip(clips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'sunstone' })?.id).toBe(
+      'sunstone-pool',
+    )
+    expect(findTransitionClip(clips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'cmc-towner' })?.id).toBe(
+      'every-tower-pool',
+    )
   })
 
   it('keeps the exterior scenes restricted to the two supplied amenities', () => {

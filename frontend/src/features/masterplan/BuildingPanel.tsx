@@ -11,15 +11,22 @@ const viewLabels: Record<ViewTag, string> = {
   heritage: 'Heritage museum',
 }
 
+/** An exterior 360° that can be entered straight from the master plan. */
+export type AmenityLink = {
+  id: string
+  name: string
+  /** The amenity's own tower; null for a project-wide 360° that opens on its own. */
+  towerId: string | null
+}
+
 type BuildingPanelProps = {
   project: Project
   towers: readonly Tower[]
   selected: Tower | null
+  amenityLinks: readonly AmenityLink[]
   onSelect: (tower: Tower) => void
   onExplore: (tower: Tower) => void
-  /** First exterior amenity of the selected tower; hidden when the project has none. */
-  promenade: { id: string; name: string } | null
-  onPromenade: (amenityId: string) => void
+  onAmenity: (link: AmenityLink) => void
   onClear: () => void
 }
 
@@ -36,10 +43,10 @@ export function BuildingPanel({
   project,
   towers,
   selected,
+  amenityLinks,
   onSelect,
   onExplore,
-  promenade,
-  onPromenade,
+  onAmenity,
   onClear,
 }: BuildingPanelProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -52,8 +59,8 @@ export function BuildingPanel({
     <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:inset-y-0 lg:left-0 lg:right-auto lg:items-center lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
       <div
         className={cn(
-          'pointer-events-auto w-full rounded-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl lg:max-h-[calc(100dvh-10rem)] lg:w-[380px] lg:p-7',
-          mobileOpen ? 'panel-scroll max-h-[70dvh] overflow-y-auto' : 'max-h-none',
+          'panel-scroll pointer-events-auto w-full overflow-y-auto rounded-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl lg:max-h-[calc(100dvh-10rem)] lg:w-[380px] lg:p-7',
+          mobileOpen ? 'max-h-[70dvh]' : 'max-h-none',
         )}
       >
         <button
@@ -164,20 +171,34 @@ export function BuildingPanel({
                       Explore tower
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-                    {promenade ? (
-                      <Button
-                        variant="secondary"
-                        size="md"
-                        onClick={() => onPromenade(promenade.id)}
-                        className="w-full justify-between"
-                      >
-                        <span className="flex items-center gap-2">
-                          <MapIcon className="h-4 w-4" />
-                          Walk the {promenade.name}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Button>
-                    ) : null}
+                    {amenityLinks.map((link, index) =>
+                      index === 0 ? (
+                        <Button
+                          key={link.id}
+                          variant="secondary"
+                          size="md"
+                          onClick={() => onAmenity(link)}
+                          className="w-full justify-between"
+                        >
+                          <span className="flex items-center gap-2">
+                            <MapIcon className="h-4 w-4" />
+                            Walk the {link.name}
+                          </span>
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <Button
+                          key={link.id}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onAmenity(link)}
+                          className="w-full justify-between px-1"
+                        >
+                          <span>Walk the {link.name}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Button>
+                      ),
+                    )}
                   </>
                 )}
               </div>
@@ -223,8 +244,37 @@ export function BuildingPanel({
                   </button>
                 ))}
               </div>
+
+              {/* The exterior 360°s belong to the project, so they can be entered
+                  before any tower is selected. */}
+              {amenityLinks.length > 0 ? (
+                <div className="mt-6 border-t border-white/10 pt-4">
+                  <div className="flex items-center justify-between">
+                    <p className="eyebrow">Exterior views</p>
+                    <span className="text-[0.55rem] uppercase tracking-[0.14em] text-bone-500">360°</span>
+                  </div>
+                  <div className="mt-3 flex flex-col gap-2">
+                    {amenityLinks.map((link) => (
+                      <Button
+                        key={link.id}
+                        variant="secondary"
+                        size="md"
+                        onClick={() => onAmenity(link)}
+                        className="w-full justify-between"
+                      >
+                        <span className="flex items-center gap-2">
+                          <MapIcon className="h-4 w-4" />
+                          Walk the {link.name}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           )}
+
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[0.56rem] uppercase tracking-[0.16em] text-bone-500">
             <span>{project.coordinates}</span>

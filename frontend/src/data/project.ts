@@ -29,13 +29,15 @@ export const masterplan = {
 
 /**
  * Camera moves between screens. `amenityId` ties a pair to the exterior amenity
- * it enters or leaves, so the tower and the master plan can look up their own
- * clip instead of hardcoding a video path.
+ * it enters or leaves and `towerId` ties it to one tower, so the tower and the
+ * master plan can look up their own clip instead of hardcoding a video path.
+ * `null` in either field means the clip covers every amenity / tower.
  */
 export const transitionClips: readonly TransitionClip[] = [
   {
     id: 'master-to-tower',
     amenityId: null,
+    towerId: null,
     fromView: 'masterplan',
     toView: 'tower',
     videoBase: '/media/transitions/master-to-tower',
@@ -44,8 +46,22 @@ export const transitionClips: readonly TransitionClip[] = [
     caption: 'Master plan to tower view',
   },
   {
+    // Same film as the project-wide entry, scoped to one tower: the CMS field
+    // that keeps a building's film from playing for another building.
+    id: 'master-to-tower-sunstone',
+    amenityId: null,
+    towerId: 'sunstone',
+    fromView: 'masterplan',
+    toView: 'tower',
+    videoBase: '/media/transitions/master-to-tower',
+    poster: '/media/posters/master-to-tower.webp',
+    label: 'Entering Sunstone',
+    caption: 'Master plan to Sunstone',
+  },
+  {
     id: 'master-to-tower-reverse',
     amenityId: null,
+    towerId: null,
     fromView: 'tower',
     toView: 'masterplan',
     videoBase: '/media/transitions/master-to-tower-reverse',
@@ -56,6 +72,7 @@ export const transitionClips: readonly TransitionClip[] = [
   {
     id: 'tower-to-pool',
     amenityId: 'pool',
+    towerId: 'sunstone',
     fromView: 'tower',
     toView: 'amenity',
     videoBase: '/media/transitions/tower-to-pool',
@@ -66,6 +83,7 @@ export const transitionClips: readonly TransitionClip[] = [
   {
     id: 'tower-to-pool-reverse',
     amenityId: 'pool',
+    towerId: 'sunstone',
     fromView: 'amenity',
     toView: 'tower',
     videoBase: '/media/transitions/tower-to-pool-reverse',
@@ -75,7 +93,8 @@ export const transitionClips: readonly TransitionClip[] = [
   },
   {
     id: 'master-to-promenade',
-    amenityId: null,
+    amenityId: 'promenade',
+    towerId: null,
     fromView: 'masterplan',
     toView: 'amenity',
     videoBase: '/media/transitions/master-to-promenade',
@@ -86,6 +105,7 @@ export const transitionClips: readonly TransitionClip[] = [
   {
     id: 'master-to-promenade-reverse',
     amenityId: null,
+    towerId: null,
     fromView: 'amenity',
     toView: 'masterplan',
     videoBase: '/media/transitions/master-to-promenade-reverse',

@@ -1,7 +1,7 @@
 # Content Guide — creating and connecting everything in the CMS
 
 **Audience:** whoever sets up project content in `/admin`
-**Companion:** `DEMO-GUIDE.md` (architecture + demo script) and `cms.md` (how the studio works)
+**Companion:** [DEMO-GUIDE.md](./DEMO-GUIDE.md) (architecture, demo script, transition diagnostics)
 
 This document answers two questions: **how do I create each record**, and **how do the records relate
 to each other** so the public site renders correctly.
@@ -39,6 +39,7 @@ to each other** so the public site renders correctly.
                         └──────────────┘
 
   Amenity ─────▶ projectId (always) + towerId (optional: that tower only, empty = every tower)
+  TransitionClip ▶ projectId + towerId + amenityId (all optional: empty = every tower / every 360°)
   ViewFilter ──▶ the filter chips on the master plan (Tower.views stores their ids)
   MediaAsset ──▶ the upload library every image/video field can pick from
   SiteSettings ─▶ languages and the default project (one record, id = "default")
@@ -163,12 +164,30 @@ An exterior attraction (pool deck, promenade) and the 360° scene it opens.
 | set to a tower | Available **only on that tower** — useful for a clubhouse, a private deck, a tower-specific courtyard |
 
 The tower page lists the tower's own amenities first, then the project-wide ones, each as a button
-("Pool deck in 360°"). The master plan's *Walk the …* button follows the same list for the selected
-tower. Nothing is hardcoded any more: a new amenity appears as soon as it is published.
+("Pool deck in 360°"). The **master plan** has an *Exterior views* block under the tower list with a
+*Walk the …* button per exterior amenity, and the same buttons stay on screen once a tower is selected
+— so a visitor can enter a 360° without picking a tower first.
+
+The block is **clip-gated** — it never offers a journey that would jump without its video (§3.10):
+
+| Panel state | A 360° is listed when a clip exists for | Film that plays |
+|---|---|---|
+| No tower selected | `masterplan → amenity` | the plan-level clip |
+| Tower selected | `masterplan → amenity` **or** that tower's `tower → amenity` | the plan-level clip, else the tower's |
+
+So publishing a 360° means: the amenity, the clip that enters it, and — to also offer it from a
+building — that tower's `tower → amenity` clip. The tower page is unaffected: it lists every exterior
+amenity of the tower.
+
+Where a 360° opens follows the film that entered it: the plan-level clip keeps the amenity's own
+ownership — a **tower-bound** amenity opens at `/towers/<tower>/amenities/<id>` (breadcrumb *Project /
+Tower / Amenity*, *Tower* back button) and a **project-wide** one at
+`/abu-dhabi/<project>/amenities/<id>` (breadcrumb *Project / Amenity*, *Master plan* back button). A
+view entered with a tower's own clip opens under that tower, so the visitor can walk back into it.
 
 | Field | R | What it does |
 |---|---|---|
-| Id | R | Used in the URL `/towers/<tower>/amenities/<id>` |
+| Id | R | Used in the URL: `/towers/<tower>/amenities/<id>` when it belongs to a tower, `/abu-dhabi/<project>/amenities/<id>` when it is project-wide |
 | Project Id | R | Which project's towers offer it |
 | Tower Id | – | Empty = all towers of the project; set = only that tower |
 | Name | R | Button label, page heading and card title |
@@ -276,7 +295,8 @@ matching clip exists** — with no clip it navigates straight away.
 |---|---|---|
 | Id | R | Referenced in code when a transition plays |
 | Project Id | – | Which project it belongs to (empty = every project) |
-| Amenity Id | – | Ties the clip to one exterior amenity. Empty = the clip serves **every** amenity of that journey |
+| Tower Id | – | Ties the clip to **one tower**: a film authored for Sunstone never plays when CMC Tower is selected. Empty = the clip serves every tower |
+| Amenity Id | – | Ties the clip to **one exterior 360°** (pool deck, promenade…). Empty = every amenity of that journey |
 | From View / To View | R | Dropdown: `masterplan`, `tower`, `amenity`, `unit` |
 | Video Base | R | Path without extension, e.g. `/media/transitions/master-to-tower` (the player appends `-1080.mp4` / `-720.mp4`) |
 | Poster | R | First-frame image |
@@ -284,20 +304,49 @@ matching clip exists** — with no clip it navigates straight away.
 | Sort Order | – | – |
 | Published | – | – |
 
+#### Which clip plays
+
+Each journey asks for a clip by *From View → To View* plus the tower and the amenity it carries, and
+the **most specific** match wins. A clip bound to a tower or an amenity is never borrowed by another one:
+
+1. tower **and** amenity match
+2. amenity match — a pool-deck film
+3. tower match — a building entry film
+4. both empty — a project-wide film
+
+| Journey | Scope it carries | Clip that plays |
+|---|---|---|
+| Master plan → tower (selected) | tower | that tower's clip → any-tower clip → bundled `master-to-tower` |
+| Master plan → exterior 360° | amenity + the tower the 360° belongs to | amenity+tower clip → amenity clip → tower clip → project-wide clip → no clip |
+| Tower → exterior 360° | amenity + tower | as above |
+| Exterior 360° → tower / master plan | amenity + tower | as above |
+
+**One film or one per view?** Leave *Tower Id* and *Amenity Id* empty when the same film works
+everywhere; fill them in when each building or each 360° has its own film. Anything unmatched simply
+navigates without a video, so a half-authored set never shows the wrong building.
+
 The six clips the pilot ships with — every journey has a return leg:
 
-| Journey | Clip | Amenity |
-|---|---|---|
-| Master plan → tower | `master-to-tower` | – |
-| Tower → master plan | `master-to-tower-reverse` | – |
-| Master plan → exterior 360° | `master-to-promenade` | – (any amenity) |
-| Exterior 360° → master plan | `master-to-promenade-reverse` | – (any amenity) |
-| Tower → pool deck | `tower-to-pool` | `pool` |
-| Pool deck → tower | `tower-to-pool-reverse` | `pool` |
+| Journey | Clip | Tower | Amenity |
+|---|---|---|---|
+| Master plan → tower | `master-to-tower` | – | – |
+| Tower → master plan | `master-to-tower-reverse` | – | – |
+| Master plan → promenade 360° | `master-to-promenade` | – | `promenade` |
+| 360° → master plan | `master-to-promenade-reverse` | – | – |
+| Tower → pool deck | `tower-to-pool` | `sunstone` | `pool` |
+| Pool deck → tower | `tower-to-pool-reverse` | `sunstone` | `pool` |
 
-A clip bound to an amenity also wins over a project-wide one for that amenity, and an amenity-bound
-clip never plays for a different amenity. The reverse renders come from the media pipeline
-(`npm run media` reverses every forward clip).
+Because the master plan only offers exterior views it can animate (§3.5), the shipped data shows
+**Walk the Promenade** before a tower is picked — only `master-to-promenade` enters a 360° from the
+plan — and adds **Walk the Pool deck** once Sunstone is selected, because `tower-to-pool` is scoped to
+that tower. Selecting a tower therefore never invents a journey; it only unlocks the ones that tower
+owns.
+
+A **return** clip should stay unbound: `master-to-promenade-reverse` has no tower and no amenity, so
+every exterior 360° can walk back to the plan with it. Bind its *Amenity Id* and the pool deck loses
+its return video — only the promenade would match.
+
+The reverse renders come from the media pipeline (`npm run media` reverses every forward clip).
 
 The transitions never block the visitor: a clip that cannot start within ~4.5 s is skipped, and one that
 freezes mid-play is closed 3 s after the freeze. Buffering alone never shortens a clip that is still
@@ -407,6 +456,7 @@ than a blank wall.
 | Filter chips | `ViewFilter.label` (ids matched against `Tower.views`) |
 | Tower page hero and facts | `Tower.heroImage`, `name`, `code`, `floors`, `availableUnits`, `handover`, `description` |
 | Tower page residence buttons | one button per published unit of the tower, labelled `<Unit.type> · <Unit.floor>` (see §3.7) |
+| Master plan *Exterior views* | every published exterior `Amenity` of the project that has a matching `masterplan → amenity` clip, with the tower it opens under |
 | Tower page amenity buttons | `Amenity.name` of the tower's own amenities plus the project-wide ones (see §3.5) |
 | Exterior 360° page | `Amenity.sceneId` → `Scene.src`, `title`, `caption`, `hotspots` |
 | Apartment panel | `Unit.code`, `type`, `floor`, `bedrooms`, `bathrooms`, `parking`, areas, `views`, `price`, `currency`, `status` |
@@ -414,7 +464,7 @@ than a blank wall.
 | Floor-plan modal | `Unit.planImage`, `planAspect`, and the `Room` plan positions |
 | 360° tour | `Unit.scenes`, `Unit.firstSceneId` and every scene a room lists → `Scene` records; opens at `Scene` default view |
 | "Views in <room>" thumbnails | the room's `Scene Ids` in their stored order |
-| Transition videos | `TransitionClip` rows: `videoBase`, `poster`, `label`, matched by From/To View + Amenity Id (§3.10) |
+| Transition videos | `TransitionClip` rows: `videoBase`, `poster`, `label`, matched by From/To View + Tower Id + Amenity Id (§3.10) |
 
 ---
 

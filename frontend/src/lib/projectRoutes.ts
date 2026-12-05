@@ -15,6 +15,24 @@ export function projectHref({ slug, tower, lang = DEFAULT_LANG }: ProjectHrefOpt
   return `/abu-dhabi/${slug || PROJECT_SLUG}?${params.toString()}`
 }
 
+type AmenityHrefOptions = {
+  slug?: string | null
+  towerId?: string | null
+  amenityId: string
+  lang?: string | null
+}
+
+/**
+ * A tower-bound amenity always opens under its tower. A project amenity opens on
+ * its own, so the breadcrumb never claims a building that does not own it.
+ */
+export function amenityHref({ slug, towerId, amenityId, lang = DEFAULT_LANG }: AmenityHrefOptions): string {
+  const path = towerId
+    ? `/towers/${towerId}/amenities/${amenityId}`
+    : `/abu-dhabi/${slug || PROJECT_SLUG}/amenities/${amenityId}`
+  return withLang(path, lang || DEFAULT_LANG)
+}
+
 export function langFrom(searchParams: URLSearchParams): string {
   return searchParams.get('lang') || DEFAULT_LANG
 }
