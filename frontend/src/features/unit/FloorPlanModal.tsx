@@ -1,5 +1,6 @@
 import { Modal } from '../../components/ui/Modal'
 import type { Unit } from '../../data/types'
+import { PlanFrame } from './PlanFrame'
 
 type FloorPlanModalProps = {
   open: boolean
@@ -19,8 +20,12 @@ export function FloorPlanModal({ open, unit, onClose, onSelectRoom }: FloorPlanM
     >
       <div className="grid gap-6 p-5 lg:grid-cols-[1fr_240px] lg:p-7">
         <div className="flex items-center justify-center rounded-2xl bg-bone-50 p-3">
-          <div className="relative w-full max-w-[560px]" style={{ aspectRatio: unit.planAspect }}>
-            <img src={unit.planImage} alt={`${unit.type} floor plan`} className="h-full w-full object-contain" />
+          <PlanFrame
+            src={unit.planImage}
+            alt={`${unit.type} floor plan`}
+            aspect={unit.planAspect}
+            className="w-full max-w-[560px]"
+          >
             {unit.rooms.map((room) => (
               <button
                 key={room.id}
@@ -41,7 +46,7 @@ export function FloorPlanModal({ open, unit, onClose, onSelectRoom }: FloorPlanM
                 </span>
               </button>
             ))}
-          </div>
+          </PlanFrame>
         </div>
 
         <div>

@@ -217,7 +217,7 @@ Every published unit of a tower becomes one button on the tower page — *Explor
 | Saleable / Balcony / Total Area | R | Area row (m²) |
 | Views | – | Chips from a fixed list; shown as tags on the apartment panel |
 | Plan Image | R | **The floor plan the rooms are placed on** |
-| Plan Aspect | R | Plan width ÷ height (e.g. `0.7064` for 7017 × 9933). Keeps the plan from stretching |
+| Plan Aspect | R | Plan width ÷ height (e.g. `0.7064` for 7017 × 9933). Only reserves the box before the image loads — the plan and the room markers always follow the image's real ratio |
 | Rooms | – | Room markers on the plan — see §4.3 |
 | Scenes | – | Checkbox list: which 360° scenes belong to this apartment |
 | First Scene Id | R | Dropdown of **this unit's** scenes: the one the 360° tour opens on. Empty until you tick a scene; if it points at a scene you later remove, the tour falls back to the first scene in the list |
@@ -320,9 +320,13 @@ Rooms are markers on the **unit plan image**, each linked to one or more scenes.
 
 1. Make sure **Plan Image** is set first — the editor draws on it.
 2. Fill the **New room** card: **Label** (`Living`), **Short label** (`Living`), and tick the **scenes** that belong to it.
-3. Press **Place a room**, then click the room on the plan.
+3. Press **Place a room**, then click the room on the plan. The click is measured against the image itself — the
+   same 0–1 frame the public navigator, floor-plan modal and apartment panel use — so a marker lands in the
+   same spot everywhere.
 4. Or click the plan directly for a quick room and complete its details afterwards.
-5. Drag a marker to reposition. `Repeat` and the delete button sit on each room row.
+5. Click a marker on the plan to open its row — the room list scrolls to that room, so the fields on
+   screen are always the ones you clicked. Drag a marker to reposition it; `Repeat` and the delete
+   button sit on each room row.
 
 Each room stores: `id` (slug of the label), `label`, `shortLabel`, `sceneIds`, and
 `planHotspot { x, y, label }` where x/y are fractions of the plan (0–1).

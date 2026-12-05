@@ -1,4 +1,5 @@
 import { findSceneRoom } from '../../data/unit'
+import { PlanFrame } from './PlanFrame'
 import type { Scene, Unit } from '../../data/types'
 import { cn } from '../../lib/cn'
 
@@ -40,9 +41,12 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
         </div>
         <p className="mt-0.5 text-[0.5rem] text-bone-500 sm:text-[0.56rem]">Tap a room to move</p>
 
-        <div className="relative mt-2 overflow-hidden rounded-xl bg-bone-50" style={{ aspectRatio: unit.planAspect }}>
-          <img src={unit.planImage} alt="" className="absolute inset-0 h-full w-full object-contain" />
-
+        <PlanFrame
+          src={unit.planImage}
+          alt={`${unit.type} floor plan`}
+          aspect={unit.planAspect}
+          className="mt-2 overflow-hidden rounded-xl bg-bone-50"
+        >
           {unit.rooms.map((room) => {
             const active = room.id === currentRoom?.id
             const empty = room.sceneIds.length === 0
@@ -97,7 +101,7 @@ export function UnitNavigator({ unit, scene, yaw, onSelect }: UnitNavigatorProps
           <span className="pointer-events-none absolute left-1.5 top-1.5 text-[0.45rem] font-semibold uppercase tracking-[0.14em] text-ink-700/60">
             Plan
           </span>
-        </div>
+        </PlanFrame>
 
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="truncate text-[0.52rem] font-medium text-bone-100 sm:text-[0.6rem]">

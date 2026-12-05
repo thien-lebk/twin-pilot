@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Notice, inputClass, labelClass } from '../ui'
 
@@ -62,10 +62,30 @@ function ScenePicker({ selected, options, onChange, disabled }: {
 export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabled }: Props) {
   const rooms = useMemo(() => normalize(value), [value])
   const surfaceRef = useRef<HTMLDivElement | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([])
   const [dragging, setDragging] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [draft, setDraft] = useState(emptyDraft)
   const [placing, setPlacing] = useState(false)
+
+  // Clicking a marker on the plan selects that room; scroll its row into view so
+  // the fields being edited are the ones on screen. Only the list scrolls — the
+  // page itself stays where it is.
+  useEffect(() => {
+    if (selected === null) return
+    const list = listRef.current
+    const row = rowRefs.current[selected]
+    if (!list || !row) return
+    const listBox = list.getBoundingClientRect()
+    const rowBox = row.getBoundingClientRect()
+    const margin = 8
+    if (rowBox.top < listBox.top) {
+      list.scrollTo({ top: list.scrollTop + rowBox.top - listBox.top - margin, behavior: 'smooth' })
+    } else if (rowBox.bottom > listBox.bottom) {
+      list.scrollTo({ top: list.scrollTop + rowBox.bottom - listBox.bottom + margin, behavior: 'smooth' })
+    }
+  }, [selected])
 
   const pointFromEvent = (event: ReactPointerEvent) => {
     const surface = surfaceRef.current
@@ -135,40 +155,51 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
 
         {image ? (
           <div
-            ref={surfaceRef}
-            onPointerDown={addRoom}
-            onPointerMove={movePoint}
-            onPointerUp={() => setDragging(null)}
-            onPointerLeave={() => setDragging(null)}
-            className={`relative max-h-[520px] select-none overflow-hidden rounded-2xl border border-white/12 bg-ink-950 ${
+            className={`max-h-[520px] overflow-hidden rounded-2xl border border-white/12 bg-ink-950 ${
               placing ? 'ring-2 ring-brand-500' : ''
-            } cursor-crosshair`}
+            }`}
           >
-            <img src={image} alt="Floor plan" className="mx-auto block max-h-[520px] w-auto" draggable={false} />
-            {rooms.map((room, index) => {
-              const x = Number(room.planHotspot?.x ?? 0)
-              const y = Number(room.planHotspot?.y ?? 0)
-              return (
-                <button
-                  key={room.id}
-                  type="button"
-                  onPointerDown={(event) => {
-                    event.stopPropagation()
-                    if (disabled) return
-                    setSelected(index)
-                    setDragging(index)
-                  }}
-                  style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-1 text-[0.6rem] font-semibold shadow-lg ${
-                    selected === index
-                      ? 'border-white bg-brand-500 text-white'
-                      : 'border-white/60 bg-ink-950/85 text-bone-100'
-                  }`}
-                >
-                  {room.shortLabel || room.label}
-                </button>
-              )
-            })}
+            {/* The measured surface is the image itself, so a click and every
+                marker use the same 0–1 frame as the public floor plan. */}
+            <div
+              ref={surfaceRef}
+              onPointerDown={addRoom}
+              onPointerMove={movePoint}
+              onPointerUp={() => setDragging(null)}
+              onPointerLeave={() => setDragging(null)}
+              className="relative mx-auto w-fit cursor-crosshair select-none"
+            >
+              <img
+                src={image}
+                alt="Floor plan"
+                className="block max-h-[520px] w-auto max-w-full"
+                draggable={false}
+              />
+              {rooms.map((room, index) => {
+                const x = Number(room.planHotspot?.x ?? 0)
+                const y = Number(room.planHotspot?.y ?? 0)
+                return (
+                  <button
+                    key={room.id}
+                    type="button"
+                    onPointerDown={(event) => {
+                      event.stopPropagation()
+                      if (disabled) return
+                      setSelected(index)
+                      setDragging(index)
+                    }}
+                    style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-1 text-[0.6rem] font-semibold shadow-lg ${
+                      selected === index
+                        ? 'border-white bg-brand-500 text-white'
+                        : 'border-white/60 bg-ink-950/85 text-bone-100'
+                    }`}
+                  >
+                    {room.shortLabel || room.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         ) : (
           <Notice tone="info">Set a floor plan image to place room hotspots.</Notice>
@@ -179,7 +210,7 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
         </p>
       </div>
 
-      <div className="max-h-[620px] space-y-2 overflow-y-auto pr-1 text-xs">
+      <div ref={listRef} className="max-h-[620px] space-y-2 overflow-y-auto pr-1 text-xs">
         <div className={`rounded-xl border p-3 ${placing ? 'border-brand-400/60 bg-white/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}>
           <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-bone-400">New room</p>
           <label className="mt-2 block">
@@ -219,6 +250,9 @@ export function RoomHotspotEditor({ value, onChange, image, sceneOptions, disabl
         {rooms.map((room, index) => (
           <div
             key={room.id}
+            ref={(element) => {
+              rowRefs.current[index] = element
+            }}
             className={`rounded-xl border p-3 ${selected === index ? 'border-brand-400/60 bg-white/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}
           >
             <div className="flex items-center justify-between gap-2">
