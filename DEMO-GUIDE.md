@@ -262,6 +262,10 @@ Reproduce the click that looks wrong and copy every line that starts with `[tran
 | `skip-no-picture` | The poster and clip both took over 2.5 s, so the visitor was moved on without the video (slow link) |
 | `cover-shown` | The transition cover went up — the poster could already paint, so no empty frame appeared |
 
+While the first frame is loading, the screen being left dims and softens
+(`html[data-transition-pending] #root` in `index.css`, 220 ms) so the tap always has an answer,
+however fast the clip arrives.
+
 `start` also prints `skipped: true` when the OS asks for reduced motion or the network reports Save-Data —
 in that case no clip plays on purpose. `dev: false` in the `start` line means the browser is running a
 deployed build, so a local fix may simply not be in it yet.

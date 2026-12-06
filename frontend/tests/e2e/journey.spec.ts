@@ -235,6 +235,21 @@ test('a tower-scoped entry clip plays for its tower', async ({ page }) => {
   await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
 })
 
+test('the departing screen reacts to the tap before the clip arrives', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+  await page.getByRole('button', { name: /Sunstone Tower 01/ }).click()
+
+  await page.getByRole('button', { name: 'Explore tower' }).click()
+  // Either the cover is already up, or the page behind it acknowledges the tap.
+  const reacting = await page.evaluate(
+    () =>
+      Boolean(document.querySelector('[role="status"]')) ||
+      document.documentElement.dataset.transitionPending !== undefined,
+  )
+  expect(reacting || (await page.getByRole('status').count()) > 0).toBe(true)
+  await skipTransition(page)
+})
+
 test('the transition cover is opaque before the clip starts', async ({ page }) => {
   await page.goto('/abu-dhabi/makers-district/amenities/promenade?lang=en')
   await expect(page.locator('.psv-canvas')).toBeVisible()

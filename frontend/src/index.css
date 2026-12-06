@@ -93,6 +93,29 @@
   line-height: 0.98;
 }
 
+@layer base {
+  /* Set by the transition provider the instant a clip is requested: the screen
+     the visitor is leaving acknowledges the tap while the cover gets its first
+     frame. Without it the page sits still for the poster/clip to arrive. */
+  html[data-transition-pending] #root {
+    opacity: 0.38;
+    transform: scale(0.985);
+    filter: blur(1.5px);
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease,
+      filter 220ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-transition-pending] #root {
+      transform: none;
+      filter: none;
+      transition: opacity 120ms linear;
+    }
+  }
+}
+
 @layer components {
   .media-cover {
     width: 100%;

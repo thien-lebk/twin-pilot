@@ -78,6 +78,7 @@ export function TransitionProvider({
       return
     }
     activeRef.current = false
+    delete document.documentElement.dataset.transitionPending
     debug('finish', { reason, at: elapsed(), ...videoState(lastVideo.current) })
     clear(startTimer)
     clear(stallTimer)
@@ -122,6 +123,14 @@ export function TransitionProvider({
     [finish],
   )
 
+  // The departing screen acknowledges the tap immediately, so a 300 ms wait for
+  // the first frame never looks like a dead click.
+  const markPending = (pending: boolean) => {
+    if (typeof document === 'undefined') return
+    if (pending) document.documentElement.dataset.transitionPending = ''
+    else delete document.documentElement.dataset.transitionPending
+  }
+
   const play = useCallback(
     (next: TransitionRequest) => {
       startedAt.current = performance.now()
@@ -146,6 +155,7 @@ export function TransitionProvider({
         navigate(next.destination)
         return
       }
+      markPending(true)
       // Warm the clip while the poster decodes: the cover is revealed only once
       // there is a picture to put on it, so the visitor never sees a black frame.
       const warm = preloadVideo(videoSource(next.base))
@@ -158,6 +168,7 @@ export function TransitionProvider({
         revealed = true
         // A newer click superseded this one while the poster was decoding.
         if (token !== revealToken.current) return
+        markPending(false)
         activeRef.current = true
         setClosing(false)
         setProgress(0)
@@ -202,6 +213,7 @@ export function TransitionProvider({
         revealed = true
         if (token !== revealToken.current) return
         debug('skip-no-picture', { at: elapsed(), base: next.base })
+        markPending(false)
         navigate(next.destination)
       }, 2500)
     },
@@ -218,6 +230,7 @@ export function TransitionProvider({
     return () => {
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
       if (safetyTimer.current) window.clearTimeout(safetyTimer.current)
+      delete document.documentElement.dataset.transitionPending
     }
   }, [])
 
