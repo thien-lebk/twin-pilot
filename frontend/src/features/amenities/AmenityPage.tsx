@@ -5,7 +5,7 @@ import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/projectData'
-import { findTransitionClip } from '../../lib/transitionClips'
+import { findTransitionClip, isVideoBase } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { amenityHref, langFrom, withLang } from '../../lib/projectRoutes'
@@ -16,7 +16,7 @@ export function AmenityPage() {
   const { towerId, amenityId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { play } = useTransition()
+  const { play, preload } = useTransition()
   const { project, towers, amenities, transitionClips } = useProjectBundle()
   const projectHref = useProjectHref()
   const lang = langFrom(searchParams)
@@ -40,6 +40,19 @@ export function AmenityPage() {
     document.documentElement.lang = lang
     towerAmenities.forEach((item) => preloadImage(item.thumbnail))
   }, [amenity, lang, project.name, tower, towerAmenities])
+
+  useEffect(() => {
+    // Warm the clip that leaves this 360°: a cold 5 MB download at click time is
+    // what made the cover sit blank before the film started.
+    if (!amenity) return
+    const clip = findTransitionClip(transitionClips, 'amenity', 'masterplan', {
+      amenityId: amenity.id,
+      towerId: tower?.id ?? null,
+    })
+    if (clip && isVideoBase(clip.videoBase)) {
+      preload({ base: clip.videoBase, poster: clip.poster, destination: '', label: clip.label })
+    }
+  }, [amenity, preload, tower?.id, transitionClips])
 
   useEffect(() => {
     if (!tower || !amenity || amenity.category !== 'interior' || !canTour) return

@@ -192,8 +192,12 @@ export function TransitionProvider({
     <TransitionContext.Provider value={value}>
       {children}
       {request ? (
+        /* Opaque from the first frame: the destination page is already mounted
+           underneath, so a transparent cover shows it while the poster decodes. */
         <div
-          className={`fixed inset-0 z-[90]  ${closing ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+          className={`fixed inset-0 z-[90] bg-ink-950 transition-opacity duration-200 ${
+            closing ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
           role="status"
           aria-live="polite"
           aria-label={request.label}

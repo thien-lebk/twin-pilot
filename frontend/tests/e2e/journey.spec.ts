@@ -247,6 +247,22 @@ test('a tower-scoped entry clip plays for its tower', async ({ page }) => {
   await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
 })
 
+test('the transition cover is opaque before the clip starts', async ({ page }) => {
+  await page.goto('/abu-dhabi/makers-district/amenities/promenade?lang=en')
+  await expect(page.locator('.psv-canvas')).toBeVisible()
+
+  await page.locator('aside button').first().click()
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  // The destination page is already mounted underneath; a transparent cover let
+  // it show through while the poster decoded (the "master plan flashes first" bug).
+  const background = await overlay.evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(background).not.toBe('rgba(0, 0, 0, 0)')
+
+  await skipTransition(page)
+  await expect(page).toHaveURL(/\/abu-dhabi\/makers-district\?lang=en$/)
+})
+
 test('tower back to master plan plays the reverse transition', async ({ page }) => {
   await page.goto('/towers/sunstone')
   await page.locator('section').getByRole('button', { name: 'Master plan' }).click()
