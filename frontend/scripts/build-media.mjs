@@ -167,8 +167,10 @@ async function buildVideo(name, src) {
   const poster = path.join(out, 'posters', `${name}.webp`)
   if (force || !fs.existsSync(poster)) {
     const tmp = path.join(out, 'posters', `${name}.jpg`)
-    runFfmpeg(['-y', '-ss', '0.05', '-i', source, '-frames:v', '1', '-vf', 'scale=1920:-2', '-q:v', '2', tmp])
-    await sharp(tmp).webp({ quality: 82 }).toFile(poster)
+    // The poster is only on screen while the clip buffers, so keep it small
+    // enough to paint at once on a slow link.
+    runFfmpeg(['-y', '-ss', '0.05', '-i', source, '-frames:v', '1', '-vf', 'scale=1280:-2', '-q:v', '3', tmp])
+    await sharp(tmp).webp({ quality: 72 }).toFile(poster)
     fs.rmSync(tmp, { force: true })
     console.log(`poster ${path.relative(root, poster)} ${formatMB(fs.statSync(poster).size)}`)
   }
@@ -217,12 +219,12 @@ async function buildReverseVideo(name) {
       '-frames:v',
       '1',
       '-vf',
-      'scale=1920:-2',
+      'scale=1280:-2',
       '-q:v',
-      '2',
+      '3',
       tmp,
     ])
-    await sharp(tmp).webp({ quality: 82 }).toFile(poster)
+    await sharp(tmp).webp({ quality: 72 }).toFile(poster)
     fs.rmSync(tmp, { force: true })
     console.log(`poster ${path.relative(root, poster)} ${formatMB(fs.statSync(poster).size)}`)
   }

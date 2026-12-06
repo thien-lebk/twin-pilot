@@ -9,8 +9,11 @@ export function preloadImage(src: string): void {
   imageCache.set(src, image)
 }
 
-export function preloadVideo(src: string): void {
-  if (typeof window === 'undefined' || videoCache.has(src)) return
+/** Returns the (cached) warm-up element so callers can wait for `canplay`. */
+export function preloadVideo(src: string): HTMLVideoElement | null {
+  if (typeof window === 'undefined') return null
+  const cached = videoCache.get(src)
+  if (cached) return cached
   const video = document.createElement('video')
   video.preload = 'auto'
   video.muted = true
@@ -18,4 +21,5 @@ export function preloadVideo(src: string): void {
   video.src = src
   video.load()
   videoCache.set(src, video)
+  return video
 }

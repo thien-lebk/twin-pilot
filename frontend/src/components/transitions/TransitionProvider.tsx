@@ -61,6 +61,8 @@ export function TransitionProvider({
   const startTimer = useRef<number | null>(null)
   const startedRef = useRef(false)
   const startedAt = useRef(0)
+  // Bumped on every play() so a slow poster cannot reveal a superseded clip.
+  const revealToken = useRef(0)
   const lastVideo = useRef<HTMLVideoElement | null>(null)
   const activeRef = useRef(false)
   const elapsed = () => Math.round(performance.now() - startedAt.current)
@@ -144,21 +146,64 @@ export function TransitionProvider({
         navigate(next.destination)
         return
       }
-      activeRef.current = true
-      setClosing(false)
-      setProgress(0)
-      setVideoReady(false)
-      startedRef.current = false
-      clear(stallTimer)
+      // Warm the clip while the poster decodes: the cover is revealed only once
+      // there is a picture to put on it, so the visitor never sees a black frame.
+      const warm = preloadVideo(videoSource(next.base))
       preloadImage(next.poster)
-      setRequest(next)
-      armSafety(10000)
-      // A poster that never turns into video is worse than no transition.
-      clear(startTimer)
-      startTimer.current = window.setTimeout(() => {
-        if (!startedRef.current) finish('never-started')
-      }, 4500)
-      navigate(next.destination)
+
+      const token = ++revealToken.current
+      let revealed = false
+      const reveal = () => {
+        if (revealed) return
+        revealed = true
+        // A newer click superseded this one while the poster was decoding.
+        if (token !== revealToken.current) return
+        activeRef.current = true
+        setClosing(false)
+        setProgress(0)
+        setVideoReady(false)
+        startedRef.current = false
+        clear(stallTimer)
+        setRequest(next)
+        armSafety(10000)
+        // A poster that never turns into video is worse than no transition.
+        clear(startTimer)
+        startTimer.current = window.setTimeout(() => {
+          if (!startedRef.current) finish('never-started')
+        }, 4500)
+        navigate(next.destination)
+        debug('cover-shown', { at: elapsed() })
+      }
+
+      // The current page stays on screen until there is a picture, so the cut is
+      // poster → clip instead of page → black → clip.
+      const poster = new Image()
+      poster.src = next.poster
+      if (typeof poster.decode === 'function') {
+        poster.decode().then(reveal, reveal)
+      } else {
+        poster.onload = reveal
+        poster.onerror = reveal
+      }
+
+      // A warm clip is just as good as a poster: often it arrives first.
+      if (warm) {
+        if (warm.readyState >= 2) reveal()
+        else {
+          warm.addEventListener('loadeddata', reveal, { once: true })
+          warm.addEventListener('canplay', reveal, { once: true })
+        }
+      }
+
+      // A link too slow for a cover does not get one: after this the visitor
+      // simply arrives, instead of staring at a black screen or a dead click.
+      window.setTimeout(() => {
+        if (revealed) return
+        revealed = true
+        if (token !== revealToken.current) return
+        debug('skip-no-picture', { at: elapsed(), base: next.base })
+        navigate(next.destination)
+      }, 2500)
     },
     [armSafety, finish, navigate],
   )

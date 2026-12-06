@@ -3,7 +3,7 @@ import { Spinner } from './Icons'
 
 export function LoadingScreen({ label = 'Preparing the view' }: { label?: string }) {
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center bg-ink-950">
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-transparent backdrop-blur-sm">
       <div className="flex flex-col items-center gap-4">
         <Spinner className="h-8 w-8 animate-spin text-brand-400" />
         <p className="eyebrow">{label}</p>
