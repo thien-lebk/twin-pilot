@@ -138,7 +138,7 @@ export function PanoramaViewer({
         defaultTransition: { effect: 'fade', speed: 650, rotation: false },
         plugins: [
           [MarkersPlugin, { clickEventOnMarker: false }],
-          [AutorotatePlugin, { autorotateSpeed: '1.1rpm' }],
+          [AutorotatePlugin, { autorotateSpeed: '1.1rpm', autostartOnIdle: false, autostartDelay: 600000 }],
         ],
       })
 
@@ -159,6 +159,7 @@ export function PanoramaViewer({
       const onReady = () => {
         setLoading(false)
         createdViewer.getPlugin<AutorotatePlugin>(AutorotatePlugin).stop()
+  
         applyMarkers(sceneRef.current)
         // The authored default view is applied at construction, so report it
         // once: the navigator cone would otherwise sit at 0° until the first drag.
