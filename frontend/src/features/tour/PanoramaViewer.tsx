@@ -138,7 +138,7 @@ export function PanoramaViewer({
         defaultTransition: { effect: 'fade', speed: 650, rotation: false },
         plugins: [
           [MarkersPlugin, { clickEventOnMarker: false }],
-          [AutorotatePlugin, { autorotateSpeed: '1.1rpm', autostartOnIdle: false, autostartDelay: 60000 }],
+          [AutorotatePlugin, { autorotateSpeed: '1.1rpm', autostartOnIdle: false }],
         ],
       })
 
