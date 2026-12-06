@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { validateRecordFields } from '../src/admin/catalog.js'
 import { buildApp, unitTourSceneIds } from '../src/app-factory.js'
 import { prisma } from '../src/db.js'
 
@@ -37,6 +38,23 @@ describe('rooms', () => {
     const response = await app.inject({ method: 'GET', url: '/v1/admin/Room' })
     // Unauthenticated requests are rejected, which proves the collection exists.
     expect([401, 403]).toContain(response.statusCode)
+  })
+})
+
+describe('transition clip validation', () => {
+  it('rejects a poster image as the video base', () => {
+    expect(
+      validateRecordFields('TransitionClip', { videoBase: '/media/posters/master-to-promenade-reverse.webp' }),
+    ).toMatch(/without an image extension/)
+  })
+
+  it('accepts an encoded pair path or a single uploaded clip', () => {
+    expect(validateRecordFields('TransitionClip', { videoBase: '/media/transitions/master-to-tower' })).toBeNull()
+    expect(validateRecordFields('TransitionClip', { videoBase: '/media/transitions/custom.mp4' })).toBeNull()
+  })
+
+  it('leaves other collections alone', () => {
+    expect(validateRecordFields('Amenity', { poster: '/media/posters/pool.webp' })).toBeNull()
   })
 })
 

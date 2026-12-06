@@ -105,6 +105,22 @@ const fieldFormats: Record<string, Record<string, string>> = {
   Room: { sceneIds: 'scene-ids' },
 }
 
+// A clip base is the path without extension — the player appends `-1080.mp4` /
+// `-720.mp4`. Storing the poster's `.webp` here (or any image) produces a URL
+// like `poster.webp-1080.mp4` that no browser can demux, so reject it on save.
+const IMAGE_FILE = /\.(?:avif|gif|jpe?g|png|svg|webp)(?:$|[?#])/i
+
+/** Validation the Prisma schema cannot express. Returns an error message or null. */
+export function validateRecordFields(modelName: string, data: Record<string, unknown>): string | null {
+  if (modelName === 'TransitionClip') {
+    const base = data.videoBase
+    if (typeof base === 'string' && IMAGE_FILE.test(base)) {
+      return 'Video Base must be the clip path without an image extension (e.g. /media/transitions/master-to-tower) — the poster belongs in Poster'
+    }
+  }
+  return null
+}
+
 /** URL-friendly collection name: UnitStatusHistory → unit-status-history. */
 export function modelSlug(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()

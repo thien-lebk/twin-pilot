@@ -258,6 +258,7 @@ Reproduce the click that looks wrong and copy every line that starts with `[tran
 | `safety-timeout` | Backstop (clip duration + 0.8 s, max 10 s) |
 | `video-error` | The browser rejected the file — check the `code`/`message` in the log |
 | `skip` | Someone pressed Skip |
+| `unusable-base` | `Video Base` holds an image (e.g. a `.webp` poster), so the clip was replaced by an instant navigation — fix the clip in the CMS |
 
 `start` also prints `skipped: true` when the OS asks for reduced motion or the network reports Save-Data —
 in that case no clip plays on purpose. `dev: false` in the `start` line means the browser is running a

@@ -12,6 +12,23 @@ export type TransitionScope = {
   towerId?: string | null
 }
 
+// A clip base is a path the player turns into `<base>-1080.mp4`; an uploaded
+// single file is used as-is. An image can never be a clip base.
+const IMAGE_FILE = /\.(?:avif|gif|jpe?g|png|svg|webp)(?:$|[?#])/i
+const VIDEO_FILE = /\.(?:mp4|webm|mov)(?:$|[?#])/i
+
+/** False when `videoBase` holds an image — the clip would request `<image>-1080.mp4`. */
+export function isVideoBase(base: string): boolean {
+  return base.trim().length > 0 && !IMAGE_FILE.test(base)
+}
+
+/** The `<video src>` for a clip base: an encoded variant pair, or one uploaded file. */
+export function videoSource(base: string): string {
+  if (VIDEO_FILE.test(base)) return base
+  const suffix = typeof window !== 'undefined' && window.innerWidth < 900 ? '720' : '1080'
+  return `${base}-${suffix}.mp4`
+}
+
 function matchScore(clip: TransitionClip, scope: TransitionScope): number {
   let score = 0
   if (clip.amenityId) {

@@ -18,6 +18,10 @@ type Props = {
   value: unknown
   onChange: (value: unknown) => void
   disabled?: boolean
+  /** File types the picker offers. Defaults to images plus MP4/WebM. */
+  accept?: string
+  /** One line under the buttons, for fields with a specific path convention. */
+  note?: string
 }
 
 // Blob pathnames end up in URLs and `src` attributes, so drop spaces and any
@@ -44,7 +48,7 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-export function MediaPicker({ value, onChange, disabled }: Props) {
+export function MediaPicker({ value, onChange, disabled, accept, note }: Props) {
   const url = typeof value === 'string' ? value : ''
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [library, setLibrary] = useState<MediaAssetRecord[] | null>(null)
@@ -130,7 +134,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
         <input
           ref={inputRef}
           type="file"
-          accept="image/*,video/mp4,video/webm"
+          accept={accept ?? 'image/*,video/mp4,video/webm'}
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0]
@@ -149,7 +153,7 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
           </button>
         ) : null}
         <span className="text-[0.6rem] text-bone-500">
-          PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM
+          {note ?? 'PNG, JPEG, WebP, AVIF, GIF, SVG, MP4, WebM'}
           {maxBytes ? ` · max ${Math.round(maxBytes / (1024 * 1024))} MB` : ''}
         </span>
       </div>

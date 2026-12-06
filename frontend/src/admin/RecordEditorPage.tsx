@@ -319,6 +319,19 @@ function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneC
   }
 
   if (isMediaField(field)) {
+    // A clip base is a video path: offering the image picker here is how a poster
+    // ends up in Video Base and the transition requests `poster.webp-1080.mp4`.
+    if (field.name === 'videoBase') {
+      return (
+        <MediaPicker
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          accept="video/*"
+          note="MP4/WebM, or the path of an encoded pair without extension"
+        />
+      )
+    }
     return <MediaPicker value={value} onChange={onChange} disabled={disabled} />
   }
 

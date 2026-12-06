@@ -10,6 +10,7 @@ import {
   modelDisplayField,
   modelListFields,
   targetForField,
+  validateRecordFields,
 } from './catalog.js'
 import {
   clearSession,
@@ -142,6 +143,9 @@ function coerceRecord(modelName: string, input: unknown, create: boolean): Recor
         result[field.name] = String(value)
     }
   }
+
+  const problem = validateRecordFields(modelName, result)
+  if (problem) throw new Error(problem)
 
   return result
 }

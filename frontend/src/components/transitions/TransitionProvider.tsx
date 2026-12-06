@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useNavigate } from 'react-router-dom'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { preloadImage, preloadVideo } from '../../lib/preload'
+import { isVideoBase, videoSource } from '../../lib/transitionClips'
 import { debugTransition as debug } from '../../lib/transitionDebug'
 import { ArrowRight } from '../ui/Icons'
 
@@ -29,11 +30,6 @@ type TransitionContextValue = {
 }
 
 const TransitionContext = createContext<TransitionContextValue | null>(null)
-
-function videoSource(base: string): string {
-  const suffix = typeof window !== 'undefined' && window.innerWidth < 900 ? '720' : '1080'
-  return `${base}-${suffix}.mp4`
-}
 
 function videoState(video: HTMLVideoElement | null | undefined) {
   if (!video) return {}
@@ -141,7 +137,10 @@ export function TransitionProvider({
         connection: connection?.effectiveType ?? 'unknown',
         downlink: connection?.downlink ?? null,
       })
-      if (skip) {
+      // A clip whose Video Base points at an image can never play: request it and
+      // the browser answers with a demuxer error after flashing the poster.
+      if (skip || !isVideoBase(next.base)) {
+        if (!isVideoBase(next.base)) debug('unusable-base', { base: next.base, destination: next.destination })
         navigate(next.destination)
         return
       }
@@ -165,7 +164,7 @@ export function TransitionProvider({
   )
 
   const preload = useCallback((next: TransitionRequest) => {
-    if (shouldSkipTransitionVideo()) return
+    if (shouldSkipTransitionVideo() || !isVideoBase(next.base)) return
     preloadVideo(videoSource(next.base))
     preloadImage(next.poster)
   }, [])

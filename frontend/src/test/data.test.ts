@@ -8,7 +8,7 @@ import type { TransitionClip } from '../data/types'
 import { findSceneRoom, unit2br } from '../data/unit'
 import { makersDistrict, projectFocusViewFor, projectMassing } from '../features/discovery/discoveryData'
 import { projectHref } from '../lib/projectRoutes'
-import { findTransitionClip } from '../lib/transitionClips'
+import { findTransitionClip, isVideoBase, videoSource } from '../lib/transitionClips'
 
 const root = process.cwd()
 
@@ -211,6 +211,18 @@ describe('pilot data integrity', () => {
     expect(findTransitionClip(clips, 'tower', 'amenity', { amenityId: 'pool', towerId: 'cmc-towner' })?.id).toBe(
       'every-tower-pool',
     )
+  })
+
+  it('refuses a poster as a clip base and keeps encoded variant paths working', () => {
+    // The defect this guards: a poster in Video Base asked for `<poster>.webp-1080.mp4`.
+    expect(isVideoBase('/media/posters/master-to-promenade-reverse.webp')).toBe(false)
+    expect(isVideoBase('/media/posters/master-to-promenade-reverse.webp-1080.mp4')).toBe(true)
+    expect(isVideoBase('/media/transitions/master-to-tower')).toBe(true)
+    expect(isVideoBase('')).toBe(false)
+
+    // A variant pair gets the viewport suffix; a single uploaded file is used as-is.
+    expect(videoSource('/media/transitions/master-to-tower')).toMatch(/master-to-tower-(1080|720)\.mp4$/)
+    expect(videoSource('/media/transitions/custom.mp4')).toBe('/media/transitions/custom.mp4')
   })
 
   it('keeps the exterior scenes restricted to the two supplied amenities', () => {

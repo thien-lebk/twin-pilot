@@ -298,7 +298,7 @@ matching clip exists** — with no clip it navigates straight away.
 | Tower Id | – | Ties the clip to **one tower**: a film authored for Sunstone never plays when CMC Tower is selected. Empty = the clip serves every tower |
 | Amenity Id | – | Ties the clip to **one exterior 360°** (pool deck, promenade…). Empty = every amenity of that journey |
 | From View / To View | R | Dropdown: `masterplan`, `tower`, `amenity`, `unit` |
-| Video Base | R | Path without extension, e.g. `/media/transitions/master-to-tower` (the player appends `-1080.mp4` / `-720.mp4`) |
+| Video Base | R | The clip. Either the path of an encoded pair **without extension** — `/media/transitions/master-to-tower` (the player appends `-1080.mp4` / `-720.mp4`) — or a single uploaded `.mp4`. **Never a poster:** the form only offers video files and the API rejects an image with *"Video Base must be the clip path without an image extension"* |
 | Poster | R | First-frame image |
 | Label / Caption | R | Shown under the video while it plays |
 | Sort Order | – | – |
