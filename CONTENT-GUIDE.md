@@ -163,27 +163,21 @@ An exterior attraction (pool deck, promenade) and the 360° scene it opens.
 | empty | Available to **every tower of that project** (e.g. pool and promenade) |
 | set to a tower | Available **only on that tower** — useful for a clubhouse, a private deck, a tower-specific courtyard |
 
-The tower page lists the tower's own amenities first, then the project-wide ones, each as a button
-("Pool deck in 360°"). The **master plan** has an *Exterior views* block under the tower list with a
-*Walk the …* button per exterior amenity, and the same buttons stay on screen once a tower is selected
-— so a visitor can enter a 360° without picking a tower first.
+The **tower page** lists the tower's own amenities first, then the project-wide ones, each as a
+button ("Pool deck in 360°") — that is where a building's 360°s are entered.
 
-The block is **clip-gated** — it never offers a journey that would jump without its video (§3.10):
+The **master plan** does the other job: before a tower is picked its *Exterior views* block offers the
+project-wide 360°s, so a visitor can walk the site without choosing a building first. Once a tower is
+selected the panel keeps a single action, *Explore tower*; the building's own views are on its page.
 
-| Panel state | A 360° is listed when a clip exists for | Film that plays |
-|---|---|---|
-| No tower selected | `masterplan → amenity` | the plan-level clip |
-| Tower selected | `masterplan → amenity` **or** that tower's `tower → amenity` | the plan-level clip, else the tower's |
+The block is **clip-gated** — a 360° is listed only when a `masterplan → amenity` clip exists for it
+(§3.10), so the panel never offers a journey that would jump without its video. Publishing a
+project-wide 360° therefore means two records: the amenity *and* its entry clip.
 
-So publishing a 360° means: the amenity, the clip that enters it, and — to also offer it from a
-building — that tower's `tower → amenity` clip. The tower page is unaffected: it lists every exterior
-amenity of the tower.
-
-Where a 360° opens follows the film that entered it: the plan-level clip keeps the amenity's own
-ownership — a **tower-bound** amenity opens at `/towers/<tower>/amenities/<id>` (breadcrumb *Project /
-Tower / Amenity*, *Tower* back button) and a **project-wide** one at
-`/abu-dhabi/<project>/amenities/<id>` (breadcrumb *Project / Amenity*, *Master plan* back button). A
-view entered with a tower's own clip opens under that tower, so the visitor can walk back into it.
+Where a 360° opens follows its ownership: a **tower-bound** amenity opens at
+`/towers/<tower>/amenities/<id>` (breadcrumb *Project / Tower / Amenity*, *Tower* back button) and a
+**project-wide** one at `/abu-dhabi/<project>/amenities/<id>` (breadcrumb *Project / Amenity*,
+*Master plan* back button).
 
 | Field | R | What it does |
 |---|---|---|
@@ -344,7 +338,8 @@ owns.
 
 A **return** clip should stay unbound: `master-to-promenade-reverse` has no tower and no amenity, so
 every exterior 360° can walk back to the plan with it. Bind its *Amenity Id* and the pool deck loses
-its return video — only the promenade would match.
+its return video — only the promenade would match. The CMS now warns on the *Amenity Id* field when a
+`amenity → masterplan` clip is bound, because that is the mistake it is easiest to make.
 
 The reverse renders come from the media pipeline (`npm run media` reverses every forward clip).
 

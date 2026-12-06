@@ -79,7 +79,7 @@ MediaAsset (uploads) · AdminUser / AdminRole / AdminAuditLog
 | Route | Screen |
 |---|---|
 | `/` | Globe: countries, then projects |
-| `/abu-dhabi/:projectSlug` | Master plan (hover, select, filters, video loop, *Exterior views* buttons for the 360°s it can animate — project-wide ones first, plus the selected tower's own) |
+| `/abu-dhabi/:projectSlug` | Master plan (hover, select, filters, video loop; *Exterior views* buttons for the project-wide 360°s it can animate, shown before a tower is picked) |
 | `/towers/:towerId` | Tower hero, facts, and one button per amenity (tower-specific, then project-wide) |
 | `/towers/:towerId/amenities/:amenityId` | Exterior 360° scene inside a tower (breadcrumb keeps the tower) |
 | `/abu-dhabi/:projectSlug/amenities/:amenityId` | Project-wide exterior 360° (breadcrumb: project → amenity, back to the master plan) |

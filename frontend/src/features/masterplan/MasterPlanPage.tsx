@@ -81,24 +81,17 @@ export function MasterPlanPage() {
   // current / first tower for a project-wide one. A view is only offered when the
   // master plan has a clip to enter it, so the panel never plays a journey
   // without its transition.
-  // The film that enters a 360° from here: the plan-level clip first, then — once
-  // a tower is selected — that tower's own tower → amenity clip, which lands the
-  // visitor inside the building they picked.
+  // The film that enters a 360° from the plan. The master plan only lists the
+  // views it can animate, so the button and the video can never disagree.
   const entryClip = useCallback(
     (amenityId: string, amenityTowerId: string | null) => {
-      const fromPlan = findTransitionClip(transitionClips, 'masterplan', 'amenity', {
+      const clip = findTransitionClip(transitionClips, 'masterplan', 'amenity', {
         amenityId,
         towerId: amenityTowerId,
       })
-      if (fromPlan) return { clip: fromPlan, towerId: amenityTowerId }
-      if (!selected) return null
-      const fromTower = findTransitionClip(transitionClips, 'tower', 'amenity', {
-        amenityId,
-        towerId: selected.id,
-      })
-      return fromTower ? { clip: fromTower, towerId: selected.id } : null
+      return clip ? { clip, towerId: amenityTowerId } : null
     },
-    [selected, transitionClips],
+    [transitionClips],
   )
 
   const amenityLinks = useMemo<AmenityLink[]>(

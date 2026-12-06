@@ -60,6 +60,16 @@ function looksLikeImage(value: unknown): value is string {
   return typeof value === 'string' && (value.startsWith('/') || value.startsWith('http')) && IMAGE_PATTERN.test(value)
 }
 
+// A field can be technically valid and still break a journey. The return clip is
+// the one that keeps being bound to a single 360°: every other view then goes
+// back to the master plan without a film.
+function fieldHint(collection: string, fieldName: string, values: Record<string, unknown>): string | null {
+  if (collection !== 'TransitionClip' || fieldName !== 'amenityId') return null
+  if (String(values.fromView) !== 'amenity' || String(values.toView) !== 'masterplan') return null
+  if (!values.amenityId) return null
+  return 'Bound to one 360°: every other exterior view will return to the master plan without a clip. Leave empty to cover them all.'
+}
+
 function RelationSelect({ field, value, onChange, disabled }: {
   field: AdminField
   value: unknown
@@ -633,6 +643,11 @@ export function RecordEditorPage() {
                   currency={typeof values.currency === 'string' ? values.currency : undefined}
                   sceneChoices={unitSceneChoices}
                 />
+                {fieldHint(collection.name, field.name, values) ? (
+                  <span className="mt-1 block text-[0.6rem] leading-4 text-brand-300">
+                    {fieldHint(collection.name, field.name, values)}
+                  </span>
+                ) : null}
                 {field.id && field.type === 'String' ? (
                   <span className="mt-1 block text-[0.6rem] text-bone-500">
                     {!isNew

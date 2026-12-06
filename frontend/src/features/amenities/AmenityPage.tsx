@@ -159,6 +159,7 @@ export function AmenityPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
+        showMasterPlanLink={false}
         masterPlanHref={projectHref({ tower: tower?.id ?? null, lang })}
         onMasterPlanClick={() => leaveTo('masterplan')}
         crumbs={[

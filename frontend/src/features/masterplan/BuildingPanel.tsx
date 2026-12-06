@@ -167,38 +167,12 @@ export function BuildingPanel({
                   </LinkButton>
                 ) : (
                   <>
+                    {/* A selected building has one job: open it. Its 360°s are
+                        offered on the tower page, not here. */}
                     <Button size="lg" onClick={() => onExplore(selected)} className="w-full justify-between">
                       Explore tower
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-                    {amenityLinks.map((link, index) =>
-                      index === 0 ? (
-                        <Button
-                          key={link.id}
-                          variant="secondary"
-                          size="md"
-                          onClick={() => onAmenity(link)}
-                          className="w-full justify-between"
-                        >
-                          <span className="flex items-center gap-2">
-                            <MapIcon className="h-4 w-4" />
-                            Walk the {link.name}
-                          </span>
-                          <ArrowUpRight className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Button
-                          key={link.id}
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onAmenity(link)}
-                          className="w-full justify-between px-1"
-                        >
-                          <span>Walk the {link.name}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
-                      ),
-                    )}
                   </>
                 )}
               </div>

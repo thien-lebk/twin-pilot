@@ -109,25 +109,13 @@ test('the master plan offers the exterior views that have a transition', async (
   await expect(crumbs).not.toContainText('Sunstone')
 })
 
-test('selecting a tower adds its own exterior views to the panel', async ({ page }) => {
+test('a selected tower offers one action: open the building', async ({ page }) => {
   await page.goto(PROJECT_URL)
-  await expect(page.getByRole('button', { name: 'Walk the Pool deck' })).toHaveCount(0)
-
   await page.getByRole('button', { name: /Sunstone Tower 01/ }).click()
-  const walkPool = page.getByRole('button', { name: 'Walk the Pool deck' })
-  await expect(walkPool).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Walk the Promenade' })).toBeVisible()
 
-  await walkPool.click()
-  const overlay = page.getByRole('status')
-  await expect(overlay).toBeVisible()
-  await expect(overlay).toContainText('Pool deck')
-  await expect(overlay.locator('video')).toHaveAttribute('src', /tower-to-pool-1080\.mp4/)
-
-  await skipTransition(page)
-  // Entered from the tower, so the 360° keeps the tower in its breadcrumb.
-  await expect(page).toHaveURL(/\/towers\/sunstone\/amenities\/pool\?lang=en$/)
-  await expect(page.locator('nav[aria-label="Breadcrumb"]')).toContainText('Sunstone')
+  await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
+  // The building's 360°s live on the tower page, not on the master-plan panel.
+  await expect(page.getByRole('button', { name: /^Walk the/ })).toHaveCount(0)
 })
 
 test('project URL is directly accessible and browser back returns to discovery', async ({ page }) => {
