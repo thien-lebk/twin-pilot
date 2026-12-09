@@ -84,8 +84,9 @@
 @utility glass-panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.34));
   border: 1px solid transparent;
+  /* Prefixing is left to the build: declaring both by hand made the minifier
+     keep only the -webkit- one, which drops the effect in Firefox. */
   backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
   backface-visibility: hidden;
 }
 
