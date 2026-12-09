@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
-import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
+import { ErrorState } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { isVideoBase, journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
@@ -95,8 +95,6 @@ export function AmenityPage() {
       </main>
     )
   }
-
-  if (sceneState.loading) return <LoadingScreen label="Loading 360°" />
 
   if (sceneState.error || !scene) {
     return (

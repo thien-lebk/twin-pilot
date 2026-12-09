@@ -144,10 +144,29 @@ test('globe map reaches the Makers District project popup and project page', asy
   ).toBeVisible()
 })
 
+test('an amenity point on the plan enters its 360° with the transition', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+
+  const marker = page.getByTestId('plan-marker').filter({ hasText: 'Promenade' })
+  await expect(marker).toBeVisible()
+
+  await marker.click()
+  const overlay = page.getByRole('status')
+  await expect(overlay).toBeVisible()
+  await expect(overlay).toContainText('Walking the promenade')
+
+  await skipTransition(page)
+  await expect(page).toHaveURL(/\/amenities\/promenade\?lang=en$/)
+})
+
 test('the master plan offers the exterior views that have a transition', async ({ page }) => {
   await page.goto(PROJECT_URL)
 
-  const walkPromenade = page.getByRole('button', { name: 'View Promenade' })
+  // The panel nests amenities under their group, as the brand site does.
+  const walkPromenade = page
+    .locator('aside details details', { hasText: 'Promenade' })
+    .getByRole('button', { name: 'View Promenade' })
+    .first()
   await expect(walkPromenade).toBeVisible()
   // The pool deck is a real 360°, but no masterplan → amenity clip enters it yet,
   // so the panel does not offer a journey that would jump without a transition.
@@ -418,8 +437,10 @@ test('mobile master plan stays within the viewport and opens the tower sheet', a
   await expect(page.getByRole('button', { name: /Master plan The Artery/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
-  await page.getByRole('button', { name: /Master plan The Artery/ }).click()
+  // Selecting a tower on the plan opens the sheet by itself — the card lives in it.
   await selectTower(page, /Sunstone/)
+  const sheet = page.getByRole('button', { name: /Master plan Sunstone/ })
+  await expect(sheet).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByRole('button', { name: 'Explore Project' })).toBeVisible()
 })
 

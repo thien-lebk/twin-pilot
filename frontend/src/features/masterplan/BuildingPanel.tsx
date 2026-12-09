@@ -50,6 +50,10 @@ function Pointer({ side }: { side: "left" | "right" }) {
 export type AmenityLink = {
   id: string
   name: string
+  /** Sub-section it belongs to, e.g. "Promenade". */
+  group?: string | null
+  /** Its labelled point on the plan, when it has one. */
+  hotspot?: { x: number; y: number; label?: string } | null
   /** The amenity's own tower; null for a project-wide 360° that opens on its own. */
   towerId: string | null
   thumbnail: string
@@ -77,6 +81,19 @@ function AmenitiesPanel({
 }) {
   if (links.length === 0) return null
 
+  // Sub-tabs, as the brand site nests them: an explicit group, else its own name.
+  const order: string[] = []
+  const byGroup = new Map<string, AmenityLink[]>()
+  for (const link of links) {
+    const name = link.group?.trim() || link.name
+    if (!byGroup.has(name)) {
+      byGroup.set(name, [])
+      order.push(name)
+    }
+    byGroup.get(name)!.push(link)
+  }
+  const groups = order.map((name) => ({ name, links: byGroup.get(name)! }))
+
   return (
     <details
       open
@@ -98,32 +115,49 @@ function AmenitiesPanel({
       </summary>
 
       <div className="elegant-scrollbar max-h-[calc(100dvh-14rem)] overflow-y-auto border-t border-black/5 p-3">
-        <div className="elegant-scrollbar space-y-3 overflow-x-hidden overscroll-contain pr-1">
-          {links.map((link) => (
-            <article
-              key={link.id}
-              className="relative h-24 overflow-hidden rounded-shared bg-black/20"
-            >
-              <img
-                src={link.thumbnail}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-              <div className="absolute inset-0 bg-linear-to-br from-black/80 via-black/30 to-black/70" />
-              <div className="absolute inset-0 p-3">
-                <h3 className="line-clamp-2 max-w-44 text-sm font-semibold leading-tight text-white">
-                  {link.name}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onAmenity(link)}
-                  aria-label={`View ${link.name}`}
-                  className="absolute bottom-3 right-3 cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-white/90"
-                >
-                  <span className="inline-block translate-y-px">View</span>
-                </button>
+        <div className="elegant-scrollbar space-y-2 overflow-x-hidden overscroll-contain pr-1">
+          {groups.map((group) => (
+            <details key={group.name} open className="rounded-shared bg-black/5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-2">
+                  <Waves className="size-3.5 shrink-0 text-ink-950/70" />
+                  <span className="translate-y-px">{group.name}</span>
+                  <span className="rounded-full bg-white/70 px-1.5 text-[10px] font-bold leading-5 text-brand-500">
+                    {group.links.length}
+                  </span>
+                </span>
+                <ChevronDown className="size-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+
+              <div className="space-y-2 p-2">
+                {group.links.map((link) => (
+                  <article
+                    key={link.id}
+                    className="relative h-24 overflow-hidden rounded-shared bg-black/20"
+                  >
+                    <img
+                      src={link.thumbnail}
+                      alt=""
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-linear-to-br from-black/80 via-black/30 to-black/70" />
+                    <div className="absolute inset-0 p-3">
+                      <h3 className="line-clamp-2 max-w-44 text-sm font-semibold leading-tight text-white">
+                        {link.name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => onAmenity(link)}
+                        aria-label={`View ${link.name}`}
+                        className="absolute bottom-3 right-3 cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-white/90"
+                      >
+                        <span className="inline-block translate-y-px">View</span>
+                      </button>
+                    </div>
+                  </article>
+                ))}
               </div>
-            </article>
+            </details>
           ))}
         </div>
       </div>

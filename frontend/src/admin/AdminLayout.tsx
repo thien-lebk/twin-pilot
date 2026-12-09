@@ -15,7 +15,16 @@ export function AdminLayout() {
   const isAdmin = user.role.name === 'Administrator'
   const groups: Array<{ title: string; items: Array<{ to: string; label: string }> }> = [
     { title: 'Overview', items: [{ to: '/admin', label: 'Dashboard' }] },
-    { title: 'Content', items: collections.map((collection) => ({ to: `/admin/${collection.slug}`, label: humanize(collection.name) })) },
+    {
+      title: 'Content',
+      items: [
+        { to: '/admin/plan', label: 'Plan map' },
+        ...collections.map((collection) => ({
+          to: `/admin/${collection.slug}`,
+          label: humanize(collection.name),
+        })),
+      ],
+    },
     ...(isAdmin
       ? [
           {

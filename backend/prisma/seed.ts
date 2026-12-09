@@ -94,6 +94,8 @@ async function main() {
       projectId: project.id,
       name: amenity.name,
       category: amenity.category,
+      group: amenity.group ?? null,
+      hotspot: amenity.hotspot ?? undefined,
       sceneId: amenity.sceneId,
       thumbnail: amenity.thumbnail,
       description: amenity.description,

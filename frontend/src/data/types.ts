@@ -70,10 +70,22 @@ export type Room = {
   planHotspot: PlanHotspot
 }
 
+/** A labelled point on the project's aerial, in percent of the image. */
+export type AmenityMarker = {
+  x: number
+  y: number
+  /** Shown on the plan; defaults to the amenity's name. */
+  label?: string
+}
+
 export type Amenity = {
   id: string
   name: string
   category: 'exterior' | 'interior'
+  /** Sub-section of the amenities panel, e.g. "Promenade". */
+  group?: string | null
+  /** Where the amenity sits on the project's aerial; absent keeps it off the plan. */
+  hotspot?: AmenityMarker | null
   /** Set when the amenity belongs to one tower; empty means every tower of the project. */
   towerId: string | null
   sceneId: string

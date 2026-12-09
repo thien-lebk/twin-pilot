@@ -245,6 +245,17 @@ The plan is the page: there is no project card. While nothing is selected each t
 site's "tap one of these" marker (soft ring, two staggered pulses, bright core — `TowerPing` in
 `features/masterplan/MasterPlanStage.tsx`), and once a tower is open the others drop back to quiet dots.
 
+Amenities carry two extra fields: **group** (the sub-tab they appear under in the panel, e.g. `Promenade`)
+and **hotspot** (`{ x, y }` in percent of the project aerial, plus an optional label). With a point, the
+amenity is drawn on the plan as a labelled pin — clicking it plays the same masterplan → amenity clip
+as the panel's **View** button — and its card is marked *On the plan*. Without one it stays panel-only.
+Both are edited on the **Plan map** (`/admin/plan`, first entry under Content): pick the project, then
+drag a tower footprint or an amenity pin on the aerial. Dropping writes to the record that owns the
+coordinate — `Tower.hotspot` / `Amenity.hotspot` — so nothing is duplicated onto the project and the
+panel and the plan can never disagree. The side column lists every tower and point; selecting an amenity
+lets you edit its **label** and **group** there, then *Save point*. Every drop saves on its own (the
+notice at the top confirms), so there is no separate publish step for a coordinate.
+
 The left column is `lg:w-[288px]` from `top-20` (level with the nav) and holds the amenities accordion,
 which stays put while a tower is open. Selecting a tower floats its card — **300 px wide** — in the slot
 between that column and the tower, so the reading order is `(panel) (card) (tower)`, with the reference's

@@ -69,6 +69,8 @@ type ApiAmenity = {
   id: string
   name: string
   category: 'exterior' | 'interior'
+  group?: string | null
+  hotspot?: { x: number; y: number; label?: string } | null
   towerId: string | null
   sceneId: string
   thumbnail: string
@@ -243,6 +245,8 @@ function toAmenity(dto: ApiAmenity): Amenity {
     id: dto.id,
     name: dto.name,
     category: dto.category,
+    group: dto.group ?? null,
+    hotspot: (dto.hotspot as Amenity['hotspot']) ?? null,
     towerId: dto.towerId ?? null,
     sceneId: dto.sceneId,
     thumbnail: apiMediaUrl(dto.thumbnail),

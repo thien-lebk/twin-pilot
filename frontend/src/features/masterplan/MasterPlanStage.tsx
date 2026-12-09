@@ -8,14 +8,27 @@ import {
 import type { Masterplan, Tower, ViewTag } from '../../data/types'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
+import { Waves } from '../../components/ui/Icons'
 import { ZoomControl } from './ZoomControl'
 
 type FilterId = 'all' | ViewTag
+
+/** A 360° the plan can enter directly, with its labelled point. */
+export type PlanMarker = {
+  id: string
+  name: string
+  x: number
+  y: number
+  label?: string
+}
 
 type MasterPlanStageProps = {
   masterplan: Masterplan
   projectName: string
   towers: readonly Tower[]
+  /** Amenity points drawn on the plan; clicking one enters that 360°. */
+  markers?: readonly PlanMarker[]
+  onMarker?: (id: string) => void
   selectedId: string | null
   activeFilter?: FilterId
   onSelect: (tower: Tower) => void
@@ -104,7 +117,18 @@ function TowerPing({ delay }: { delay: number }) {
   )
 }
 
-export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter='all', onSelect, onPreload, onAnchor }: MasterPlanStageProps) {
+export function MasterPlanStage({
+  masterplan,
+  projectName,
+  towers,
+  markers = [],
+  onMarker,
+  selectedId,
+  activeFilter='all',
+  onSelect,
+  onPreload,
+  onAnchor,
+}: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
@@ -371,6 +395,42 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
             )
           })}
         </div>
+
+        {/* Amenity points: a pin with its label, so a 360° is reachable from the
+            plan itself and not only from the panel. Only the pins take clicks —
+            the layer stays click-through, or it sits over the tower hotspots. */}
+        {markers.length > 0 ? (
+          // Hidden on a phone: the sheet lists the same views, and a pin over the
+          // plan only competes with the tower it sits next to.
+          <div className="pointer-events-none absolute inset-0 z-[6] hidden lg:block">
+            {markers.map((marker, index) => (
+              <button
+                key={marker.id}
+                type="button"
+                onClick={() => onMarker?.(marker.id)}
+                aria-label={`View ${marker.name}`}
+                data-testid="plan-marker"
+                className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+                style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="relative flex size-6 items-center justify-center">
+                    <span
+                      className="absolute size-6 animate-ping rounded-full bg-white/35"
+                      style={{ animationDuration: '3s', animationDelay: `${index * 0.4}s` }}
+                    />
+                    <span className="relative grid size-6 place-items-center rounded-full border border-white/70 bg-white/85 text-brand-500 shadow-[0_2px_10px_rgba(15,23,42,0.35)] transition-transform duration-200 group-hover:scale-110">
+                      <Waves className="size-3" />
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap rounded-full border border-white/50 bg-white/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-950 shadow-sm backdrop-blur-md transition-colors group-hover:bg-white">
+                    {marker.label || marker.name}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className="absolute right-2 top-20 z-20 sm:right-4 md:top-24 lg:right-8">

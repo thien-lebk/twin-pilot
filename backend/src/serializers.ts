@@ -107,6 +107,8 @@ type AmenityRecord = {
   id: string
   name: string
   category: string
+  group: string | null
+  hotspot: unknown
   towerId: string | null
   sceneId: string
   thumbnail: string
@@ -242,6 +244,8 @@ export function amenityDto(amenity: AmenityRecord) {
     id: amenity.id,
     name: amenity.name,
     category: amenity.category,
+    group: amenity.group ?? null,
+    hotspot: amenity.hotspot ?? null,
     towerId: amenity.towerId ?? null,
     sceneId: amenity.sceneId,
     thumbnail: mediaUrl(amenity.thumbnail),

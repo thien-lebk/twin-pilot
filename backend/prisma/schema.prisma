@@ -197,6 +197,12 @@ model Amenity {
   towerId         String?
   name            String
   category        String
+  /// Sub-section of the amenities panel ("Promenade", "Beach & Dune Park", …).
+  group           String?
+  /// Where the amenity sits on the project's aerial: { x, y } in percent, plus
+  /// the label shown on the plan. Empty keeps it out of the plan and the panel's
+  /// "on the plan" list.
+  hotspot         Json?
   sceneId         String
   thumbnail       String
   description     String

@@ -8,7 +8,7 @@ import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transi
 import { preloadImage } from '../../lib/preload'
 import { amenityHref, cityHref, langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
 import { BuildingPanel, type AmenityLink, type TowerAnchor } from './BuildingPanel'
-import { MasterPlanStage } from './MasterPlanStage'
+import { MasterPlanStage, type PlanMarker } from './MasterPlanStage'
 
 export function MasterPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -115,6 +115,8 @@ export function MasterPlanPage() {
         .map((amenity) => ({
           id: amenity.id,
           name: amenity.name,
+          group: amenity.group ?? null,
+          hotspot: amenity.hotspot ?? null,
           towerId: amenity.towerId,
           thumbnail: amenity.thumbnail,
         }))
@@ -139,6 +141,17 @@ export function MasterPlanPage() {
       }
     }
   }, [amenityLinks, entryClip, preload])
+
+  // Only points with coordinates can be drawn; the others stay panel-only.
+  const planMarkers = useMemo<PlanMarker[]>(
+    () =>
+      amenityLinks.flatMap((link) =>
+        link.hotspot
+          ? [{ id: link.id, name: link.name, x: link.hotspot.x, y: link.hotspot.y, label: link.hotspot.label }]
+          : [],
+      ),
+    [amenityLinks],
+  )
 
   const handleAmenity = (link: AmenityLink) => {
     const entry = entryClip(link.id, link.towerId)
@@ -169,6 +182,14 @@ export function MasterPlanPage() {
     })
   }
 
+  const handleMarker = useCallback(
+    (amenityId: string) => {
+      const link = amenityLinks.find((item) => item.id === amenityId)
+      if (link) handleAmenity(link)
+    },
+    [amenityLinks, handleAmenity],
+  )
+
   const handleExplore = (tower: Tower) => {
     if (tower.websiteUrl) {
       window.open(tower.websiteUrl, '_blank', 'noopener,noreferrer')
@@ -193,6 +214,8 @@ export function MasterPlanPage() {
         masterplan={masterplan}
         projectName={project.name}
         towers={towers}
+        markers={planMarkers}
+        onMarker={handleMarker}
         selectedId={selectedId}
         onSelect={(tower) => selectTower(tower.id)}
         onPreload={(tower) => preload(towerTransition(tower))}

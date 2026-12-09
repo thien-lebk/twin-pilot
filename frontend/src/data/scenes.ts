@@ -176,6 +176,9 @@ export const amenities: readonly Amenity[] = [
     id: 'pool',
     name: 'Pool deck',
     category: 'exterior',
+    group: 'Beach & Dune Park',
+    // On the water side of the plan, south of the towers.
+    hotspot: { x: 46, y: 68 },
     towerId: null,
     sceneId: 'pool',
     thumbnail: '/media/cards/pool-card-960.webp',
@@ -185,6 +188,8 @@ export const amenities: readonly Amenity[] = [
     id: 'promenade',
     name: 'Promenade',
     category: 'exterior',
+    group: 'Promenade',
+    hotspot: { x: 63, y: 55 },
     towerId: null,
     sceneId: 'promenade',
     thumbnail: '/media/cards/promenade-card-960.webp',
