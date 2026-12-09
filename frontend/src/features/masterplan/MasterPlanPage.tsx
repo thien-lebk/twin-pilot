@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
@@ -7,7 +7,7 @@ import { useProjectBundle } from '../../lib/projectData'
 import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { amenityHref, cityHref, langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
-import { BuildingPanel, type AmenityLink } from './BuildingPanel'
+import { BuildingPanel, type AmenityLink, type TowerAnchor } from './BuildingPanel'
 import { MasterPlanStage } from './MasterPlanStage'
 
 export function MasterPlanPage() {
@@ -19,6 +19,8 @@ export function MasterPlanPage() {
   const selectedId = towers.find((tower) => tower.id === requestedTower)?.id ?? null
   const { play, preload } = useTransition()
   const selected = towers.find((tower) => tower.id === selectedId) ?? null
+  // The stage reports where the open tower sits, so its card can point at it.
+  const [towerAnchor, setTowerAnchor] = useState<TowerAnchor | null>(null)
 
   const selectTower = (towerId: string) => {
     setSearchParams(
@@ -194,10 +196,12 @@ export function MasterPlanPage() {
         selectedId={selectedId}
         onSelect={(tower) => selectTower(tower.id)}
         onPreload={(tower) => preload(towerTransition(tower))}
+        onAnchor={setTowerAnchor}
       />
 
       <BuildingPanel
         project={project}
+        anchor={towerAnchor}
         selected={selected}
         amenityLinks={amenityLinks}
         onExplore={handleExplore}

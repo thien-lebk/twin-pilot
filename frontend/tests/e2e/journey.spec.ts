@@ -7,6 +7,56 @@ async function selectTower(page: Page, name: RegExp) {
   await plan.getByRole('button', { name }).click()
 }
 
+/**
+ * Records the order the player decodes frames in — which is the order it draws
+ * them. Request order cannot be trusted: a warm-up may have already fetched the
+ * frames, and a cached response raises no request at all.
+ */
+async function trackDecodedFrames(page: Page) {
+  await page.addInitScript(() => {
+    const drawn: string[] = []
+    ;(window as unknown as { __drawnFrames: string[] }).__drawnFrames = drawn
+    // Decoding is parallel, so completion order is not playback order — only the
+    // order bitmaps are painted to the canvas is.
+    const numbers = new WeakMap<ImageBitmap, string>()
+    const originals = new Map<Blob, string>()
+    const originalBlob = Response.prototype.blob
+    Response.prototype.blob = async function (this: Response) {
+      const blob = await originalBlob.call(this)
+      const match = this.url.match(/-frames\/(\d{3})\.webp/)
+      if (match) originals.set(blob, match[1])
+      return blob
+    }
+    const createBitmap = window.createImageBitmap
+    window.createImageBitmap = async function (this: unknown, source: ImageBitmapSource, ...rest: []) {
+      const bitmap = await createBitmap.call(this, source, ...rest)
+      const number = originals.get(source as Blob)
+      if (number) numbers.set(bitmap, number)
+      return bitmap
+    }
+    const proto = CanvasRenderingContext2D.prototype
+    const drawImage = proto.drawImage
+    proto.drawImage = function (this: CanvasRenderingContext2D, ...args: Parameters<typeof drawImage>) {
+      const bitmap = args[0] as ImageBitmap
+      const number = numbers.get(bitmap)
+      const overlay = (this.canvas as HTMLCanvasElement | undefined)?.closest('[role="status"]')
+      if (number && overlay) drawn.push(number)
+      return drawImage.apply(this, args as never)
+    } as typeof drawImage
+  })
+}
+
+async function decodedFrames(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () => (window as unknown as { __drawnFrames?: string[] }).__drawnFrames ?? [],
+  )
+}
+
+async function selectTowerBox(page: Page, name: RegExp) {
+  const plan = page.getByRole('group', { name: 'Select a tower on the master plan' })
+  return plan.getByRole('button', { name }).boundingBox()
+}
+
 async function skipTransition(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip' })
   await skip.waitFor({ state: 'visible', timeout: 1_000 }).catch(() => undefined)
@@ -118,11 +168,38 @@ test('the master plan offers the exterior views that have a transition', async (
   await expect(crumbs).not.toContainText('Sunstone')
 })
 
+test('the selected tower card points at the tower from beside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(PROJECT_URL)
+  await selectTower(page, /Sunstone/)
+
+  const card = page.getByTestId('tower-anchored-card')
+  await expect(card).toBeVisible()
+  await expect(card.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
+  // The pointer sits between the tower and the card.
+  await expect(card.locator('svg polygon')).toBeVisible()
+
+  const cardBox = await card.boundingBox()
+  const towerBox = await selectTowerBox(page, /Sunstone/)
+  expect(cardBox && towerBox).toBeTruthy()
+  // Beside the tower, not on it: the card clears the footprint with a small gap.
+  const overlap = Math.min(cardBox!.x + cardBox!.width, towerBox!.x + towerBox!.width) -
+    Math.max(cardBox!.x, towerBox!.x)
+  expect(overlap).toBeLessThan(0)
+  const gap = Math.min(
+    Math.abs(cardBox!.x - (towerBox!.x + towerBox!.width)),
+    Math.abs(cardBox!.x + cardBox!.width - towerBox!.x),
+  )
+  expect(gap).toBeLessThan(40)
+  // The plan's own panel stays on screen while a tower is open.
+  await expect(page.getByText('Amenities').first()).toBeVisible()
+})
+
 test('a selected tower offers one action: open the building', async ({ page }) => {
   await page.goto(PROJECT_URL)
   await selectTower(page, /Sunstone/)
 
-  await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore Project' })).toBeVisible()
   // The building's 360°s live on the tower page, not on the master-plan panel.
   await expect(page.getByRole('button', { name: /^Walk the/ })).toHaveCount(0)
 })
@@ -168,9 +245,9 @@ test('master plan → tower → pool → promenade → 2BHK tour', async ({ page
 
   await selectTower(page, /Sunstone/)
   await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore Project' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Explore tower' }).click()
+  await page.getByRole('button', { name: 'Explore Project' }).click()
   await skipTransition(page)
   await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
   await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
@@ -217,14 +294,14 @@ test('reduced motion skips the transition video', async ({ page }) => {
   await page.goto(PROJECT_URL)
   await expect(page.locator('video')).toHaveCount(0)
   await page.goto(`${PROJECT_URL}&tower=sunstone`)
-  await page.getByRole('button', { name: 'Explore tower' }).click()
+  await page.getByRole('button', { name: 'Explore Project' }).click()
   await expect(page).toHaveURL(/\/towers\/sunstone\?lang=en$/)
   await expect(page.locator('video')).toHaveCount(0)
 })
 
 test('transition controls are hidden by default', async ({ page }) => {
   await page.goto(`${PROJECT_URL}&tower=sunstone`)
-  await page.getByRole('button', { name: 'Explore tower' }).click()
+  await page.getByRole('button', { name: 'Explore Project' }).click()
 
   const overlay = page.getByRole('status')
   await expect(overlay).toBeVisible()
@@ -255,7 +332,7 @@ test('a slow frame does not cut the transition short', async ({ page }) => {
 test('a tower-scoped entry clip plays for its tower', async ({ page }) => {
   await page.goto(PROJECT_URL)
   await selectTower(page, /Sunstone/)
-  await page.getByRole('button', { name: 'Explore tower' }).click()
+  await page.getByRole('button', { name: 'Explore Project' }).click()
 
   const overlay = page.getByRole('status')
   await expect(overlay).toBeVisible()
@@ -270,7 +347,7 @@ test('the departing screen reacts to the tap before the clip arrives', async ({ 
   await page.goto(PROJECT_URL)
   await selectTower(page, /Sunstone/)
 
-  await page.getByRole('button', { name: 'Explore tower' }).click()
+  await page.getByRole('button', { name: 'Explore Project' }).click()
   // Either the cover is already up, or the page behind it acknowledges the tap.
   const reacting = await page.evaluate(
     () =>
@@ -300,12 +377,7 @@ test('the transition cover is opaque before the clip starts', async ({ page }) =
 test('tower back to master plan plays the reverse transition', async ({ page }) => {
   // The reverse clip is its own row, so this journey passes `reverse: false`; the
   // frames still have to be drawn from the end of the forward sequence.
-  const frames: string[] = []
-  page.on('request', (request) => {
-    const match = request.url().match(/master-to-tower-frames\/(\d{3})\.webp/)
-    if (match) frames.push(match[1])
-  })
-
+  await trackDecodedFrames(page)
   await page.goto('/towers/sunstone')
   await page.locator('section').getByRole('button', { name: 'Master plan' }).click()
 
@@ -313,11 +385,14 @@ test('tower back to master plan plays the reverse transition', async ({ page }) 
   await expect(overlay).toBeVisible()
   await expect(overlay.locator('img')).toHaveAttribute('src', /master-to-tower-reverse\.webp/)
   await expect(overlay.locator('canvas')).toBeVisible()
-  await expect
-    .poll(() => frames.length, { timeout: 5_000 })
-    .toBeGreaterThan(3)
-  // 076 → 075 → … is the return leg; 001 → 002 would be the entry film again.
-  expect(frames.slice(0, 3)).toEqual(['076', '075', '074'])
+  await expect.poll(async () => (await decodedFrames(page)).length, { timeout: 8_000 }).toBeGreaterThan(6)
+  // The return leg opens on frame 076 and counts down; the entry film would open
+  // on 001 and count up. A frame may be skipped when one arrives late, so the
+  // order is asserted by direction, not by consecutive numbers.
+  const drawn = (await decodedFrames(page)).map(Number)
+  expect(drawn[0]).toBe(76)
+  expect(drawn.slice(0, 6).every((frame) => frame > 60)).toBe(true)
+  expect(drawn.at(-1)!).toBeLessThan(drawn[0])
   await expect(page).toHaveURL(/\/abu-dhabi\/makers-district\?lang=en&tower=sunstone$/)
   await expect(overlay).toHaveCount(0, { timeout: 8_000 })
   await expect(page.getByRole('heading', { name: 'Sunstone' })).toBeVisible()
@@ -345,7 +420,7 @@ test('mobile master plan stays within the viewport and opens the tower sheet', a
 
   await page.getByRole('button', { name: /Master plan The Artery/ }).click()
   await selectTower(page, /Sunstone/)
-  await expect(page.getByRole('button', { name: 'Explore tower' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore Project' })).toBeVisible()
 })
 
 test('master plan fills the viewport without the vignette overlay', async ({ page }) => {
@@ -400,7 +475,8 @@ test('a selected tower keeps the only hover outline', async ({ page }) => {
   expect(
     await selected.locator('.hotspot-shape').evaluate((element) => getComputedStyle(element).fillOpacity),
   ).toBe('0.5')
-  await expect(page.getByTestId('tower-label')).toContainText('Sunstone')
+  // The card beside the tower carries the name the floating label used to.
+  await expect(page.getByTestId('tower-anchored-card')).toContainText('Sunstone')
 })
 
 test('pixel district links to its website instead of a tower view', async ({ page }) => {
@@ -410,7 +486,7 @@ test('pixel district links to its website instead of a tower view', async ({ pag
   await expect(visit).toBeVisible()
   await expect(visit).toHaveAttribute('href', 'https://www.imkan.ae/projects/pixel')
   await expect(page.getByRole('link', { name: /imkan\.ae\/projects\/pixel/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Explore tower' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Explore Project' })).toHaveCount(0)
 
   await page.goto('/towers/pixel-district')
   await expect(page).toHaveURL(/\/abu-dhabi\/makers-district\?lang=en&tower=pixel-district$/)

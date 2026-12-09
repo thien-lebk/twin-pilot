@@ -244,7 +244,15 @@ and cannot be edited or deleted by anyone.
 The plan is the page: there is no project card. While nothing is selected each tower carries the brand
 site's "tap one of these" marker (soft ring, two staggered pulses, bright core — `TowerPing` in
 `features/masterplan/MasterPlanStage.tsx`), and once a tower is open the others drop back to quiet dots.
-The panel holds the amenities accordion, plus the selected tower's card with **Explore tower**. A
+
+The left column is `lg:w-[288px]` from `top-20` (level with the nav) and holds the amenities accordion,
+which stays put while a tower is open. Selecting a tower floats its card — **300 px wide** — in the slot
+between that column and the tower, so the reading order is `(panel) (card) (tower)`, with the reference's
+white pointer on the card's right edge facing the tower. Clearances: 22 px to the tower footprint, a few
+px to the panel column. When the window is too narrow for that slot the card crosses to the tower's
+right instead of covering the panel or the tower. `MasterPlanStage` reports the tower's screen position (`onAnchor`), and
+the card follows the zoom/pan animation instead of jumping at the end of it. On a phone the card stays
+inside the bottom sheet — a floating card beside a marker would cover the plan it points at. A
 screen-reader `<h1>` keeps the page titled when no tower is open.
 
 ## Transitions

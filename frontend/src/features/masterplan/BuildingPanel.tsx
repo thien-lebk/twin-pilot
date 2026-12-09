@@ -7,6 +7,44 @@ import {
 } from "../../components/ui/Icons"
 import { PlaceCard } from "../../components/ui/PlaceCard"
 import { cn } from "../../lib/cn"
+import type { TowerAnchor } from "./MasterPlanStage"
+
+export type { TowerAnchor } from "./MasterPlanStage"
+
+const CARD_WIDTH = 300
+/** The plan's own column: `lg:w-[288px]` with the aside's `lg:px-6 xl:px-10`. */
+const PANEL_WIDTH = 288
+/** Smallest gap the card will leave between itself and that column. */
+const PANEL_GAP = 4
+/** Tower footprint → nearest card edge: the pointer sits in this gap. */
+const ANCHOR_GAP = 22
+
+/** The little white pointer between the card and the tower. */
+function Pointer({ side }: { side: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="8"
+      height="20"
+      viewBox="0 0 8 20"
+      className={cn(
+        "pointer-events-none absolute top-1/2 -translate-y-1/2 overflow-visible",
+        // The apex faces the tower, so it points away from the card.
+        side === "left" ? "right-full -scale-x-100" : "left-full",
+      )}
+    >
+      {/* The plan is bright and the card is white, so the pointer reads by its
+          own outline plus a shadow rather than by its fill. */}
+      <polygon
+        points="0,1 8,10 0,19"
+        fill="rgba(255,255,255,0.98)"
+        stroke="rgba(15,23,42,0.5)"
+        strokeWidth="1"
+        style={{ filter: "drop-shadow(0 1px 2px rgba(15,23,42,0.35))" }}
+      />
+    </svg>
+  )
+}
 
 /** An exterior 360° that can be entered straight from the master plan. */
 export type AmenityLink = {
@@ -25,6 +63,8 @@ type BuildingPanelProps = {
   onExplore: (tower: Tower) => void
   onAmenity: (link: AmenityLink) => void
   onClear: () => void
+  /** The selected tower's screen position; the card points at it. */
+  anchor?: TowerAnchor | null
 }
 
 
@@ -91,6 +131,73 @@ function AmenitiesPanel({
   )
 }
 
+function TowerCard({
+  selected,
+  headline,
+  address,
+  onExplore,
+  onClear,
+}: {
+  selected: Tower
+  headline: string
+  address: string
+  onExplore: (tower: Tower) => void
+  onClear: () => void
+}) {
+  return (
+    <PlaceCard
+      image={selected.heroImage}
+    imageAlt={`${selected.name} exterior`}
+    badge={selected.code}
+    title={headline}
+    address={address}
+    headingLevel="h1"
+    onClose={onClear}
+    closeLabel="Clear tower selection"
+      footer={
+        selected.websiteUrl ? (
+          <a
+            href={selected.websiteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="primary-gradient-button w-full justify-center"
+          >
+            <span className="translate-y-px">Visit website</span>
+            <ArrowUpRight className="size-4 shrink-0" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onExplore(selected)}
+            className="primary-gradient-button w-full justify-center"
+          >
+            <span className="translate-y-px">Explore Project</span>
+          </button>
+        )
+      }
+    >
+      {selected.websiteUrl ? (
+      <div className="space-y-4 px-3 pb-1 pt-3 md:px-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-950/50">
+            Website
+          </p>
+          <a
+            href={selected.websiteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-xs text-ink-950/80 underline decoration-ink-950/20 underline-offset-4 transition-colors hover:text-ink-950"
+          >
+            {selected.websiteUrl}
+            <ArrowUpRight className="size-3 shrink-0" />
+          </a>
+        </div>
+      </div>
+      ) : null}
+    </PlaceCard>
+  )
+}
+
 export function BuildingPanel({
   project,
   selected,
@@ -98,6 +205,7 @@ export function BuildingPanel({
   onExplore,
   onAmenity,
   onClear,
+  anchor,
 }: BuildingPanelProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -111,9 +219,54 @@ export function BuildingPanel({
     ? `${project.name} · ${project.location}`
     : `${project.district} ${project.location}, ${project.city}, UAE`
 
+  // Beside the tower on a wide screen; inside the sheet on a phone, where a
+  // floating card beside a marker would cover the plan it points at.
+  const [viewport, setViewport] = useState(() =>
+    typeof window === "undefined" ? { width: 1440, height: 900 } : { width: window.innerWidth, height: window.innerHeight },
+  )
+  useEffect(() => {
+    const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
+
+  const anchored = Boolean(selected && anchor && viewport.width >= 1024)
+  // (Panel) → (Tower): the card sits between the plan's column and the tower,
+  // clear of both. When that slot is too narrow it crosses to the tower's right
+  // rather than covering the amenities panel or the tower itself.
+  const panelRight = (viewport.width >= 1280 ? 40 : 24) + PANEL_WIDTH
+  const spaceBetween = anchor ? anchor.left - ANCHOR_GAP - (panelRight + PANEL_GAP) : 0
+  const spaceOnRight = anchor ? viewport.width - anchor.right - ANCHOR_GAP - 16 : 0
+  const onRight = Boolean(anchor && spaceBetween < CARD_WIDTH && spaceOnRight >= CARD_WIDTH)
+  const cardStyle = anchor
+    ? {
+        width: CARD_WIDTH,
+        left: onRight ? anchor.right + ANCHOR_GAP : anchor.left - ANCHOR_GAP - CARD_WIDTH,
+        top: Math.min(viewport.height - 120, Math.max(120, anchor.y)),
+        transform: "translateY(-50%)",
+      }
+    : undefined
+
   return (
-    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:inset-y-0 lg:left-0 lg:right-auto lg:items-center lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
-      <div className="pointer-events-auto w-full lg:w-[360px] xl:w-[380px]">
+    <>
+    {anchored && selected ? (
+      <div
+        className="pointer-events-auto fixed z-30 transition-[left,top] duration-150 ease-out"
+        style={cardStyle}
+        data-testid="tower-anchored-card"
+      >
+        <Pointer side={onRight ? "left" : "right"} />
+        <TowerCard
+          selected={selected}
+          headline={headline}
+          address={address}
+          onExplore={onExplore}
+          onClear={onClear}
+        />
+      </div>
+    ) : null}
+    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:left-0 lg:right-auto lg:top-20 lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
+      <div className="pointer-events-auto w-full lg:max-h-[calc(100dvh-7rem)] lg:w-[288px]">
         <button
           type="button"
           onClick={() => setMobileOpen((value) => !value)}
@@ -149,62 +302,20 @@ export function BuildingPanel({
         >
           <AmenitiesPanel links={amenityLinks} onAmenity={onAmenity} />
 
-          {selected ? (
-            <PlaceCard
-              image={selected.heroImage}
-              imageAlt={`${selected.name} exterior`}
-              badge={selected.code}
-              title={headline}
+          {/* Wide screens only ever show the card beside the tower, never in the
+              left dock: a card that moves between the two would flash. */}
+          {selected && viewport.width < 1024 ? (
+            <TowerCard
+              selected={selected}
+              headline={headline}
               address={address}
-              headingLevel="h1"
-              onClose={onClear}
-              closeLabel="Clear tower selection"
-              footer={
-                selected ? (
-                  selected.websiteUrl ? (
-                    <a
-                      href={selected.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="primary-gradient-button w-full justify-center"
-                    >
-                      <span className="translate-y-px">Visit website</span>
-                      <ArrowUpRight className="size-4 shrink-0" />
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onExplore(selected)}
-                      className="primary-gradient-button w-full justify-center"
-                    >
-                      <span className="translate-y-px">Explore Project</span>
-                    </button>
-                  )
-                ) : null
-              }
-            >
-              {selected.websiteUrl ? (
-                <div className="space-y-4 px-3 pb-1 pt-3 md:px-4">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-950/50">
-                      Website
-                    </p>
-                    <a
-                      href={selected.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-xs text-ink-950/80 underline decoration-ink-950/20 underline-offset-4 transition-colors hover:text-ink-950"
-                    >
-                      {selected.websiteUrl}
-                      <ArrowUpRight className="size-3 shrink-0" />
-                    </a>
-                  </div>
-                </div>
-              ) : null}
-            </PlaceCard>
+              onExplore={onExplore}
+              onClear={onClear}
+            />
           ) : null}
         </div>
       </div>
     </aside>
+    </>
   )
 }

@@ -1,4 +1,10 @@
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import type { Masterplan, Tower, ViewTag } from '../../data/types'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
@@ -14,6 +20,8 @@ type MasterPlanStageProps = {
   activeFilter?: FilterId
   onSelect: (tower: Tower) => void
   onPreload: (tower: Tower) => void
+  /** Where the selected tower sits on screen, so the panel can sit beside it. */
+  onAnchor?: (anchor: TowerAnchor | null) => void
 }
 
 function towerCenter(tower: Tower): { x: number; y: number } {
@@ -25,6 +33,29 @@ function towerCenter(tower: Tower): { x: number; y: number } {
   }
   const total = tower.hotspot.reduce((sum, [x, y]) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
   return { x: (total.x / tower.hotspot.length) * 100, y: (total.y / tower.hotspot.length) * 100 }
+}
+
+/** The tower's own footprint, in viewport pixels: the card clears this box. */
+export type TowerAnchor = {
+  /** Horizontal centre. */
+  x: number
+  /** Vertical centre. */
+  y: number
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/** The footprint as percentages of the plan (0-100 on both axes). */
+function towerBounds(tower: Tower): { left: number; right: number; top: number; bottom: number } {
+  if (tower.overlay) {
+    const { x, y, width, height } = tower.overlay
+    return { left: x * 100, right: (x + width) * 100, top: y * 100, bottom: (y + height) * 100 }
+  }
+  const xs = tower.hotspot.map(([x]) => x * 100)
+  const ys = tower.hotspot.map(([, y]) => y * 100)
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
 }
 
 function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
@@ -73,7 +104,7 @@ function TowerPing({ delay }: { delay: number }) {
   )
 }
 
-export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter='all', onSelect, onPreload }: MasterPlanStageProps) {
+export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter='all', onSelect, onPreload, onAnchor }: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
@@ -95,6 +126,53 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
     (typeof window !== 'undefined' && window.innerWidth < 900
       ? '/media/masterplan/masterplan-loop-720.mp4'
       : '/media/masterplan/masterplan-loop-1080.mp4')
+
+  const selectedTower = selectedId ? (towers.find((tower) => tower.id === selectedId) ?? null) : null
+
+  /**
+   * The tower's centre in viewport pixels. The plan is stretched to its stage and
+   * then scaled and panned, so the stage's own rect already contains those: the
+   * hotspot percentage can be applied to it directly. Measured per frame for a
+   * moment after a change, so the panel follows the zoom animation instead of
+   * jumping at the end of it.
+   */
+  useEffect(() => {
+    if (!onAnchor) return
+    if (!selectedTower) {
+      onAnchor(null)
+      return
+    }
+    const center = towerCenter(selectedTower)
+    let frame = 0
+    let until = performance.now() + 450
+    const measure = () => {
+      const stage = stageRef.current
+      if (!stage) return
+      const rect = stage.getBoundingClientRect()
+      const bounds = towerBounds(selectedTower)
+      onAnchor({
+        x: rect.left + (center.x / 100) * rect.width,
+        y: rect.top + (center.y / 100) * rect.height,
+        left: rect.left + (bounds.left / 100) * rect.width,
+        right: rect.left + (bounds.right / 100) * rect.width,
+        top: rect.top + (bounds.top / 100) * rect.height,
+        bottom: rect.top + (bounds.bottom / 100) * rect.height,
+      })
+      if (performance.now() < until) frame = requestAnimationFrame(measure)
+    }
+    measure()
+
+    const reflow = () => {
+      until = performance.now() + 450
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    }
+    window.addEventListener('resize', reflow)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', reflow)
+    }
+  }, [onAnchor, selectedTower, zoom, pan])
 
   function handleEnter(tower: Tower) {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
