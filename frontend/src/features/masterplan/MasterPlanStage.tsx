@@ -11,7 +11,7 @@ type MasterPlanStageProps = {
   projectName: string
   towers: readonly Tower[]
   selectedId: string | null
-  activeFilter: FilterId
+  activeFilter?: FilterId
   onSelect: (tower: Tower) => void
   onPreload: (tower: Tower) => void
 }
@@ -73,7 +73,7 @@ function TowerPing({ delay }: { delay: number }) {
   )
 }
 
-export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
+export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter='all', onSelect, onPreload }: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())

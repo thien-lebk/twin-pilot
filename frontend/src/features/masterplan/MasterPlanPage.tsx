@@ -19,7 +19,6 @@ export function MasterPlanPage() {
   const lang = langFrom(searchParams)
   const requestedTower = searchParams.get('tower')
   const selectedId = towers.find((tower) => tower.id === requestedTower)?.id ?? null
-  const [activeFilter, setActiveFilter] = useState<FilterId>('all')
   const { play, preload } = useTransition()
   const selected = towers.find((tower) => tower.id === selectedId) ?? null
 
@@ -195,7 +194,6 @@ export function MasterPlanPage() {
         projectName={project.name}
         towers={towers}
         selectedId={selectedId}
-        activeFilter={activeFilter}
         onSelect={(tower) => selectTower(tower.id)}
         onPreload={(tower) => preload(towerTransition(tower))}
       />
