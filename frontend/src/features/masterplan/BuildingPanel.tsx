@@ -1,20 +1,12 @@
 import { useEffect, useState } from "react"
-import type { Project, Tower, ViewTag } from "../../data/types"
+import type { Project, Tower } from "../../data/types"
 import {
-  ArrowRight,
   ArrowUpRight,
   ChevronDown,
   Waves,
 } from "../../components/ui/Icons"
 import { PlaceCard } from "../../components/ui/PlaceCard"
 import { cn } from "../../lib/cn"
-
-const viewLabels: Record<ViewTag, string> = {
-  sea: "Sea view",
-  "partial-sea": "Partial sea view",
-  pool: "Pool view",
-  heritage: "Heritage museum",
-}
 
 /** An exterior 360° that can be entered straight from the master plan. */
 export type AmenityLink = {
@@ -35,18 +27,6 @@ type BuildingPanelProps = {
   onClear: () => void
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-950/50">
-        {label}
-      </p>
-      <p className="mt-1 text-base font-semibold tracking-tight text-ink-950">
-        {value}
-      </p>
-    </div>
-  )
-}
 
 function AmenitiesPanel({
   links,

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
-import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
+import { ErrorState } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadTowerUnits, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
@@ -80,8 +80,6 @@ export function TowerPage() {
       </main>
     )
   }
-
-  // if (tower.unitIds.length > 0 && unitState.loading) return <LoadingScreen label="Loading residences" />
 
   if (tower.unitIds.length > 0 && unitState.error) {
     return (

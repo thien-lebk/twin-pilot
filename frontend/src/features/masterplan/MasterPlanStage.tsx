@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Masterplan, Tower, ViewTag } from '../../data/types'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
@@ -77,7 +77,6 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const leaveTimer = useRef<number | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
@@ -99,7 +98,6 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
 
   function handleEnter(tower: Tower) {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
-    setHoveredId(tower.id)
     onPreload(tower)
   }
 
@@ -107,13 +105,6 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
     onPreload(tower)
     if (selectedId && tower.id !== selectedId) return
-    setHoveredId(tower.id)
-  }
-
-  function handleLeave() {
-    leaveTimer.current = window.setTimeout(() => {
-      setHoveredId(null)
-    }, 60)
   }
 
   /** Keeps the zoomed plan covering the viewport instead of drifting into a void. */
@@ -252,9 +243,7 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
                   }
                 }}
                 onPointerEnter={() => handlePointerEnter(tower)}
-                onPointerLeave={handleLeave}
                 onFocus={() => handleEnter(tower)}
-                onBlur={handleLeave}
               >
                 {tower.overlay ? (
                   <svg
