@@ -250,7 +250,10 @@ and **hotspot** (`{ x, y }` in percent of the project aerial, plus an optional l
 amenity is drawn on the plan as a labelled pin — clicking it plays the same masterplan → amenity clip
 as the panel's **View** button — and its card is marked *On the plan*. Without one it stays panel-only.
 Both are edited on the **Plan map** (`/admin/plan`, first entry under Content): pick the project, then
-drag a tower footprint or an amenity pin on the aerial. Dropping writes to the record that owns the
+drag a tower footprint or an amenity pin on the aerial. Towers draw **what the public stage draws** —
+the authored overlay when a tower has one, its hotspot polygon otherwise — so the editor and the site
+never disagree about a building's shape. An amenity without a point lists a **Place** action: click it,
+then click the plan, and the point is saved at that spot; **Remove point** takes it back off. Dropping writes to the record that owns the
 coordinate — `Tower.hotspot` / `Amenity.hotspot` — so nothing is duplicated onto the project and the
 panel and the plan can never disagree. The side column lists every tower and point; selecting an amenity
 lets you edit its **label** and **group** there, then *Save point*. Every drop saves on its own (the

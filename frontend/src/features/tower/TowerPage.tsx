@@ -26,11 +26,14 @@ export function TowerPage() {
   const towerAmenities = useMemo(
     () =>
       amenities
-        .filter((item) => item.category === 'exterior' && (item.towerId === resolvedTowerId))
+        .filter(
+          (item) =>
+            item.category === 'exterior' &&
+            (item.towerId === resolvedTowerId ),
+        )
         .sort((a, b) => Number(Boolean(b.towerId)) - Number(Boolean(a.towerId))),
     [amenities, resolvedTowerId],
   )
-  console.log('towerAmenities', towerAmenities)
   const unitState = useAsyncData((signal) => loadTowerUnits(tower?.id, signal), [tower?.id])
 
   useEffect(() => {

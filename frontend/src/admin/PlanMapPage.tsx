@@ -63,7 +63,31 @@ export function PlanMapPage() {
   const amenitiesRef = useRef<AmenityRecord[]>([])
   towersRef.current = towers
   amenitiesRef.current = amenities
-  const drag = useRef<{ kind: 'tower' | 'amenity'; id: string; start: Point; origin: Point[] | Point } | null>(null)
+  const drag = useRef<
+    | { kind: 'tower'; id: string; start: Point; origin: Point[] }
+    | { kind: 'amenity'; id: string; start: Point; origin: Point }
+    | { kind: 'overlay'; id: string; start: Point; origin: Point }
+    | null
+  >(null)
+  /** Amenity waiting for a click on the plan to receive its point. */
+  const [placing, setPlacing] = useState<string | null>(null)
+
+  const placePoint = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!placing) return
+    const point = pointFromEvent(event)
+    if (!point) return
+    const id = placing
+    setPlacing(null)
+    setSelection({ kind: 'amenity', id })
+    setAmenities((current) =>
+      current.map((amenity) =>
+        amenity.id === id
+          ? { ...amenity, hotspot: { x: round(point[0]), y: round(point[1]) } }
+          : amenity,
+      ),
+    )
+    void save('Amenity', id, { hotspot: { x: round(point[0]), y: round(point[1]) } })
+  }
 
   useEffect(() => {
     listCollection('Project', { limit: 100 })
@@ -101,7 +125,7 @@ export function PlanMapPage() {
         )
         setAmenities(
           (amenityList.items as Array<AmenityRecord & { projectId: string }>).filter(
-            (amenity) => amenity.projectId === projectId && amenity.hotspot !== null,
+            (amenity) => amenity.projectId === projectId,
           ),
         )
       })
@@ -121,15 +145,16 @@ export function PlanMapPage() {
 
   const startDrag = (
     event: ReactPointerEvent,
-    kind: 'tower' | 'amenity',
+    kind: 'tower' | 'amenity' | 'overlay',
     id: string,
     origin: Point[] | Point,
   ) => {
     const start = pointFromEvent(event)
     if (!start) return
+    event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { kind, id, start, origin }
-    setSelection(kind === 'tower' ? { kind, id } : { kind, id })
+    drag.current = { kind, id, start, origin } as NonNullable<typeof drag.current>
+    setSelection(kind === 'amenity' ? { kind, id } : { kind: 'tower', id })
     setSaved('')
   }
 
@@ -142,8 +167,9 @@ export function PlanMapPage() {
     const dy = point[1] - state.start[1]
 
     if (state.kind === 'tower') {
-      const origin = state.origin as Point[]
-      const moved = origin.map(([x, y]) => [clampPercent(x + dx), clampPercent(y + dy)] as Point)
+      const moved = state.origin.map(
+        ([x, y]) => [clampPercent(x + dx), clampPercent(y + dy)] as Point,
+      )
       setTowers((current) =>
         current.map((tower) =>
           tower.id === state.id
@@ -154,7 +180,26 @@ export function PlanMapPage() {
       return
     }
 
-    const origin = state.origin as Point
+    if (state.kind === 'overlay') {
+      const origin = state.origin
+      setTowers((current) =>
+        current.map((tower) =>
+          tower.id === state.id && tower.overlay
+            ? {
+                ...tower,
+                overlay: {
+                  ...tower.overlay,
+                  x: Math.min(1, Math.max(0, origin[0] / 100 + dx / 100)),
+                  y: Math.min(1, Math.max(0, origin[1] / 100 + dy / 100)),
+                },
+              }
+            : tower,
+        ),
+      )
+      return
+    }
+
+    const origin = state.origin
     setAmenities((current) =>
       current.map((amenity) =>
         amenity.id === state.id
@@ -177,10 +222,12 @@ export function PlanMapPage() {
     if (!state) return
     setSaved('')
 
-    if (state.kind === 'tower') {
+    if (state.kind === 'tower' || state.kind === 'overlay') {
       const tower = towersRef.current.find((item) => item.id === state.id)
       if (!tower) return
-      void save('Tower', tower.id, { hotspot: tower.hotspot })
+      // The public stage draws the overlay when a tower has one, the polygon
+      // otherwise, so both travel together.
+      void save('Tower', tower.id, { hotspot: tower.hotspot, overlay: tower.overlay })
       return
     }
     const amenity = amenitiesRef.current.find((item) => item.id === state.id)
@@ -234,6 +281,16 @@ export function PlanMapPage() {
 
       {error ? <Notice>{error}</Notice> : null}
       {saved ? <Notice tone="success">{saved}</Notice> : null}
+      {placing ? (
+        <Notice>
+          Click the plan to place{' '}
+          <strong>{amenities.find((item) => item.id === placing)?.name}</strong>
+          {' — '}
+          <button type="button" onClick={() => setPlacing(null)} className="underline">
+            cancel
+          </button>
+        </Notice>
+      ) : null}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <Panel title="Markers" description="Drag to place. Grid is 1% of the image.">
@@ -243,37 +300,62 @@ export function PlanMapPage() {
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
-              className="relative w-full touch-none select-none overflow-hidden rounded-xl border border-white/10"
+              onClick={placePoint}
+              className={cn(
+                'relative w-full touch-none select-none overflow-hidden rounded-xl border border-white/10',
+                placing && 'cursor-crosshair ring-2 ring-brand-400/70',
+              )}
             >
               <img src={selectedImage} alt="Project aerial" className="block w-full" draggable={false} />
 
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
                 {towers.map((tower) => {
+                  const active = selection?.kind === 'tower' && selection.id === tower.id
+                  const fill = active ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)'
+                  const stroke = active ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)'
+
+                  // Whatever the public stage draws: the authored overlay wins,
+                  // the hotspot polygon is its fallback. Drawing the polygon for a
+                  // tower that shows an overlay is how the two drifted apart.
+                  if (tower.overlay) {
+                    const { x, y, width, height, path, viewBox } = tower.overlay
+                    return (
+                      <svg
+                        key={tower.id}
+                        x={x * 100}
+                        y={y * 100}
+                        width={width * 100}
+                        height={height * 100}
+                        viewBox={viewBox}
+                        preserveAspectRatio="none"
+                        overflow="visible"
+                        className="cursor-move"
+                        onPointerDown={(event) =>
+                          startDrag(event, 'overlay', tower.id, [x * 100, y * 100])
+                        }
+                      >
+                        <path d={path} fill={fill} stroke={stroke} strokeWidth={0.4} />
+                      </svg>
+                    )
+                  }
+
                   const points = towerPoints(tower)
                   if (points.length < 3) return null
-                  const active = selection?.kind === 'tower' && selection.id === tower.id
                   return (
                     <polygon
                       key={tower.id}
-                      points={points.map(([x, y]) => `${x},${y}`).join(' ')}
-                      fill={active ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)'}
-                      stroke={active ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)'}
+                      points={points.map(([px, py]) => `${px},${py}`).join(' ')}
+                      fill={fill}
+                      stroke={stroke}
                       strokeWidth={active ? 0.5 : 0.3}
                       className="cursor-move"
-                      onPointerDown={(event) =>
-                        startDrag(
-                          event,
-                          'tower',
-                          tower.id,
-                          points,
-                        )
-                      }
+                      onPointerDown={(event) => startDrag(event, 'tower', tower.id, points)}
                     />
                   )
                 })}
               </svg>
 
-              {amenities.map((amenity) => {
+              {amenities.filter((amenity) => amenity.hotspot).map((amenity) => {
                 const point = amenity.hotspot!
                 const active = selection?.kind === 'amenity' && selection.id === amenity.id
                 return (
@@ -332,7 +414,7 @@ export function PlanMapPage() {
                   >
                     <span className="truncate">{tower.name}</span>
                     <span className="text-[0.6rem] uppercase tracking-[0.12em] text-bone-500">
-                      {tower.hotspot?.length ?? 0} pts
+                      {tower.overlay ? 'overlay' : `${tower.hotspot?.length ?? 0} pts`}
                     </span>
                   </button>
                 </li>
@@ -342,35 +424,59 @@ export function PlanMapPage() {
 
           <Panel title="Amenity points" description="Where a 360° sits on the plan">
             {amenities.length === 0 ? (
-              <p className="text-xs text-bone-400">
-                No amenity has a point yet. Set one on the amenity record, then drag it here.
-              </p>
+              <p className="text-xs text-bone-400">This project has no amenities yet.</p>
             ) : (
               <ul className="space-y-1 text-xs">
                 {amenities.map((amenity) => (
-                  <li key={amenity.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelection({ kind: 'amenity', id: amenity.id })}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left',
-                        selection?.kind === 'amenity' && selection.id === amenity.id
-                          ? 'bg-white/10 text-white'
-                          : 'text-bone-300 hover:bg-white/5',
+                  <li key={amenity.id} className="rounded-lg px-2 py-1.5 hover:bg-white/5">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelection({ kind: 'amenity', id: amenity.id })}
+                        className={cn(
+                          'min-w-0 flex-1 truncate text-left',
+                          selection?.kind === 'amenity' && selection.id === amenity.id
+                            ? 'text-white'
+                            : 'text-bone-300',
+                        )}
+                      >
+                        {amenity.name}
+                      </button>
+                      {amenity.hotspot ? (
+                        <span className="shrink-0 text-[0.6rem] text-bone-500">
+                          {amenity.hotspot.x}% / {amenity.hotspot.y}%
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPlacing(amenity.id)}
+                          className="shrink-0 rounded-full border border-white/20 px-2 py-0.5 text-[0.6rem] text-bone-200 hover:border-white/40 hover:text-white"
+                        >
+                          Place
+                        </button>
                       )}
-                    >
-                      <span className="truncate">{amenity.name}</span>
-                      <span className="text-[0.6rem] text-bone-500">
-                        {amenity.hotspot?.x}% / {amenity.hotspot?.y}%
-                      </span>
-                    </button>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
 
-          {selectedAmenity ? (
+          {selectedAmenity && !selectedAmenity.hotspot ? (
+            <Panel title="Selected point" description="This amenity is not on the plan yet">
+              <Button size="sm" onClick={() => setPlacing(selectedAmenity.id)}>
+                Place on plan
+              </Button>
+              <Link
+                to={`/admin/amenity/${selectedAmenity.id}`}
+                className="ml-3 text-xs text-bone-400 underline underline-offset-4 hover:text-white"
+              >
+                Open record
+              </Link>
+            </Panel>
+          ) : null}
+
+          {selectedAmenity?.hotspot ? (
             <Panel title="Selected point" description="Shown on the plan and in the panel">
               <label className="text-xs text-bone-400">
                 <span className={labelClass}>Label</span>
@@ -411,7 +517,7 @@ export function PlanMapPage() {
                   className={cn('mt-1', inputClass)}
                 />
               </label>
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   onClick={() =>
@@ -422,6 +528,20 @@ export function PlanMapPage() {
                   }
                 >
                   Save point
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setAmenities((current) =>
+                      current.map((item) =>
+                        item.id === selectedAmenity.id ? { ...item, hotspot: null } : item,
+                      ),
+                    )
+                    void save('Amenity', selectedAmenity.id, { hotspot: null })
+                  }}
+                >
+                  Remove point
                 </Button>
                 <Link
                   to={`/admin/amenity/${selectedAmenity.id}`}

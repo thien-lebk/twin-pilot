@@ -403,30 +403,27 @@ export function MasterPlanStage({
           // Hidden on a phone: the sheet lists the same views, and a pin over the
           // plan only competes with the tower it sits next to.
           <div className="pointer-events-none absolute inset-0 z-[6] hidden lg:block">
-            {markers.map((marker, index) => (
+            {markers.map((marker) => (
               <button
                 key={marker.id}
                 type="button"
                 onClick={() => onMarker?.(marker.id)}
                 aria-label={`View ${marker.name}`}
                 data-testid="plan-marker"
-                className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+                // The tail tip is the coordinate: the badge hangs above it, the
+                // way the brand site marks an amenity on its own plan.
+                className="group pointer-events-auto absolute flex -translate-x-1/2 -translate-y-full cursor-pointer flex-col items-center"
                 style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
               >
-                <span className="flex items-center gap-2">
-                  <span className="relative flex size-6 items-center justify-center">
-                    <span
-                      className="absolute size-6 animate-ping rounded-full bg-white/35"
-                      style={{ animationDuration: '3s', animationDelay: `${index * 0.4}s` }}
-                    />
-                    <span className="relative grid size-6 place-items-center rounded-full border border-white/70 bg-white/85 text-brand-500 shadow-[0_2px_10px_rgba(15,23,42,0.35)] transition-transform duration-200 group-hover:scale-110">
-                      <Waves className="size-3" />
-                    </span>
-                  </span>
-                  <span className="whitespace-nowrap rounded-full border border-white/50 bg-white/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-950 shadow-sm backdrop-blur-md transition-colors group-hover:bg-white">
+                <span className="flex flex-col items-center gap-1 rounded-[11px] bg-white/80 px-3.5 py-1.5 shadow-[0_6px_18px_rgba(15,23,42,0.28)] backdrop-blur-md transition-transform duration-200 group-hover:scale-[1.04] group-focus-visible:ring-2 group-focus-visible:ring-white">
+                  <Waves className="size-3.5 text-brand-500" />
+                  <span className="whitespace-nowrap text-[10px] font-extrabold uppercase leading-none tracking-[0.16em] text-brand-500">
                     {marker.label || marker.name}
                   </span>
                 </span>
+                <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true" className="-mt-px">
+                  <polygon points="0,0 10,0 5,7" fill="rgba(255,255,255,0.8)" />
+                </svg>
               </button>
             ))}
           </div>
