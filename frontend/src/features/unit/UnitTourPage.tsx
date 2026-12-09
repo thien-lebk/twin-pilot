@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
-import { ErrorState } from '../../components/ui/Feedback'
+import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadUnitTour, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
@@ -59,6 +59,8 @@ export function UnitTourPage() {
     if (!unit) return
     navigate(withLang(`/units/${unit.id}/tour/${nextSceneId}`, lang), { replace: true })
   }
+
+  if (tourState.loading) return <LoadingScreen label="Loading 360°" />
 
   if (tourState.error || !unit) {
     return (
