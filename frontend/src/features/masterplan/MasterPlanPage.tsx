@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
-import type { Tower, ViewTag } from '../../data/types'
+import type { Tower } from '../../data/types'
 import { useProjectBundle } from '../../lib/projectData'
 import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
@@ -10,11 +10,9 @@ import { amenityHref, cityHref, langFrom, portfolioHref, withLang } from '../../
 import { BuildingPanel, type AmenityLink } from './BuildingPanel'
 import { MasterPlanStage } from './MasterPlanStage'
 
-type FilterId = 'all' | ViewTag
-
 export function MasterPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { project, masterplan, towers, amenities, transitionClips, filters } = useProjectBundle()
+  const { project, masterplan, towers, amenities, transitionClips } = useProjectBundle()
   const navigate = useNavigate()
   const lang = langFrom(searchParams)
   const requestedTower = searchParams.get('tower')
