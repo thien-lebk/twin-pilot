@@ -100,6 +100,15 @@ type ApiTransitionClip = {
   poster: string
   label: string
   caption: string
+  /** Frames uploaded by the CMS splitter; null for a bundled folder sequence. */
+  frames?: {
+    version: 1
+    width: number
+    height: number
+    fps: number
+    count: number
+    frames?: string[]
+  } | null
 }
 
 type ApiScene = {
@@ -332,6 +341,13 @@ export async function fetchProjectBundle(slug: string, signal: AbortSignal): Pro
         poster: apiMediaUrl(clip.poster),
         label: clip.label,
         caption: clip.caption,
+        frames: clip.frames
+          ? {
+              ...clip.frames,
+              // The frames live in the media store, which the API serves.
+              frames: clip.frames.frames?.map(apiMediaUrl),
+            }
+          : null,
       }),
     ),
     filters: toFilters(dto.filters),
@@ -389,6 +405,7 @@ function toGlobeProject(project: ApiProject, country?: { isoCode: string }): Glo
     slug: project.slug,
     name: project.name,
     address: `${project.district} ${project.location}, ${project.city}, ${project.country}`,
+    image: project.heroImage ?? '',
     city: project.city,
     country: project.country,
     countryCode: country?.isoCode ?? 'AE',
@@ -415,4 +432,37 @@ export async function fetchGlobeCountries(signal: AbortSignal): Promise<GlobeDat
     })),
     unassigned: (dto.unassigned ?? []).map((project) => toGlobeProject(project)),
   }
+}
+
+export type EnquiryInput = {
+  projectId?: string
+  unitId?: string
+  name: string
+  email?: string
+  phone?: string
+  message?: string
+  consent: true
+  language: 'en' | 'ar'
+  source?: string
+}
+
+export type EnquiryReceipt = {
+  id: string
+  status: string
+  createdAt: string
+}
+
+export async function submitEnquiry(input: EnquiryInput): Promise<EnquiryReceipt> {
+  const response = await fetch(`${apiBaseUrl}/v1/enquiries`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+
+  const payload = (await response.json().catch(() => null)) as (EnquiryReceipt & { error?: string }) | null
+  if (!response.ok) {
+    throw new ApiError(payload?.error ?? `Request failed with status ${response.status}`, response.status)
+  }
+  return payload as EnquiryReceipt
 }

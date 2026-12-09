@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import type { FrameSequenceManifest } from '../data/types'
+import { ClipPreview } from './ClipPreview'
 import { cn } from '../lib/cn'
 import { ErrorState, LoadingScreen } from '../components/ui/Feedback'
 import {
@@ -64,6 +66,9 @@ function looksLikeImage(value: unknown): value is string {
 // the one that keeps being bound to a single 360°: every other view then goes
 // back to the master plan without a film.
 function fieldHint(collection: string, fieldName: string, values: Record<string, unknown>): string | null {
+  if (collection === 'TransitionClip' && fieldName === 'videoBase') {
+    return 'Upload a video here and it is split into frames in your browser — the frames are the clip, so this stays empty afterwards.'
+  }
   if (collection !== 'TransitionClip' || fieldName !== 'amenityId') return null
   if (String(values.fromView) !== 'amenity' || String(values.toView) !== 'masterplan') return null
   if (!values.amenityId) return null
@@ -216,7 +221,7 @@ function MoneyInput({ value, onChange, disabled, currency }: {
   )
 }
 
-function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneChoices }: {
+function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneChoices, onFrames, hasFrames }: {
   field: AdminField
   value: unknown
   onChange: (value: unknown) => void
@@ -225,6 +230,9 @@ function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneC
   currency?: string
   /** Scenes attached to this record; `firstSceneId` may only point at one of them. */
   sceneChoices?: Option[]
+  /** Clip fields: receives the manifest of a freshly split video. */
+  onFrames?: (manifest: FrameSequenceManifest | null) => void
+  hasFrames?: boolean
 }) {
   if (field.relation) return <RelationSelect field={field} value={value} onChange={onChange} disabled={disabled} />
 
@@ -339,6 +347,8 @@ function FieldInput({ field, value, onChange, disabled, lockId, currency, sceneC
           disabled={disabled}
           accept="video/*"
           note="MP4/WebM, or the path of an encoded pair without extension"
+          onFrames={onFrames}
+          hasFrames={hasFrames}
         />
       )
     }
@@ -632,7 +642,10 @@ export function RecordEditorPage() {
             {scalarFields.map((field) => (
               <label key={field.name} className={LONG_TEXT_FIELDS.includes(field.name) || looksLikeImage(values[field.name]) ? 'sm:col-span-2' : ''}>
                 <span className={labelClass}>
-                  {humanize(field.name)} {field.required ? <span className="text-brand-400">*</span> : null}
+                  {humanize(field.name)}{' '}
+                  {field.required && !(collection.name === 'TransitionClip' && field.name === 'videoBase') ? (
+                    <span className="text-brand-400">*</span>
+                  ) : null}
                 </span>
                 <FieldInput
                   field={field}
@@ -642,6 +655,21 @@ export function RecordEditorPage() {
                   lockId={!isNew}
                   currency={typeof values.currency === 'string' ? values.currency : undefined}
                   sceneChoices={unitSceneChoices}
+                  onFrames={
+                    collection.name === 'TransitionClip'
+                      ? (manifest) => {
+                          setValue('framesManifest', manifest)
+                          // The frames are the clip, so the still it opens on comes
+                          // from them too — no poster file to upload by hand.
+                          if (manifest?.frames?.length && !values.poster) {
+                            setValue('poster', manifest.frames[0])
+                          }
+                        }
+                      : undefined
+                  }
+                  hasFrames={Boolean(
+                    (values.framesManifest as { count?: number } | null | undefined)?.count,
+                  )}
                 />
                 {fieldHint(collection.name, field.name, values) ? (
                   <span className="mt-1 block text-[0.6rem] leading-4 text-brand-300">
@@ -661,6 +689,19 @@ export function RecordEditorPage() {
             ))}
           </div>
         </Panel>
+
+        {collection.name === 'TransitionClip' ? (
+          <Panel
+            title="Clip preview"
+            description="Exactly what the site plays, at the site's speed. A journey in the other direction plays the same frames backwards."
+          >
+            <ClipPreview
+              manifest={
+                (values.framesManifest as FrameSequenceManifest | null | undefined) ?? null
+              }
+            />
+          </Panel>
+        ) : null}
 
         {collection.name === 'Scene' ? (
           <Panel

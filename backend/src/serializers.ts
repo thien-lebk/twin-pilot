@@ -257,6 +257,7 @@ export function transitionClipDto(clip: {
   toView: string
   videoBase: string
   poster: string
+  framesManifest: unknown
   label: string
   caption: string
   sortOrder: number
@@ -269,6 +270,7 @@ export function transitionClipDto(clip: {
     toView: clip.toView,
     videoBase: mediaUrl(clip.videoBase),
     poster: mediaUrl(clip.poster),
+    frames: clip.framesManifest ?? null,
     label: clip.label,
     caption: clip.caption,
     sortOrder: clip.sortOrder,

@@ -66,3 +66,73 @@ export function findTransitionClip(
   }
   return best
 }
+
+export type JourneyClip = {
+  clip: TransitionClip
+  /** True when the clip was authored for the other direction and plays backwards. */
+  reverse: boolean
+}
+
+/**
+ * The clip that animates a journey. A clip authored for the return direction is
+ * replayed backwards, so the CMS only ever needs one film per move: the clip
+ * that enters a tower from the plan also leaves it.
+ */
+export function resolveJourneyClip(
+  clips: readonly TransitionClip[],
+  from: TransitionView,
+  to: TransitionView,
+  scope: TransitionScope = {},
+): JourneyClip | null {
+  const forward = findTransitionClip(clips, from, to, scope)
+  if (forward) return { clip: forward, reverse: false }
+  const backward = findReverseTransitionClip(clips, to, from, scope)
+  return backward ? { clip: backward, reverse: true } : null
+}
+
+/**
+ * Run backwards, a clip only tells the same story between the same two screens.
+ * A clip that covers "every amenity" therefore cannot stand in for one specific
+ * 360°: reversing it would fly into the wrong view.
+ */
+function findReverseTransitionClip(
+  clips: readonly TransitionClip[],
+  from: TransitionView,
+  to: TransitionView,
+  scope: TransitionScope,
+): TransitionClip | null {
+  const amenity = scope.amenityId ?? null
+  return findTransitionClip(
+    clips.filter((clip) => (clip.amenityId ?? null) === amenity),
+    from,
+    to,
+    scope,
+  )
+}
+
+/**
+ * What the overlay says. A clip played backwards was authored for the other
+ * direction, so its wording would describe the wrong journey — the screen knows
+ * better and passes its own.
+ */
+export function journeyText(
+  journey: JourneyClip | null,
+  fallback: { label: string; caption: string },
+): { label: string; caption: string } {
+  const authored = journey !== null && !journey.reverse
+  return {
+    label: (authored && journey.clip.label) || fallback.label,
+    caption: (authored && journey.clip.caption) || fallback.caption,
+  }
+}
+
+/** The still that covers the screen before the first frame of the move. */
+export function journeyPoster(journey: JourneyClip): string {
+  if (!journey.reverse) return journey.clip.poster
+  // A backwards move starts on the clip's last frame.
+  const frames = journey.clip.frames?.frames
+  if (frames?.length) return frames[frames.length - 1]
+  // Bundled clips keep a reverse still beside the forward one (build-media.mjs).
+  const name = journey.clip.videoBase.match(/\/media\/transitions\/([a-z0-9-]+)$/i)?.[1]
+  return name ? `/media/posters/${name}-reverse.webp` : journey.clip.poster
+}

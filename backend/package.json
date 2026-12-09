@@ -14,7 +14,8 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
-    "db:seed-admin": "tsx prisma/seed-admin.ts"
+    "db:seed-admin": "tsx prisma/seed-admin.ts",
+    "media:prune-frames": "node scripts/prune-frame-assets.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

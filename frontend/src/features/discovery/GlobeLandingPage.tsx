@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Logo } from '../../components/layout/Logo'
 import { ChevronLeft, ChevronRight, MapIcon, Spinner } from '../../components/ui/Icons'
 import { LoadingScreen } from '../../components/ui/Feedback'
@@ -69,6 +69,8 @@ function GlobeFallback({ reason, project }: { reason: 'token' | 'error'; project
 
 export function GlobeLandingPage() {
   const hasToken = hasMapboxToken()
+  const [searchParams] = useSearchParams()
+  const countryParam = searchParams.get('country')
   const [mapState, setMapState] = useState<GlobeMapState>(hasToken ? 'loading' : 'error')
   const [activeCountryId, setActiveCountryId] = useState<string | null>(null)
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
@@ -84,6 +86,18 @@ export function GlobeLandingPage() {
   const activeCountry = countries.find((item) => item.id === activeCountryId) ?? null
   const projects = activeCountry ? activeCountry.projects : unassigned
   const project = projects.find((item) => item.id === activeProjectId) ?? projects[0] ?? null
+
+  // `/abu-dhabi?country=uae` is the city entry point from the project breadcrumb;
+  // preselect that country once so the globe opens on the right market.
+  const appliedCountryParam = useRef(false)
+  useEffect(() => {
+    if (appliedCountryParam.current || !countryParam) return
+    const match = countries.find((country) => country.id === countryParam || country.slug === countryParam)
+    if (!match) return
+    appliedCountryParam.current = true
+    setActiveCountryId(match.id)
+    setActiveProjectId(match.projects[0]?.id ?? null)
+  }, [countries, countryParam])
 
   useEffect(() => {
     document.title = 'IMKAN — Project discovery'

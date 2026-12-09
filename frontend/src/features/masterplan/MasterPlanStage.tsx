@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Masterplan, Tower, ViewTag } from '../../data/types'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { cn } from '../../lib/cn'
+import { ZoomControl } from './ZoomControl'
 
 type FilterId = 'all' | ViewTag
 
@@ -30,12 +31,59 @@ function isDimmed(tower: Tower, activeFilter: FilterId): boolean {
   return activeFilter !== 'all' && !tower.views.includes(activeFilter)
 }
 
+/**
+ * The "tap one of these" marker the brand site uses: a soft ring, two staggered
+ * pulses, and a bright core. Drawn in its own viewBox so the circles stay round
+ * on a plan that is stretched to the viewport.
+ */
+function TowerPing({ delay }: { delay: number }) {
+  return (
+    <svg width="96" height="96" viewBox="0 0 128 128" aria-hidden="true" className="overflow-visible scale-50">
+      <circle r="64" cx="64" cy="64" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.2)" strokeWidth="2.5" />
+      <circle
+        r="42"
+        cx="64"
+        cy="64"
+        fill="rgba(255,255,255,0.72)"
+        className="animate-ping"
+        style={{
+          transformBox: 'fill-box',
+          transformOrigin: 'center',
+          animationDuration: '2.6s',
+          animationDelay: `${delay % 2.6}s`,
+          animationTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+      />
+      <circle
+        r="42"
+        cx="64"
+        cy="64"
+        fill="rgba(255,255,255,0.38)"
+        className="animate-ping"
+        style={{
+          transformBox: 'fill-box',
+          transformOrigin: 'center',
+          animationDuration: '2.6s',
+          animationDelay: `${(delay + 1.3) % 2.6}s`,
+          animationTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+      />
+      <circle r="28" cx="64" cy="64" fill="rgba(255,255,255,0.62)" />
+    </svg>
+  )
+}
+
 export function MasterPlanStage({ masterplan, projectName, towers, selectedId, activeFilter, onSelect, onPreload }: MasterPlanStageProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [videoEnabled] = useState(() => !shouldSkipTransitionVideo())
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const leaveTimer = useRef<number | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [isPanning, setIsPanning] = useState(false)
+  const panStart = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null)
   const defaultImage = '/media/masterplan/master-plan-view-1920.webp'
   const imageSrc = masterplan.image || defaultImage
   const imageSrcSet =
@@ -48,11 +96,6 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
     (typeof window !== 'undefined' && window.innerWidth < 900
       ? '/media/masterplan/masterplan-loop-720.mp4'
       : '/media/masterplan/masterplan-loop-1080.mp4')
-
-  const labelTower = useMemo(
-    () => towers.find((tower) => tower.id === (selectedId ?? hoveredId)) ?? null,
-    [hoveredId, selectedId, towers],
-  )
 
   function handleEnter(tower: Tower) {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
@@ -73,16 +116,77 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
     }, 60)
   }
 
+  /** Keeps the zoomed plan covering the viewport instead of drifting into a void. */
+  const clampPan = useCallback((next: { x: number; y: number }, scale: number) => {
+    const stage = stageRef.current
+    if (!stage) return next
+    const maxX = Math.max(0, (stage.offsetWidth * scale - window.innerWidth) / 2)
+    const maxY = Math.max(0, (stage.offsetHeight * scale - window.innerHeight) / 2)
+    return {
+      x: Math.min(maxX, Math.max(-maxX, next.x)),
+      y: Math.min(maxY, Math.max(-maxY, next.y)),
+    }
+  }, [])
+
+  const handleZoom = useCallback(
+    (next: number) => {
+      const clamped = Math.min(3, Math.max(1, next))
+      setZoom(clamped)
+      setPan((current) => (clamped === 1 ? { x: 0, y: 0 } : clampPan(current, clamped)))
+    },
+    [clampPan],
+  )
+
+  function handlePanStart(event: ReactPointerEvent<HTMLDivElement>) {
+    if (zoom <= 1) return
+    // A press that starts on a tower keeps its click; only empty map area pans.
+    if ((event.target as Element).closest('[role="button"]')) return
+    panStart.current = { pointerX: event.clientX, pointerY: event.clientY, x: pan.x, y: pan.y }
+    setIsPanning(true)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handlePanMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = panStart.current
+    if (!start) return
+    setPan(
+      clampPan(
+        { x: start.x + event.clientX - start.pointerX, y: start.y + event.clientY - start.pointerY },
+        zoom,
+      ),
+    )
+  }
+
+  function handlePanEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!panStart.current) return
+    panStart.current = null
+    setIsPanning(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
       <div
-        className="relative shrink-0 overflow-hidden"
+        ref={stageRef}
+        onPointerDown={handlePanStart}
+        onPointerMove={handlePanMove}
+        onPointerUp={handlePanEnd}
+        onPointerCancel={handlePanEnd}
+        className={cn(
+          'relative shrink-0 overflow-hidden',
+          zoom > 1 && 'cursor-grab touch-none',
+          isPanning && 'cursor-grabbing!',
+          !isPanning && 'transition-transform duration-300 ease-out',
+        )}
         style={{
           width: 'max(100vw, calc(100dvh * 16 / 9))',
           height: 'max(100dvh, calc(100vw * 9 / 16))',
+          transform: zoom === 1 ? undefined : `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
         }}
       >
-        <div className="absolute inset-0 bg-ink-900">
+        <div className="absolute inset-0">
           <img
             src={imageSrc}
             srcSet={imageSrcSet}
@@ -183,47 +287,27 @@ export function MasterPlanStage({ masterplan, projectName, towers, selectedId, a
         <div className="pointer-events-none absolute inset-0 z-[5]">
           {towers.map((tower, index) => {
             const center = towerCenter(tower)
-            const dimmed = isDimmed(tower, activeFilter)
             return (
               <span
                 key={tower.id}
                 className={cn(
-                  'absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300',
-                  dimmed ? 'opacity-20' : 'opacity-100',
+                  'absolute -translate-x-1/2 -translate-y-1/2',
+                  'transition-all duration-1000 ease-in-out 75',
+                  selectedId === tower.id
+                    ? 'opacity-0'
+                    : 'opacity-100'
                 )}
                 style={{ left: `${center.x}%`, top: `${center.y}%` }}
               >
-                <span className="relative flex h-5 w-5 items-center justify-center">
-                  <span
-                    className="absolute inline-flex h-5 w-5 animate-ping rounded-full bg-white/45"
-                    style={{ animationDelay: `${index * 0.45}s`, animationDuration: '2.6s' }}
-                  />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-white/90 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
-                </span>
+                <TowerPing delay={index * 1.3} />
               </span>
             )
           })}
         </div>
+      </div>
 
-        {labelTower ? (
-          <div
-            data-testid="tower-label"
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+18px)]"
-            style={{ left: `${towerCenter(labelTower).x}%`, top: `${towerCenter(labelTower).y}%` }}
-          >
-            <div className="flex items-center gap-2 rounded-full border border-white/20 bg-ink-950/80 px-3 py-1.5 shadow-xl backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
-              <span className="whitespace-nowrap text-[0.66rem] font-semibold tracking-[0.08em] text-white">
-                {labelTower.name}
-              </span>
-              {labelTower.placeholder ? (
-                <span className="whitespace-nowrap text-[0.55rem] uppercase tracking-[0.16em] text-bone-300">
-                  pending
-                </span>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
+      <div className="absolute right-2 top-20 z-20 sm:right-4 md:top-24 lg:right-8">
+        <ZoomControl value={zoom} onChange={handleZoom} />
       </div>
     </div>
   )

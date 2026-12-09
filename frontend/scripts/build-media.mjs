@@ -11,6 +11,7 @@ const repoRoot = path.resolve(root, '..')
 const out = path.join(root, 'public', 'media')
 const force = process.argv.includes('--force')
 const videosOnly = process.argv.includes('--videos-only')
+const framesOnly = process.argv.includes('--frames-only')
 
 const files = {
   masterplan: 'Assets/Exterior Views/Master Plan View.jpg',
@@ -230,16 +231,90 @@ async function buildReverseVideo(name) {
   }
 }
 
+// A transition is played as a pre-decoded frame sequence, the way the brand
+// site does it: the browser swaps bitmaps on a canvas instead of seeking a
+// video, so the move starts instantly and never stalls mid-clip. Reverse
+// journeys replay the forward frames backwards — no second sequence on disk.
+//
+// The source clips are ~5 s. Sampling fewer frames and playing them back at a
+// higher rate finishes the move in ~2.5 s, like the brand site, while keeping
+// one frame per display tick instead of two cheap redraws of the same bitmap.
+// Sampling and playback are separate numbers: the manifest stores the playback
+// rate, so `count / fps` is the real duration of the move. The CMS splitter
+// (src/admin/frameSplit.ts) splits uploaded clips with the same two numbers.
+const FRAME_SAMPLE_FPS = 15
+const FRAME_PLAYBACK_FPS = 30
+const FRAME_WIDTH = 1280
+const FRAME_QUALITY = 65
+
+async function buildFrames(name) {
+  const source = path.join(out, 'transitions', `${name}-1080.mp4`)
+  const dir = path.join(out, 'transitions', `${name}-frames`)
+  const manifestPath = path.join(dir, 'manifest.json')
+  if (!fs.existsSync(source)) return
+  if (
+    !force &&
+    fs.existsSync(manifestPath) &&
+    fs.statSync(manifestPath).mtimeMs > fs.statSync(source).mtimeMs
+  ) {
+    console.log(`skip ${path.relative(root, manifestPath)}`)
+    return
+  }
+
+  fs.rmSync(dir, { recursive: true, force: true })
+  fs.mkdirSync(dir, { recursive: true })
+  console.log(`frames ${name} …`)
+  runFfmpeg([
+    '-y',
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-i',
+    source,
+    '-vf',
+    `fps=${FRAME_SAMPLE_FPS},scale=${FRAME_WIDTH}:-2:flags=lanczos`,
+    '-c:v',
+    'libwebp',
+    '-quality',
+    String(FRAME_QUALITY),
+    '-compression_level',
+    '5',
+    path.join(dir, '%03d.webp'),
+  ])
+
+  const frames = fs.readdirSync(dir).filter((file) => file.endsWith('.webp')).sort()
+  if (frames.length === 0) throw new Error(`no frames written for ${name}`)
+  const { width, height } = await sharp(path.join(dir, frames[0])).metadata()
+  fs.writeFileSync(
+    manifestPath,
+    `${JSON.stringify(
+      { version: 1, width, height, fps: FRAME_PLAYBACK_FPS, count: frames.length },
+      null,
+      2,
+    )}\n`,
+  )
+  const bytes = frames.reduce((sum, file) => sum + fs.statSync(path.join(dir, file)).size, 0)
+  console.log(
+    `frames ${path.relative(root, dir)} ${frames.length} @ ${width}x${height} ${formatMB(bytes)}`,
+  )
+}
+
 if (!ffmpegPath) throw new Error('ffmpeg-static did not provide a binary')
 
 console.log('Building web media from supplied assets…')
-if (!videosOnly) {
-  for (const job of outputs) await buildImage(job)
-  await buildCards()
-  buildMasterplanVideo()
+if (framesOnly) {
+  for (const [name] of files.videos) await buildFrames(name)
+  console.log('Media build complete.')
+} else {
+  if (!videosOnly) {
+    for (const job of outputs) await buildImage(job)
+    await buildCards()
+    buildMasterplanVideo()
+  }
+  for (const [name, src] of files.videos) await buildVideo(name, src)
+  // Every forward clip gets its return journey: the reverse render is what plays
+  // when a visitor walks back out of an amenity or a tower.
+  for (const [name] of files.videos) await buildReverseVideo(name)
+  for (const [name] of files.videos) await buildFrames(name)
+  console.log('Media build complete.')
 }
-for (const [name, src] of files.videos) await buildVideo(name, src)
-// Every forward clip gets its return journey: the reverse render is what plays
-// when a visitor walks back out of an amenity or a tower.
-for (const [name] of files.videos) await buildReverseVideo(name)
-console.log('Media build complete.')

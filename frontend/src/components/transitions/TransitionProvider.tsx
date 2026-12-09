@@ -3,12 +3,37 @@ import { useNavigate } from 'react-router-dom'
 import { shouldSkipTransitionVideo } from '../../lib/environment'
 import { preloadImage, preloadVideo } from '../../lib/preload'
 import { isVideoBase, videoSource } from '../../lib/transitionClips'
+import {
+  frameSequenceFor,
+  loadManifest,
+  preloadHead,
+  preloadSequence,
+  type FrameSequenceManifest,
+  type FrameSequenceSource,
+} from '../../lib/frameSequence'
 import { debugTransition as debug } from '../../lib/transitionDebug'
+import { sequenceDurationMs, TRANSITION_SPEED } from '../../lib/transitionSpeed'
 import { ArrowRight } from '../ui/Icons'
+import { FrameSequencePlayer } from './FrameSequencePlayer'
+
+type ActiveFrames = {
+  base: string
+  reverse: boolean
+  manifest: FrameSequenceManifest
+}
+
+type ActiveTransition = TransitionRequest & {
+  /** Set when the clip ships as a pre-rendered frame sequence. */
+  frames: ActiveFrames | null
+}
 
 export type TransitionRequest = {
   base: string
   poster: string
+  /** Frames carried by the clip itself (a clip split in the CMS). */
+  sequence?: FrameSequenceManifest | null
+  /** Play the clip backwards: the return leg of a one-directional move. */
+  reverse?: boolean
   destination: string
   label: string
   caption?: string
@@ -26,10 +51,15 @@ type TransitionProviderProps = {
 
 type TransitionContextValue = {
   play: (request: TransitionRequest) => void
-  preload: (request: TransitionRequest) => void
+  preload: (request: TransitionRequest, options?: { full?: boolean }) => void
 }
 
 const TransitionContext = createContext<TransitionContextValue | null>(null)
+
+/** The clip's own manifest when it has one, else the folder's `manifest.json`. */
+function resolveManifest(source: FrameSequenceSource): Promise<FrameSequenceManifest | null> {
+  return source.manifest ? Promise.resolve(source.manifest) : loadManifest(source.base)
+}
 
 function videoState(video: HTMLVideoElement | null | undefined) {
   if (!video) return {}
@@ -50,7 +80,7 @@ export function TransitionProvider({
   showProgress = false,
 }: TransitionProviderProps) {
   const navigate = useNavigate()
-  const [request, setRequest] = useState<TransitionRequest | null>(null)
+  const [request, setRequest] = useState<ActiveTransition | null>(null)
   const [closing, setClosing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [videoReady, setVideoReady] = useState(false)
@@ -79,6 +109,7 @@ export function TransitionProvider({
     }
     activeRef.current = false
     delete document.documentElement.dataset.transitionPending
+    delete document.documentElement.dataset.transitionActive
     debug('finish', { reason, at: elapsed(), ...videoState(lastVideo.current) })
     clear(startTimer)
     clear(stallTimer)
@@ -138,7 +169,10 @@ export function TransitionProvider({
       const connection = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }).connection
       debug('start', {
         base: next.base,
-        src: videoSource(next.base),
+        // A clip stored as frames has no video path; nothing to request.
+        src: isVideoBase(next.base) ? videoSource(next.base) : null,
+        frames: next.sequence?.count ?? null,
+        reverse: next.reverse ?? false,
         destination: next.destination,
         skipped: skip,
         dev: import.meta.env.DEV,
@@ -148,63 +182,116 @@ export function TransitionProvider({
         connection: connection?.effectiveType ?? 'unknown',
         downlink: connection?.downlink ?? null,
       })
-      // A clip whose Video Base points at an image can never play: request it and
-      // the browser answers with a demuxer error after flashing the poster.
-      if (skip || !isVideoBase(next.base)) {
-        if (!isVideoBase(next.base)) debug('unusable-base', { base: next.base, destination: next.destination })
+      // A backwards move with no frames has nothing to play: a video playing
+      // forwards is the wrong journey, so this one simply navigates.
+      const sequence = frameSequenceFor(next.base, next.sequence, next.reverse)
+      if (next.reverse && !sequence) {
+        debug('no-reverse-frames', { base: next.base, destination: next.destination })
+        navigate(next.destination)
+        return
+      }
+      // A clip with neither frames nor a video path can never play: a video whose
+      // base points at an image is rejected by the demuxer after flashing the
+      // poster. Frames alone are enough — that is what a CMS clip splits into.
+      if (skip || (!sequence && !isVideoBase(next.base))) {
+        if (!sequence && !isVideoBase(next.base)) {
+          debug('unusable-base', { base: next.base, destination: next.destination })
+        }
         navigate(next.destination)
         return
       }
       markPending(true)
-      // Warm the clip while the poster decodes: the cover is revealed only once
-      // there is a picture to put on it, so the visitor never sees a black frame.
-      const warm = preloadVideo(videoSource(next.base))
+      // The poster paints the cover; the clip is either a pre-decoded frame
+      // sequence (starts instantly, never stalls) or the video fallback.
+      const source = sequence
+      const warm = source ? null : preloadVideo(videoSource(next.base))
       preloadImage(next.poster)
+
+      const manifestPromise = source
+        ? Promise.race<FrameSequenceManifest | null>([
+            resolveManifest(source),
+            new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 800)),
+          ])
+        : Promise.resolve(null)
 
       const token = ++revealToken.current
       let revealed = false
+      let pictureLanded = false
+      let manifestSettled = !source
+      let frames: ActiveFrames | null = null
+
       const reveal = () => {
-        if (revealed) return
+        if (revealed || !manifestSettled) return
         revealed = true
         // A newer click superseded this one while the poster was decoding.
         if (token !== revealToken.current) return
         markPending(false)
+        document.documentElement.dataset.transitionActive = ''
         activeRef.current = true
         setClosing(false)
         setProgress(0)
         setVideoReady(false)
         startedRef.current = false
         clear(stallTimer)
-        setRequest(next)
-        armSafety(10000)
-        // A poster that never turns into video is worse than no transition.
+        if (frames) lastVideo.current = null
+        setRequest({ ...next, frames })
+        armSafety(frames ? Math.min(sequenceDurationMs(frames.manifest) + 800, 10000) : 10000)
+        // A poster that never turns into a moving picture is worse than none.
         clear(startTimer)
         startTimer.current = window.setTimeout(() => {
           if (!startedRef.current) finish('never-started')
         }, 4500)
         navigate(next.destination)
-        debug('cover-shown', { at: elapsed() })
+        debug('cover-shown', {
+          at: elapsed(),
+          mode: frames ? 'frames' : 'video',
+          reverse: frames?.reverse ?? next.reverse ?? false,
+        })
       }
 
       // The current page stays on screen until there is a picture, so the cut is
       // poster → clip instead of page → black → clip.
+      const onPicture = () => {
+        if (pictureLanded) return
+        pictureLanded = true
+        reveal()
+      }
+
       const poster = new Image()
       poster.src = next.poster
       if (typeof poster.decode === 'function') {
-        poster.decode().then(reveal, reveal)
+        poster.decode().then(onPicture, onPicture)
       } else {
-        poster.onload = reveal
-        poster.onerror = reveal
+        poster.onload = onPicture
+        poster.onerror = onPicture
       }
 
       // A warm clip is just as good as a poster: often it arrives first.
       if (warm) {
-        if (warm.readyState >= 2) reveal()
+        if (warm.readyState >= 2) onPicture()
         else {
-          warm.addEventListener('loadeddata', reveal, { once: true })
-          warm.addEventListener('canplay', reveal, { once: true })
+          warm.addEventListener('loadeddata', onPicture, { once: true })
+          warm.addEventListener('canplay', onPicture, { once: true })
         }
       }
+
+      manifestPromise.then((manifest) => {
+        frames = manifest && source ? { base: source.base, reverse: source.reverse, manifest } : null
+        manifestSettled = true
+        if (pictureLanded) {
+          reveal()
+          return
+        }
+        if (frames) return
+        // No sequence on disk for this clip: warm the video instead.
+        const video = preloadVideo(videoSource(next.base))
+        if (!video) return
+        if (video.readyState >= 2) onPicture()
+        else {
+          video.addEventListener('loadeddata', onPicture, { once: true })
+          video.addEventListener('canplay', onPicture, { once: true })
+        }
+      })
 
       // A link too slow for a cover does not get one: after this the visitor
       // simply arrives, instead of staring at a black screen or a dead click.
@@ -220,10 +307,25 @@ export function TransitionProvider({
     [armSafety, finish, navigate],
   )
 
-  const preload = useCallback((next: TransitionRequest) => {
-    if (shouldSkipTransitionVideo() || !isVideoBase(next.base)) return
-    preloadVideo(videoSource(next.base))
+  const preload = useCallback((next: TransitionRequest, options: { full?: boolean } = {}) => {
+    if (shouldSkipTransitionVideo()) return
+    const source = frameSequenceFor(next.base, next.sequence, next.reverse)
+    if (!source) {
+      if (!isVideoBase(next.base)) return
+      preloadImage(next.poster)
+      preloadVideo(videoSource(next.base))
+      return
+    }
     preloadImage(next.poster)
+    resolveManifest(source).then((manifest) => {
+      if (!manifest) {
+        preloadVideo(videoSource(next.base))
+        return
+      }
+      // Hover only needs the head; a committed journey warms the whole move.
+      if (options.full) void preloadSequence(manifest, source.base, 4, source.reverse)
+      else void preloadHead(manifest, source.base, 16, source.reverse)
+    })
   }, [])
 
   useEffect(() => {
@@ -231,6 +333,7 @@ export function TransitionProvider({
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
       if (safetyTimer.current) window.clearTimeout(safetyTimer.current)
       delete document.documentElement.dataset.transitionPending
+      delete document.documentElement.dataset.transitionActive
     }
   }, [])
 
@@ -244,7 +347,7 @@ export function TransitionProvider({
   }, [request])
 
   const value = useMemo(() => ({ play, preload }), [play, preload])
-  const src = request ? videoSource(request.base) : ''
+  const src = request && !request.frames ? videoSource(request.base) : ''
 
   return (
     <TransitionContext.Provider value={value}>
@@ -266,76 +369,100 @@ export function TransitionProvider({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           />
-          <video
-            key={src}
-            src={src}
-            poster={request.poster}
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            className={`media-cover absolute inset-0 transition-opacity duration-300 ${
-              videoReady ? 'opacity-100' : 'opacity-0'
-            }`}
-            ref={(element) => {
-              if (!element) return
-              if (element !== lastVideo.current) {
-                debug('element-mounted', { at: elapsed(), ...videoState(element) })
-              }
-              lastVideo.current = element
-            }}
-            onCanPlay={(event) => {
-              setVideoReady(true)
-              debug('canplay', { at: elapsed(), ...videoState(event.currentTarget) })
-            }}
-            onLoadedData={(event) => {
-              setVideoReady(true)
-              debug('loadeddata', { at: elapsed(), ...videoState(event.currentTarget) })
-            }}
-            onPlaying={(event) => {
-              setVideoReady(true)
-              startedRef.current = true
-              clear(startTimer)
-              clear(stallTimer)
-              debug('playing', { at: elapsed(), ...videoState(event.currentTarget) })
-            }}
-            onLoadedMetadata={(event) => {
-              const duration = event.currentTarget.duration
-              debug('loadedmetadata', { at: elapsed(), ...videoState(event.currentTarget) })
-              if (Number.isFinite(duration) && duration > 0) armSafety(Math.min(duration * 1000 + 800, 10000))
-            }}
-            onWaiting={(event) => {
-              debug('waiting', { at: elapsed(), ...videoState(event.currentTarget) })
-              watchStall(event.currentTarget)
-            }}
-            onStalled={(event) => {
-              debug('stalled', { at: elapsed(), ...videoState(event.currentTarget) })
-              watchStall(event.currentTarget)
-            }}
-            onPause={(event) => debug('pause', { at: elapsed(), ...videoState(event.currentTarget) })}
-            onEnded={(event) => {
-              debug('ended', { at: elapsed(), ...videoState(event.currentTarget) })
-              finish('ended')
-            }}
-            onError={(event) => {
-              const video = event.currentTarget
-              debug('error', {
-                at: elapsed(),
-                code: video.error?.code ?? null,
-                message: video.error?.message ?? '',
-                ...videoState(video),
-              })
-              finish('video-error')
-            }}
-            onTimeUpdate={(event) => {
-              const video = event.currentTarget
-              // Only a real advance cancels the stall watchdog; a frozen clip
-              // keeps ticking timeupdate with the same currentTime.
-              if (stallTimer.current && Math.abs(video.currentTime - stallAt.current) > 0.08) clear(stallTimer)
-              if (showProgress && video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-ink-950/35" />
+          {request.frames ? (
+            <FrameSequencePlayer
+              key={`${request.frames.base}-${request.destination}`}
+              base={request.frames.base}
+              manifest={request.frames.manifest}
+              reverse={request.frames.reverse}
+              onFirstFrame={() => {
+                startedRef.current = true
+                clear(startTimer)
+                setVideoReady(true)
+                // The cover is shown before the first frame decodes, so the
+                // clip's own duration starts the safety window here.
+                armSafety(Math.min(sequenceDurationMs(request.frames!.manifest) + 800, 10000))
+                debug('first-frame', { at: elapsed() })
+              }}
+              onEnded={() => finish('ended')}
+            />
+          ) : (
+            <video
+              key={src}
+              src={src}
+              poster={request.poster}
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+              className={`media-cover absolute inset-0 transition-opacity duration-300 ${
+                videoReady ? 'opacity-100' : 'opacity-0'
+              }`}
+              ref={(element) => {
+                if (!element) return
+                if (element !== lastVideo.current) {
+                  debug('element-mounted', { at: elapsed(), ...videoState(element) })
+                }
+                element.playbackRate = TRANSITION_SPEED
+                lastVideo.current = element
+              }}
+              onCanPlay={(event) => {
+                setVideoReady(true)
+                debug('canplay', { at: elapsed(), ...videoState(event.currentTarget) })
+              }}
+              onLoadedData={(event) => {
+                setVideoReady(true)
+                debug('loadeddata', { at: elapsed(), ...videoState(event.currentTarget) })
+              }}
+              onPlaying={(event) => {
+                setVideoReady(true)
+                startedRef.current = true
+                clear(startTimer)
+                clear(stallTimer)
+                debug('playing', { at: elapsed(), ...videoState(event.currentTarget) })
+              }}
+              onLoadedMetadata={(event) => {
+                const { duration } = event.currentTarget
+                // Some browsers drop a rate set before the clip is known.
+                event.currentTarget.playbackRate = TRANSITION_SPEED
+                debug('loadedmetadata', { at: elapsed(), ...videoState(event.currentTarget) })
+                if (Number.isFinite(duration) && duration > 0) {
+                  armSafety(Math.min((duration * 1000) / TRANSITION_SPEED + 800, 10000))
+                }
+              }}
+              onWaiting={(event) => {
+                debug('waiting', { at: elapsed(), ...videoState(event.currentTarget) })
+                watchStall(event.currentTarget)
+              }}
+              onStalled={(event) => {
+                debug('stalled', { at: elapsed(), ...videoState(event.currentTarget) })
+                watchStall(event.currentTarget)
+              }}
+              onPause={(event) => debug('pause', { at: elapsed(), ...videoState(event.currentTarget) })}
+              onEnded={(event) => {
+                debug('ended', { at: elapsed(), ...videoState(event.currentTarget) })
+                finish('ended')
+              }}
+              onError={(event) => {
+                const video = event.currentTarget
+                debug('error', {
+                  at: elapsed(),
+                  code: video.error?.code ?? null,
+                  message: video.error?.message ?? '',
+                  ...videoState(video),
+                })
+                finish('video-error')
+              }}
+              onTimeUpdate={(event) => {
+                const video = event.currentTarget
+                // Only a real advance cancels the stall watchdog; a frozen clip
+                // keeps ticking timeupdate with the same currentTime.
+                if (stallTimer.current && Math.abs(video.currentTime - stallAt.current) > 0.08) clear(stallTimer)
+                if (showProgress && video.duration > 0) setProgress(Math.min(1, video.currentTime / video.duration))
+              }}
+            />
+          )}
+          <div className="absolute inset-0" />
 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-6 sm:p-10">
             <div className="rise-enter">

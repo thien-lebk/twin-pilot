@@ -51,6 +51,7 @@ export default function App() {
         <Suspense fallback={<LoadingScreen label="Loading 360°" />}>
           <Routes>
             <Route path="/" element={<GlobeLandingPage />} />
+            <Route path="/abu-dhabi" element={<GlobeLandingPage />} />
             <Route path="/admin/*" element={<AdminApp />} />
             <Route element={<ProjectDataLayout />}>
               <Route path="/abu-dhabi/:projectSlug" element={<MasterPlanPage />} />

@@ -69,25 +69,25 @@ model Project {
 }
 
 model Tower {
-  id             String    @id
-  slug           String    @unique
-  projectId      String
-  name           String
-  code           String
-  heroImage      String
-  hotspot        Json
-  overlay        Json?
-  websiteUrl     String?
-  floors         Int
-  availableUnits Int?
-  handover       String
-  views          Json
-  description    String
-  translations   Json?
-  seo            Json?
-  sortOrder      Int       @default(0)
-  published      Boolean   @default(true)
-  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id              String           @id
+  slug            String           @unique
+  projectId       String
+  name            String
+  code            String
+  heroImage       String
+  hotspot         Json
+  overlay         Json?
+  websiteUrl      String?
+  floors          Int
+  availableUnits  Int?
+  handover        String
+  views           Json
+  description     String
+  translations    Json?
+  seo             Json?
+  sortOrder       Int              @default(0)
+  published       Boolean          @default(true)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   units           Unit[]
   amenities       Amenity[]
   transitionClips TransitionClip[]
@@ -267,22 +267,24 @@ model FloorPlan {
 }
 
 model TransitionClip {
-  id        String   @id
-  projectId String?
+  id             String   @id
+  projectId      String?
   /// The tower the clip belongs to; null for a clip that covers every tower.
-  towerId   String?
+  towerId        String?
   /// The exterior amenity the clip moves to or from; null for view-to-view clips.
-  amenityId String?
-  fromView  String
-  toView    String
-  videoBase String
-  poster    String
-  label     String
-  caption   String
-  sortOrder Int      @default(0)
-  published Boolean  @default(true)
-  amenity   Amenity? @relation(fields: [amenityId], references: [id], onDelete: SetNull)
-  tower     Tower?   @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  amenityId      String?
+  fromView       String
+  toView         String
+  videoBase      String
+  poster         String
+  /// Frames uploaded by the CMS splitter; null keeps the `<base>-frames/` folder.
+  framesManifest Json?
+  label          String
+  caption        String
+  sortOrder      Int      @default(0)
+  published      Boolean  @default(true)
+  amenity        Amenity? @relation(fields: [amenityId], references: [id], onDelete: SetNull)
+  tower          Tower?   @relation(fields: [towerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -54,6 +54,40 @@ export function ChevronDown(props: IconProps) {
   )
 }
 
+export function ChevronUp(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 15 6-6 6 6" />
+    </Icon>
+  )
+}
+
+export function Plus(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </Icon>
+  )
+}
+
+export function Minus(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h14" />
+    </Icon>
+  )
+}
+
+export function Waves(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 8c3-3 6-3 9 0s6 3 9 0" />
+      <path d="M3 16c3-3 6-3 9 0s6 3 9 0" />
+    </Icon>
+  )
+}
+
 export function ChevronLeft(props: IconProps) {
   return (
     <Icon {...props}>
@@ -245,6 +279,37 @@ export function Building(props: IconProps) {
       <path d="M14 10h4.5A1.5 1.5 0 0 1 20 11.5V21" />
       <path d="M2 21h20" />
       <path d="M7 8h4M7 12h4M7 16h4M17 14h1M17 18h1" />
+    </Icon>
+  )
+}
+
+export function Share(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.59 13.51 6.83 3.98" />
+      <path d="m15.41 6.51-6.82 3.98" />
+    </Icon>
+  )
+}
+
+export function Heart(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+    </Icon>
+  )
+}
+
+export function UserPlus(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 21a8 8 0 0 1 13.292-6" />
+      <circle cx="10" cy="8" r="5" />
+      <path d="M19 16v6" />
+      <path d="M22 19h-6" />
     </Icon>
   )
 }

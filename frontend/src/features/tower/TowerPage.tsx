@@ -5,10 +5,10 @@ import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadTowerUnits, useProjectBundle, useProjectHref } from '../../lib/projectData'
-import { findTransitionClip } from '../../lib/transitionClips'
+import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, withLang } from '../../lib/projectRoutes'
+import { langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
 import { TowerInfoPanel } from './TowerInfoPanel'
 import type { Amenity, Unit } from '../../data/types'
 
@@ -37,19 +37,31 @@ export function TowerPage() {
     document.title = `${tower.name} — ${project.name} | IMKAN`
     document.documentElement.lang = lang
     preloadImage('/media/panoramas/pool-2048.webp')
+    const backJourney = resolveJourneyClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })
     preloadImage(
-      findTransitionClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })?.poster ??
-        '/media/posters/master-to-tower-reverse.webp',
+      backJourney ? journeyPoster(backJourney) : '/media/posters/master-to-tower-reverse.webp',
     )
     if (tower.unitIds.length > 0) preloadImage('/media/panoramas/2bhk-01-1024.webp')
     // Fetch the amenity clips while the visitor reads the panel: a cold 5 MB
     // download at click time is what made the transition look inconsistent.
     for (const amenity of towerAmenities.slice(0, 2)) {
-      const clip = findTransitionClip(transitionClips, 'tower', 'amenity', {
+      const journey = resolveJourneyClip(transitionClips, 'tower', 'amenity', {
         amenityId: amenity.id,
         towerId: tower.id,
       })
-      if (clip) preload({ base: clip.videoBase, poster: clip.poster, destination: '', label: clip.label })
+      if (journey) {
+        preload(
+          {
+            base: journey.clip.videoBase,
+            poster: journeyPoster(journey),
+            destination: '',
+            label: journey.clip.label,
+            sequence: journey.clip.frames,
+            reverse: journey.reverse,
+          },
+          { full: true },
+        )
+      }
     }
   }, [lang, preload, project.name, tower, towerAmenities, transitionClips])
 
@@ -69,7 +81,7 @@ export function TowerPage() {
     )
   }
 
-  if (tower.unitIds.length > 0 && unitState.loading) return <LoadingScreen label="Loading residences" />
+  // if (tower.unitIds.length > 0 && unitState.loading) return <LoadingScreen label="Loading residences" />
 
   if (tower.unitIds.length > 0 && unitState.error) {
     return (
@@ -106,13 +118,19 @@ export function TowerPage() {
   const handleMasterPlan = () => {
     // Same rule as the entry film: this tower's clip first, then the one that
     // covers every tower, then the bundled reverse film.
-    const clip = findTransitionClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })
+    const journey = resolveJourneyClip(transitionClips, 'tower', 'masterplan', { towerId: tower.id })
+    const text = journeyText(journey, {
+      label: 'Back to the master plan',
+      caption: 'Tower view to master plan',
+    })
     play({
-      base: clip?.videoBase ?? '/media/transitions/master-to-tower-reverse',
-      poster: clip?.poster ?? '/media/posters/master-to-tower-reverse.webp',
+      base: journey?.clip.videoBase ?? '/media/transitions/master-to-tower-reverse',
+      poster: journey ? journeyPoster(journey) : '/media/posters/master-to-tower-reverse.webp',
+      sequence: journey?.clip.frames,
+      reverse: journey?.reverse,
       destination: projectHref({ tower: tower.id, lang }),
-      label: clip?.label || 'Back to the master plan',
-      caption: clip?.caption ?? 'Tower view to master plan',
+      label: text.label,
+      caption: text.caption,
       brand: project.name,
     })
   }
@@ -120,20 +138,23 @@ export function TowerPage() {
   const handleAmenity = (amenity: Amenity) => {
     const destination = withLang(`/towers/${tower.id}/amenities/${amenity.id}`, lang)
     // The clip is content: add one in the CMS and this journey starts animating.
-    const clip = findTransitionClip(transitionClips, 'tower', 'amenity', {
+    const journey = resolveJourneyClip(transitionClips, 'tower', 'amenity', {
       amenityId: amenity.id,
       towerId: tower.id,
     })
-    if (!clip) {
+    if (!journey) {
       navigate(destination)
       return
     }
+    const text = journeyText(journey, { label: amenity.name, caption: 'Tower view to amenity view' })
     play({
-      base: clip.videoBase,
-      poster: clip.poster,
+      base: journey.clip.videoBase,
+      poster: journeyPoster(journey),
+      sequence: journey.clip.frames,
+      reverse: journey.reverse,
       destination,
-      label: clip.label || amenity.name,
-      caption: clip.caption,
+      label: text.label,
+      caption: text.caption,
       brand: project.name,
     })
   }
@@ -160,9 +181,11 @@ export function TowerPage() {
       </div>
 
       <TopNav
-        crumbs={[{ label: project.name, onClick: handleMasterPlan }, { label: tower.name }]}
-        masterPlanHref={projectHref({ tower: tower.id, lang })}
-        onMasterPlanClick={handleMasterPlan}
+        crumbs={[
+          { label: 'Projects Portfolio', to: portfolioHref(lang) },
+          { label: project.district, onClick: handleMasterPlan },
+          { label: tower.name },
+        ]}
       />
 
       <TowerInfoPanel

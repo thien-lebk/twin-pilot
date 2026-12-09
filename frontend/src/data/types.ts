@@ -132,6 +132,20 @@ export type ViewFilterOption = {
   label: string
 }
 
+/**
+ * A pre-rendered move: `count` frames played at `fps`. Generated sequences sit in
+ * a numbered folder; an uploaded clip carries its frame URLs explicitly.
+ */
+export type FrameSequenceManifest = {
+  version: 1
+  width: number
+  height: number
+  fps: number
+  count: number
+  /** Absolute (or site-relative) URLs, when the frames are not `NNN.webp` files. */
+  frames?: readonly string[]
+}
+
 /** A camera move between two screens, with the video that plays it. */
 export type TransitionClip = {
   id: string
@@ -145,6 +159,8 @@ export type TransitionClip = {
   poster: string
   label: string
   caption: string
+  /** Set when the clip was split into a frame sequence (see `frameSplit.ts`). */
+  frames?: FrameSequenceManifest | null
 }
 
 export type ProjectBundle = {
@@ -161,6 +177,8 @@ export type GlobeProject = {
   slug: string
   name: string
   address: string
+  /** Hero image used by the discovery popup card. */
+  image: string
   city: string
   country: string
   countryCode: string

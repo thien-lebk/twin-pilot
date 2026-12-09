@@ -1,14 +1,19 @@
-import { useEffect, useState } from 'react'
-import type { Project, Tower, ViewTag } from '../../data/types'
-import { ArrowRight, ArrowUpRight, Building, ChevronDown, MapIcon } from '../../components/ui/Icons'
-import { Button, LinkButton } from '../../components/ui/Button'
-import { cn } from '../../lib/cn'
+import { useEffect, useState } from "react"
+import type { Project, Tower, ViewTag } from "../../data/types"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Waves,
+} from "../../components/ui/Icons"
+import { PlaceCard } from "../../components/ui/PlaceCard"
+import { cn } from "../../lib/cn"
 
 const viewLabels: Record<ViewTag, string> = {
-  sea: 'Sea view',
-  'partial-sea': 'Partial sea view',
-  pool: 'Pool view',
-  heritage: 'Heritage museum',
+  sea: "Sea view",
+  "partial-sea": "Partial sea view",
+  pool: "Pool view",
+  heritage: "Heritage museum",
 }
 
 /** An exterior 360° that can be entered straight from the master plan. */
@@ -17,14 +22,14 @@ export type AmenityLink = {
   name: string
   /** The amenity's own tower; null for a project-wide 360° that opens on its own. */
   towerId: string | null
+  thumbnail: string
 }
 
 type BuildingPanelProps = {
   project: Project
-  towers: readonly Tower[]
+  /** The tower whose card is open; the plan selects it, so there is no list here. */
   selected: Tower | null
   amenityLinks: readonly AmenityLink[]
-  onSelect: (tower: Tower) => void
   onExplore: (tower: Tower) => void
   onAmenity: (link: AmenityLink) => void
   onClear: () => void
@@ -33,18 +38,83 @@ type BuildingPanelProps = {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-bone-500">{label}</p>
-      <p className="mt-1 text-lg font-medium tracking-tight text-bone-50">{value}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-950/50">
+        {label}
+      </p>
+      <p className="mt-1 text-base font-semibold tracking-tight text-ink-950">
+        {value}
+      </p>
     </div>
+  )
+}
+
+function AmenitiesPanel({
+  links,
+  onAmenity,
+}: {
+  links: readonly AmenityLink[]
+  onAmenity: (link: AmenityLink) => void
+}) {
+  if (links.length === 0) return null
+
+  return (
+    <details
+      open
+      className="glass-panel group overflow-hidden rounded-shared text-ink-950"
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-center gap-2 px-4 py-4 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+        <span className="flex shrink-0 items-center">
+          <Waves className="size-4 shrink-0" />
+        </span>
+        <div className="flex h-full min-w-0 flex-1 items-center gap-2 text-left leading-none">
+          <span className="truncate translate-y-px">Amenities</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-white/65 text-[12px] font-bold leading-none text-brand-500">
+              <span className="translate-y-px">{links.length}</span>
+            </span>
+          </div>
+        </div>
+        <ChevronDown className="size-5 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+
+      <div className="elegant-scrollbar max-h-[calc(100dvh-14rem)] overflow-y-auto border-t border-black/5 p-3">
+        <div className="elegant-scrollbar space-y-3 overflow-x-hidden overscroll-contain pr-1">
+          {links.map((link) => (
+            <article
+              key={link.id}
+              className="relative h-24 overflow-hidden rounded-shared bg-black/20"
+            >
+              <img
+                src={link.thumbnail}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+              />
+              <div className="absolute inset-0 bg-linear-to-br from-black/80 via-black/30 to-black/70" />
+              <div className="absolute inset-0 p-3">
+                <h3 className="line-clamp-2 max-w-44 text-sm font-semibold leading-tight text-white">
+                  {link.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onAmenity(link)}
+                  aria-label={`View ${link.name}`}
+                  className="absolute bottom-3 right-3 cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-white/90"
+                >
+                  <span className="inline-block translate-y-px">View</span>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </details>
   )
 }
 
 export function BuildingPanel({
   project,
-  towers,
   selected,
   amenityLinks,
-  onSelect,
   onExplore,
   onAmenity,
   onClear,
@@ -52,211 +122,107 @@ export function BuildingPanel({
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
-    if (selected && typeof window !== 'undefined' && window.innerWidth < 1024) setMobileOpen(true)
+    if (selected && typeof window !== "undefined" && window.innerWidth < 1024)
+      setMobileOpen(true)
   }, [selected])
+
+  const headline = selected?.name ?? project.name
+  const address = selected
+    ? `${project.name} · ${project.location}`
+    : `${project.district} ${project.location}, ${project.city}, UAE`
 
   return (
     <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:inset-y-0 lg:left-0 lg:right-auto lg:items-center lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
-      <div
-        className={cn(
-          'panel-scroll pointer-events-auto w-full overflow-y-auto rounded-[1.75rem] border border-white/12 bg-ink-950/72 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl lg:max-h-[calc(100dvh-10rem)] lg:w-[380px] lg:p-7',
-          mobileOpen ? 'max-h-[70dvh]' : 'max-h-none',
-        )}
-      >
+      <div className="pointer-events-auto w-full lg:w-[360px] xl:w-[380px]">
         <button
           type="button"
           onClick={() => setMobileOpen((value) => !value)}
           aria-expanded={mobileOpen}
-          className="flex w-full items-center justify-between gap-4 text-left lg:hidden"
+          className="glass-panel flex w-full items-center justify-between gap-3 rounded-shared px-4 py-3 text-left text-ink-950 lg:hidden"
         >
-          <span>
-            <span className="block text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-bone-500">
+          <span className="min-w-0">
+            <span className="block text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-950/50">
               Master plan
             </span>
-            <span className="mt-1 block text-lg font-medium tracking-tight text-white">
-              {selected?.name ?? project.name}
+            <span className="mt-0.5 block truncate text-base font-bold text-ink-950">
+              {headline}
             </span>
-            <span className="mt-0.5 block text-[0.62rem] text-bone-300">
-              {selected ? selected.code : `${project.towers} towers · ${project.availableUnits} available`}
+            <span className="mt-0.5 block truncate text-[11px] text-ink-950/60">
+              {selected
+                ? selected.code
+                : `${project.towers} towers · ${project.availableUnits} available`}
             </span>
           </span>
           <ChevronDown
-            className={cn('h-4 w-4 shrink-0 text-bone-300 transition-transform', mobileOpen ? 'rotate-180' : '')}
+            className={cn(
+              "size-4 shrink-0 text-ink-950/60 transition-transform duration-200",
+              mobileOpen && "rotate-180",
+            )}
           />
         </button>
 
-        <div className={cn('mt-5 lg:mt-0', mobileOpen ? 'block' : 'hidden lg:block')}>
-          <div className="flex items-center justify-between gap-4">
-            <p className="eyebrow">Master plan</p>
-            {selected ? (
-              <button
-                type="button"
-                onClick={onClear}
-                className="rounded-full border border-white/15 px-3 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-bone-300 transition-colors hover:border-white/35 hover:text-white"
-              >
-                All towers
-              </button>
-            ) : null}
-          </div>
+        <div
+          className={cn(
+            "elegant-scrollbar mt-2 flex-col gap-3 lg:mt-0 lg:flex lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:pr-1",
+            mobileOpen ? "flex max-h-[70dvh] overflow-y-auto pr-1" : "hidden",
+          )}
+        >
+          <AmenitiesPanel links={amenityLinks} onAmenity={onAmenity} />
 
           {selected ? (
-            <div className="rise-enter mt-4">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-brand-400">{selected.code}</p>
-              <h1 className="mt-2 text-3xl font-medium tracking-[-0.04em] text-white sm:text-[2.2rem]">
-                {selected.name}
-              </h1>
-              <p className="mt-1.5 text-sm text-bone-300">
-                {project.name} · {project.location}
-              </p>
-
-              <div className="mt-5 flex flex-wrap gap-1.5">
-                {selected.views.map((view) => (
-                  <span
-                    key={view}
-                    className="rounded-full border border-white/15 px-2.5 py-1 text-[0.6rem] font-medium text-bone-200"
-                  >
-                    {viewLabels[view]}
-                  </span>
-                ))}
-              </div>
-
-              <div className="mt-6 grid grid-cols-3 gap-4 border-y border-white/10 py-4">
-                <Stat label="Floors" value={String(selected.floors)} />
-                <Stat
-                  label="Available"
-                  value={selected.availableUnits ? String(selected.availableUnits) : 'On request'}
-                />
-                <Stat label="Handover" value={selected.handover} />
-              </div>
-
-              <p className="mt-4 text-[0.82rem] leading-6 text-bone-200">{selected.description}</p>
-
-              {selected.placeholder ? (
-                <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-200/5 px-3 py-2 text-[0.66rem] leading-5 text-amber-100/80">
-                  Pilot placeholder: tower name, floors and views are configurable until the client tower schedule is
-                  supplied.
-                </p>
-              ) : null}
-
+            <PlaceCard
+              image={selected.heroImage}
+              imageAlt={`${selected.name} exterior`}
+              badge={selected.code}
+              title={headline}
+              address={address}
+              headingLevel="h1"
+              onClose={onClear}
+              closeLabel="Clear tower selection"
+              footer={
+                selected ? (
+                  selected.websiteUrl ? (
+                    <a
+                      href={selected.websiteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="primary-gradient-button w-full justify-center"
+                    >
+                      <span className="translate-y-px">Visit website</span>
+                      <ArrowUpRight className="size-4 shrink-0" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onExplore(selected)}
+                      className="primary-gradient-button w-full justify-center"
+                    >
+                      <span className="translate-y-px">Explore Project</span>
+                    </button>
+                  )
+                ) : null
+              }
+            >
               {selected.websiteUrl ? (
-                <div className="mt-4">
-                  <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-bone-500">Website</p>
-                  <a
-                    href={selected.websiteUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[0.7rem] text-bone-200 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white"
-                  >
-                    {selected.websiteUrl}
-                    <ArrowUpRight className="h-3 w-3 shrink-0" />
-                  </a>
-                </div>
-              ) : null}
-
-              <div className="mt-6 flex flex-col gap-2">
-                {selected.websiteUrl ? (
-                  <LinkButton
-                    href={selected.websiteUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    size="lg"
-                    className="w-full justify-between"
-                  >
-                    Visit website
-                    <ArrowUpRight className="h-4 w-4" />
-                  </LinkButton>
-                ) : (
-                  <>
-                    {/* A selected building has one job: open it. Its 360°s are
-                        offered on the tower page, not here. */}
-                    <Button size="lg" onClick={() => onExplore(selected)} className="w-full justify-between">
-                      Explore tower
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="rise-enter mt-4">
-              <h1 className="text-3xl font-medium tracking-[-0.04em] text-white sm:text-[2.2rem]">{project.name}</h1>
-              <p className="mt-1.5 text-sm text-bone-300">
-                {project.location}, {project.city}
-              </p>
-
-              <div className="mt-6 grid grid-cols-3 gap-4 border-y border-white/10 py-4">
-                <Stat label="Towers" value={String(project.towers)} />
-                <Stat label="Available" value={String(project.availableUnits)} />
-                <Stat label="Handover" value={project.handover} />
-              </div>
-
-              <div className="mt-6 flex items-center justify-between">
-                <p className="eyebrow">Select a tower</p>
-                <span className="text-[0.6rem] text-bone-500">{towers.length} in this view</span>
-              </div>
-
-              <div className="mt-3 space-y-1.5">
-                {towers.map((tower) => (
-                  <button
-                    key={tower.id}
-                    type="button"
-                    onClick={() => onSelect(tower)}
-                    className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-transparent px-3 py-2.5 text-left transition-colors hover:border-white/10 hover:bg-white/6"
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/12 bg-white/4 text-bone-200">
-                        <Building className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[0.82rem] font-medium text-bone-50">{tower.name}</span>
-                        <span className="block text-[0.6rem] uppercase tracking-[0.16em] text-bone-500">
-                          {tower.code}
-                        </span>
-                      </span>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-bone-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
-                  </button>
-                ))}
-              </div>
-
-              {/* The exterior 360°s belong to the project, so they can be entered
-                  before any tower is selected. */}
-              {amenityLinks.length > 0 ? (
-                <div className="mt-6 border-t border-white/10 pt-4">
-                  <div className="flex items-center justify-between">
-                    <p className="eyebrow">Exterior views</p>
-                    <span className="text-[0.55rem] uppercase tracking-[0.14em] text-bone-500">360°</span>
-                  </div>
-                  <div className="mt-3 flex flex-col gap-2">
-                    {amenityLinks.map((link) => (
-                      <Button
-                        key={link.id}
-                        variant="secondary"
-                        size="md"
-                        onClick={() => onAmenity(link)}
-                        className="w-full justify-between"
-                      >
-                        <span className="flex items-center gap-2">
-                          <MapIcon className="h-4 w-4" />
-                          Walk the {link.name}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Button>
-                    ))}
+                <div className="space-y-4 px-3 pb-1 pt-3 md:px-4">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-950/50">
+                      Website
+                    </p>
+                    <a
+                      href={selected.websiteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-xs text-ink-950/80 underline decoration-ink-950/20 underline-offset-4 transition-colors hover:text-ink-950"
+                    >
+                      {selected.websiteUrl}
+                      <ArrowUpRight className="size-3 shrink-0" />
+                    </a>
                   </div>
                 </div>
               ) : null}
-            </div>
-          )}
-
-
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[0.56rem] uppercase tracking-[0.16em] text-bone-500">
-            <span>{project.coordinates}</span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-brand-400" />
-              Pilot
-            </span>
-          </div>
+            </PlaceCard>
+          ) : null}
         </div>
       </div>
     </aside>

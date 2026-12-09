@@ -27,6 +27,7 @@ export const makersDistrict: GlobeProject = {
   slug: 'makers-district',
   name: 'Makers District',
   address: 'Makers District Al Reem Island, Abu Dhabi, UAE',
+  image: '/media/masterplan/master-plan-view-1920.webp',
   city: 'Abu Dhabi',
   country: 'United Arab Emirates',
   countryCode: 'AE',

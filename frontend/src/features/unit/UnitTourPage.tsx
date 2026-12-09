@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { loadUnitTour, useProjectBundle, useProjectHref } from '../../lib/projectData'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { langFrom, withLang } from '../../lib/projectRoutes'
+import { langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
 import { hasSeenTourHint, markTourHintSeen } from '../../lib/storage'
 import { FloorPlanModal } from './FloorPlanModal'
 import { HowToNavigate } from './HowToNavigate'
@@ -117,9 +117,9 @@ export function UnitTourPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
-        masterPlanHref={projectHref({ tower: unit.towerId, lang })}
         crumbs={[
-          { label: project.name, to: projectHref({ tower: unit.towerId, lang }) },
+          { label: 'Projects Portfolio', to: portfolioHref(lang) },
+          { label: project.district, to: projectHref({ tower: unit.towerId, lang }) },
           { label: `Floor ${unit.floor}` },
           { label: unit.code },
         ]}

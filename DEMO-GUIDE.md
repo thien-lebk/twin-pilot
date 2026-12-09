@@ -7,7 +7,7 @@
 | Requirement (from the technical assessment) | Pilot status |
 |---|---|
 | Global map with project locations and first navigation | **Done** — Mapbox globe, country badges, one pin per published project |
-| Project master plan with building selection, hover states and video transitions | **Done** — still image + looping video, hover/selection outlines, filter chips |
+| Project master plan with building selection, hover states and clip transitions | **Done** — still image + looping video, pulsing tower markers while nothing is selected, hover/selection outlines, filter chips, frame-sequence transitions |
 | Tower page with facts, residences and exterior amenities | **Done** — hero, facts, description, one button per residence of the tower, and one per amenity the tower or its project defines |
 | Exterior 360° panoramas (pool deck, promenade) | **Done** — Photo Sphere Viewer, drag/zoom, hotspot markers |
 | Apartment 360° tour with room navigation | **Done** — room list, plan hotspots, floor-plan modal, "views in room" thumbnails, and an optional per-scene default camera |
@@ -239,10 +239,83 @@ and cannot be edited or deleted by anyone.
 
 ---
 
-## Transition diagnostics
+## Master plan
 
-The video between screens logs why it started, played and stopped. In development it is always on; on a
-built site enable it once and reload:
+The plan is the page: there is no project card. While nothing is selected each tower carries the brand
+site's "tap one of these" marker (soft ring, two staggered pulses, bright core — `TowerPing` in
+`features/masterplan/MasterPlanStage.tsx`), and once a tower is open the others drop back to quiet dots.
+The panel holds the amenities accordion, plus the selected tower's card with **Explore tower**. A
+screen-reader `<h1>` keeps the page titled when no tower is open.
+
+## Transitions
+
+A journey between screens plays a **pre-rendered frame sequence**, the same model as the brand site:
+`public/media/transitions/<clip>-frames/001.webp …` plus a `manifest.json` (`width`, `height`, `fps`,
+`count`). A clip split in the CMS carries the same manifest on the record instead
+(`framesManifest`, with the frame URLs), so nothing has to sit in a numbered folder. The player fetches
+the frames in order while the visitor is still on the plan (hover, or selecting a tower), decodes them
+a few ahead with `createImageBitmap`, and paints them on a canvas at the manifest's fps. Nothing seeks,
+so nothing stalls; a frame that arrives late holds the last painted one instead of skipping.
+
+- `npm run media -- --frames-only` regenerates the sequences from the encoded clips (1280 wide, WebP).
+  `npm run media` does it as part of a full rebuild.
+- **Timing is baked into the manifest.** The supplied clips run ~5 s. They are sampled at 15 fps and
+  played back at 30 fps, so the move finishes in **~2.5 s** like the brand site, with one frame per
+  display tick instead of two cheap redraws of the same bitmap — and half the assets (~20 MB of
+  sequences instead of ~33 MB). Both numbers live at the top of `buildFrames()` in
+  `scripts/build-media.mjs`: `FRAME_SAMPLE_FPS` and `FRAME_PLAYBACK_FPS`. `count / fps` is the real
+  duration of the move.
+- To retime without touching the assets, set `VITE_TRANSITION_SPEED` (e.g. `1.5` for a 1.7 s move,
+  `0.75` for 3.3 s). The player scales the playback rate by it, grows its decode buffer to keep the
+  same lead time, and the video fallback sets the same `playbackRate`.
+- **One film per move.** A journey looks for a clip in its own direction first; if the CMS only has the
+  other direction, that clip is played **backwards** (`resolveJourneyClip` in `lib/transitionClips.ts`).
+  Author "Master plan → tower" and leaving the tower animates too — no second clip, no second encoding.
+  The cover still is the clip's last frame, so the handoff is exact.
+- An explicit reverse clip still wins when one is authored (`<clip>-reverse`, the seeded rows), and its
+  frames are the forward sequence played backwards — there is no second sequence on disk. A backwards
+  move with no frames falls back to a plain navigation rather than playing a forward video wrong.
+- The player starts on the **first two frames**, not on a full buffer: the poster is already on screen,
+  so anything it waits for is a moment where the click looks ignored (measured 850 ms with an 8-frame
+  head plus a "main thread is quiet" gate; 95 ms without). It never advances more than two frames per
+  paint, so a blocked main thread stretches the move instead of making it jump.
+  Heavy destination work waits for the move — the 360° viewer builds its WebGL scene only after
+  `html[data-transition-active]` clears (`whenTransitionIdle` in `lib/transitionState.ts`), because that
+  build alone stalls the main thread for ~150 ms.
+- **Uploading a clip in the CMS stores frames, never the video.** Pick a video in a transition clip's
+  `Video Base` field and the admin decodes it in the browser first (`src/admin/frameSplit.ts`: 15 fps
+  sampled, 30 fps playback, 1280 wide WebP), uploads the frames with the rest of the media, and writes
+  the manifest into the clip's `framesManifest` column. The video file itself is **not** uploaded — the
+  split happens before anything is stored, so a failed split leaves no dead clip: nothing is saved and
+  the editor is told why. `Video Base` stays empty for such a clip; the frames are the clip.
+- **Clip preview.** Nothing plays on open — the editor shows the still and a "Press play to preview"
+  hint. The clip editor plays the manifest with the site's own player at the site's speed, forward
+  *and* reversed — the reverse leg is what a return journey plays, so it is checked before
+  saving. The still the move opens on is filled in from the first frame. It reads the manifest as an
+  object or as the JSON string being typed, so editing the raw field does not blank the preview.
+- **Frame size follows the clip.** A split renders at the video's own width, never upscaled and never
+  wider than **1920** — a 1080p upload gives 1920×1080 frames, a 720p one gives 1280×720, an 8K master
+  is pulled down to 1080p. Budget ≈ **8 MB per clip at 1280** and ≈ **15 MB at 1920** (76 frames, q0.7).
+  The player caps its decode buffer by pixels, not frame count (48 MB ⇒ ~12 frames at 720p, ~5 at
+  1080p), so measured pacing is identical at both sizes: 76 frames in 2.52 s, p95 34 ms, one late frame.
+- **Frames are not library assets.** A split writes the frames to storage and keeps their URLs in the
+  clip's manifest; no `MediaAsset` row is created, because 76 frames per clip bury the picker. The
+  library hides any `…-frames-NNN-…` rows left over from earlier splits, and
+  `npm run media:prune-frames` (in `backend/`) reports them — add `-- --apply` to delete them. Deleting
+  the rows is safe: the frames stay in the store and the API proxy serves them by pathname.
+- A clip with no sequence (an older upload, or a split that failed) still plays as video, so the CMS
+  keeps working with plain uploads. Bundled clips are split by `npm run media` into `<base>-frames/`.
+- **Storage details that bite.** The frames land wherever media already goes: with a private Blob store
+  their URLs are `/v1/media/blob/…` paths, so `lib/api.ts` prefixes the API host when the bundle is
+  read, and the admin preview does the same. The `framesManifest` column comes from
+  `prisma/migrations/20261208231000_transition_clip_frames` — on any environment that has not run
+  `prisma migrate deploy`, the field is dropped from saves **without an error**.
+- The screen behind the move must be ready before the cover lifts. Project data is cached per project
+  in `lib/projectData.tsx`, so moving plan → tower → unit re-uses the bundle instead of re-fetching it
+  and flashing a full-screen "Loading project" behind (and then after) the transition.
+
+The transition logs why it started, played and stopped. In development it is always on; on a built site
+enable it once and reload:
 
 ```js
 localStorage.setItem('transition-debug', '1')   // '0' turns it off again
@@ -253,14 +326,14 @@ Reproduce the click that looks wrong and copy every line that starts with `[tran
 | Reason in `finish` | Meaning |
 |---|---|
 | `ended` | The clip played to the end — normal |
-| `stalled-freeze` | The video really stopped advancing for 3 s |
+| `stalled-freeze` | The video fallback really stopped advancing for 3 s |
 | `never-started` | Nothing was playable 4.5 s after the click |
 | `safety-timeout` | Backstop (clip duration + 0.8 s, max 10 s) |
-| `video-error` | The browser rejected the file — check the `code`/`message` in the log |
+| `video-error` | The browser rejected the video fallback — check the `code`/`message` in the log |
 | `skip` | Someone pressed Skip |
 | `unusable-base` | `Video Base` holds an image (e.g. a `.webp` poster), so the clip was replaced by an instant navigation — fix the clip in the CMS |
 | `skip-no-picture` | The poster and clip both took over 2.5 s, so the visitor was moved on without the video (slow link) |
-| `cover-shown` | The transition cover went up — the poster could already paint, so no empty frame appeared |
+| `cover-shown` | The transition cover went up; `mode` is `frames` or `video` |
 
 While the first frame is loading, the screen being left dims and softens
 (`html[data-transition-pending] #root` in `index.css`, 220 ms) so the tap always has an answer,

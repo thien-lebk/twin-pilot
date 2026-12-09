@@ -1,6 +1,20 @@
 export const PROJECT_SLUG = 'makers-district'
 export const PROJECT_PATH = `/abu-dhabi/${PROJECT_SLUG}`
 export const DEFAULT_LANG = 'en'
+export const CITY_SLUG = 'abu-dhabi'
+const CITY_COUNTRY_SLUG = 'uae'
+
+export function portfolioHref(lang: string = DEFAULT_LANG): string {
+  return withLang('/', lang)
+}
+
+/** The city landing page; it opens the globe with the city's country selected. */
+export function cityHref(lang: string = DEFAULT_LANG): string {
+  const params = new URLSearchParams()
+  params.set('lang', lang || DEFAULT_LANG)
+  params.set('country', CITY_COUNTRY_SLUG)
+  return `/${CITY_SLUG}?${params.toString()}`
+}
 
 type ProjectHrefOptions = {
   slug?: string | null

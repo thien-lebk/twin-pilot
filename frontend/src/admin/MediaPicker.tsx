@@ -12,6 +12,8 @@ import {
   type MediaStorageConfig,
 } from '../lib/adminApi'
 import { Button } from '../components/ui/Button'
+import type { FrameSequenceManifest } from '../data/types'
+import { splitClipIntoFrames } from './frameSplit'
 import { Notice, inputClass, labelClass } from './ui'
 
 type Props = {
@@ -22,6 +24,13 @@ type Props = {
   accept?: string
   /** One line under the buttons, for fields with a specific path convention. */
   note?: string
+  /**
+   * Given for clip fields: the uploaded video is split into a frame sequence.
+   * Called with `null` when the clip changes, so a stale sequence is dropped.
+   */
+  onFrames?: (manifest: FrameSequenceManifest | null) => void
+  /** True when the clip already has a frame sequence stored on the record. */
+  hasFrames?: boolean
 }
 
 // Blob pathnames end up in URLs and `src` attributes, so drop spaces and any
@@ -48,7 +57,7 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-export function MediaPicker({ value, onChange, disabled, accept, note }: Props) {
+export function MediaPicker({ value, onChange, disabled, accept, note, onFrames, hasFrames }: Props) {
   const url = typeof value === 'string' ? value : ''
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [library, setLibrary] = useState<MediaAssetRecord[] | null>(null)
@@ -56,6 +65,8 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [maxBytes, setMaxBytes] = useState<number | null>(null)
+  const [split, setSplit] = useState<string | null>(null)
+  const [splitDone, setSplitDone] = useState('')
 
   useEffect(() => {
     mediaConfig()
@@ -65,16 +76,52 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
 
   const openLibrary = async () => {    setError('')
     try {
-      const result = await listCollection('MediaAsset', { limit: 120 })
-      setLibrary(result.items as unknown as MediaAssetRecord[])
+      const result = await listCollection('MediaAsset', { limit: 200 })
+      // Frames belong to the clip that owns them: they are not assets anyone
+      // picks, and older splits left one row each.
+      const items = (result.items as unknown as MediaAssetRecord[]).filter(
+        (asset) => !/-frames-\d{3}/.test(asset.key),
+      )
+      setLibrary(items)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the media library')
     }
   }
 
+  /** Frames are the clip: extract and store them, and never the video file. */
+  const splitAndStore = async (file: File) => {
+    if (!onFrames) return false
+    // The previous file's frames do not describe this one.
+    onFrames(null)
+    try {
+      const manifest = await splitClipIntoFrames(file, {
+        slug: safeMediaName(file.name).replace(/\.[^.]+$/, ''),
+        onProgress: (step) =>
+          setSplit(
+            step.phase === 'extract'
+              ? `Splitting frame ${step.done}/${step.total}`
+              : `Uploading frame ${step.done}/${step.total}`,
+          ),
+      })
+      onFrames(manifest)
+      onChange('')
+      setSplitDone(
+        `Frame sequence ready: ${manifest.count} frames at ${manifest.fps} fps (${manifest.width}×${manifest.height}). Played at the site's speed — check it below before saving.`,
+      )
+      return true
+    } catch (cause) {
+      setError(
+        `The clip could not be split (${cause instanceof Error ? cause.message : 'unknown error'}), so nothing was uploaded.`,
+      )
+      return true
+    }
+  }
+
   const upload = async (file: File) => {
     setError('')
+    setSplitDone('')
     setBusy(true)
+    let stored = ''
     try {
       const config: MediaStorageConfig = await mediaConfig()
 
@@ -84,6 +131,11 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
       }
       if (config.allowedTypes.length > 0 && file.type && !config.allowedTypes.includes(file.type)) {
         setError(`${file.type} is not an allowed media type.`)
+        return
+      }
+
+      if (onFrames && file.type.startsWith('video/')) {
+        await splitAndStore(file)
         return
       }
 
@@ -105,21 +157,63 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
         })
         // A private store rejects anonymous reads, so the API returns the URL
         // content should store (a /v1/media/blob path) instead of blob.url.
-        onChange(registered.asset.url)
-        return
+        stored = registered.asset.url
+      } else {
+        const dataUrl = await readAsDataUrl(file)
+        const result = await uploadMedia({ filename: safeMediaName(file.name), dataUrl })
+        stored = result.asset.url
       }
 
-      const dataUrl = await readAsDataUrl(file)
-      const result = await uploadMedia({ filename: safeMediaName(file.name), dataUrl })
-      onChange(result.asset.url)
+      onChange(stored)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Upload failed')
     } finally {
       setBusy(false)
       setProgress(null)
+      setSplit(null)
       if (inputRef.current) inputRef.current.value = ''
     }
   }
+
+  // A clip stored as one file (an older upload, or a split that failed) can be
+  // split in place: the file is already on the server, no need to pick it again.
+  const splitStoredClip = async () => {
+    if (!onFrames || !url) return
+    setError('')
+    setSplitDone('')
+    setBusy(true)
+    setSplit('Downloading clip…')
+    try {
+      const response = await fetch(resolveMediaUrl(url))
+      if (!response.ok) throw new Error(`the clip could not be downloaded (${response.status})`)
+      const blob = await response.blob()
+      const filename = (url.split('?')[0].split('/').pop() || 'clip').replace(/[^A-Za-z0-9._-]/g, '-')
+      const file = new File([blob], filename, { type: blob.type || 'video/mp4' })
+      const manifest = await splitClipIntoFrames(file, {
+        slug: safeMediaName(filename).replace(/\.[^.]+$/, ''),
+        onProgress: (step) =>
+          setSplit(
+            step.phase === 'extract'
+              ? `Splitting frame ${step.done}/${step.total}`
+              : `Uploading frame ${step.done}/${step.total}`,
+          ),
+      })
+      onFrames(manifest)
+      onChange('')
+      setSplitDone(
+        `Frame sequence ready: ${manifest.count} frames at ${manifest.fps} fps (${manifest.width}×${manifest.height}). The video file is no longer used — save the clip to keep it.`,
+      )
+    } catch (cause) {
+      setError(
+        `The clip could not be split (${cause instanceof Error ? cause.message : 'unknown error'}).`,
+      )
+    } finally {
+      setBusy(false)
+      setSplit(null)
+    }
+  }
+
+  const videoUrl = /\.(mp4|webm|mov)(?:$|[?#])/i.test(url)
 
   return (
     <div className="mt-2 space-y-2">
@@ -142,13 +236,31 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
           }}
         />
         <Button size="sm" variant="secondary" onClick={() => inputRef.current?.click()} disabled={disabled || busy}>
-          {busy ? (progress === null ? 'Uploading…' : `Uploading ${progress}%`) : 'Upload file'}
+          {split ?? (busy ? (progress === null ? 'Uploading…' : `Uploading ${progress}%`) : 'Upload file')}
         </Button>
         <Button size="sm" variant="ghost" onClick={openLibrary} disabled={disabled}>
           Library
         </Button>
+        {onFrames && videoUrl ? (
+          <Button
+            size="sm"
+            variant={hasFrames ? 'ghost' : 'secondary'}
+            onClick={() => void splitStoredClip()}
+            disabled={disabled || busy}
+          >
+            {hasFrames ? 'Rebuild frames' : 'Build frames'}
+          </Button>
+        ) : null}
         {url ? (
-          <button type="button" onClick={() => onChange('')} disabled={disabled} className="text-xs text-bone-400 hover:text-white">
+          <button
+            type="button"
+            onClick={() => {
+              onChange('')
+              onFrames?.(null)
+            }}
+            disabled={disabled}
+            className="text-xs text-bone-400 hover:text-white"
+          >
             Clear
           </button>
         ) : null}
@@ -166,10 +278,14 @@ export function MediaPicker({ value, onChange, disabled, accept, note }: Props) 
         )
       ) : null}
 
+      {splitDone ? (
+        <p className="text-[0.65rem] leading-4 text-bone-300">{splitDone}</p>
+      ) : null}
+
       {error ? <Notice>{error}</Notice> : null}
 
       {library ? (
-        <div className="rounded-xl border border-white/12 bg-ink-950/80 p-3">
+        <div className="rounded-xl border border-white/12 p-3">
           <div className="flex items-center justify-between">
             <span className={labelClass}>Media library</span>
             <button type="button" onClick={() => setLibrary(null)} className="text-xs text-bone-400 hover:text-white">

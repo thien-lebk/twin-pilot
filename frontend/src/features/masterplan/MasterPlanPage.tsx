@@ -4,12 +4,11 @@ import { TopNav } from '../../components/layout/TopNav'
 import { useTransition } from '../../components/transitions/TransitionProvider'
 import type { Tower, ViewTag } from '../../data/types'
 import { useProjectBundle } from '../../lib/projectData'
-import { findTransitionClip } from '../../lib/transitionClips'
+import { journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
-import { amenityHref, langFrom, withLang } from '../../lib/projectRoutes'
+import { amenityHref, cityHref, langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
 import { BuildingPanel, type AmenityLink } from './BuildingPanel'
 import { MasterPlanStage } from './MasterPlanStage'
-import { ViewFilters } from './ViewFilters'
 
 type FilterId = 'all' | ViewTag
 
@@ -55,26 +54,36 @@ export function MasterPlanPage() {
     preloadImage('/media/cards/pool-card-960.webp')
   }, [lang, project.name])
 
-  useEffect(() => {
-    if (!selected) return
-    const clip = findTransitionClip(transitionClips, 'masterplan', 'tower', { towerId: selected.id })
-    preloadImage(clip?.poster ?? '/media/posters/master-to-tower.webp')
-  }, [selected, transitionClips])
-
   // The entry film is content: a clip authored for this tower wins, a clip
   // authored for every tower covers the rest, and the bundled film keeps the
   // journey animated before anything is authored.
   const towerTransition = (tower: Tower) => {
-    const clip = findTransitionClip(transitionClips, 'masterplan', 'tower', { towerId: tower.id })
+    // One clip covers both legs: a film authored tower → plan enters the tower
+    // backwards when there is no film for this direction.
+    const journey = resolveJourneyClip(transitionClips, 'masterplan', 'tower', { towerId: tower.id })
+    const text = journeyText(journey, {
+      label: `Entering ${tower.name}`,
+      caption: 'Master plan to tower view',
+    })
     return {
-      base: clip?.videoBase ?? '/media/transitions/master-to-tower',
-      poster: clip?.poster ?? '/media/posters/master-to-tower.webp',
+      base: journey?.clip.videoBase ?? '/media/transitions/master-to-tower',
+      poster: journey ? journeyPoster(journey) : '/media/posters/master-to-tower.webp',
+      sequence: journey?.clip.frames,
+      reverse: journey?.reverse,
       destination: withLang(`/towers/${tower.id}`, lang),
-      label: clip?.label || `Entering ${tower.name}`,
-      caption: clip?.caption ?? 'Master plan to tower view',
+      label: text.label,
+      caption: text.caption,
       brand: project.name,
     }
   }
+
+  // Selecting a tower is a commitment: warm its film and its hero before the
+  // visitor reaches the Explore button (touch devices never hover).
+  useEffect(() => {
+    if (!selected) return
+    preload(towerTransition(selected), { full: true })
+    preloadImage(selected.heroImage)
+  }, [selected, transitionClips, lang, preload, project.name])
 
   // Every exterior 360° of the project is reachable from here, with or without a
   // tower selected: the amenity page opens under the amenity's own tower, or the
@@ -85,11 +94,11 @@ export function MasterPlanPage() {
   // views it can animate, so the button and the video can never disagree.
   const entryClip = useCallback(
     (amenityId: string, amenityTowerId: string | null) => {
-      const clip = findTransitionClip(transitionClips, 'masterplan', 'amenity', {
+      const journey = resolveJourneyClip(transitionClips, 'masterplan', 'amenity', {
         amenityId,
         towerId: amenityTowerId,
       })
-      return clip ? { clip, towerId: amenityTowerId } : null
+      return journey ? { ...journey, towerId: amenityTowerId } : null
     },
     [transitionClips],
   )
@@ -104,7 +113,12 @@ export function MasterPlanPage() {
             ? Number(Boolean(b.towerId)) - Number(Boolean(a.towerId))
             : Number(Boolean(a.towerId)) - Number(Boolean(b.towerId)),
         )
-        .map((amenity) => ({ id: amenity.id, name: amenity.name, towerId: amenity.towerId }))
+        .map((amenity) => ({
+          id: amenity.id,
+          name: amenity.name,
+          towerId: amenity.towerId,
+          thumbnail: amenity.thumbnail,
+        }))
         // Only offer a view this panel can actually animate (§3.10).
         .filter((link) => entryClip(link.id, link.towerId) !== null),
     [amenities, entryClip, selected],
@@ -115,7 +129,14 @@ export function MasterPlanPage() {
     for (const link of amenityLinks.slice(0, 2)) {
       const entry = entryClip(link.id, link.towerId)
       if (entry) {
-        preload({ base: entry.clip.videoBase, poster: entry.clip.poster, destination: '', label: entry.clip.label })
+        preload({
+          base: entry.clip.videoBase,
+          poster: journeyPoster(entry),
+          destination: '',
+          label: entry.clip.label,
+          sequence: entry.clip.frames,
+          reverse: entry.reverse,
+        })
       }
     }
   }, [amenityLinks, entryClip, preload])
@@ -133,12 +154,18 @@ export function MasterPlanPage() {
       return
     }
     const { clip } = entry
+    const text = journeyText(entry, {
+      label: `Walking the ${link.name}`,
+      caption: 'Master plan to amenity view',
+    })
     play({
       base: clip.videoBase,
-      poster: clip.poster,
+      poster: journeyPoster(entry),
+      sequence: clip.frames,
+      reverse: entry.reverse,
       destination,
-      label: clip.label || `Walking the ${link.name}`,
-      caption: clip.caption,
+      label: text.label,
+      caption: text.caption,
       brand: project.name,
     })
   }
@@ -153,13 +180,14 @@ export function MasterPlanPage() {
 
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
+      {/* The panel no longer carries the project name, so the page keeps a title. */}
+      {selected ? null : <h1 className="sr-only">{project.name} master plan</h1>}
       <TopNav
         crumbs={[
-          { label: 'Global projects', to: '/' },
+          { label: 'Projects Portfolio', to: portfolioHref(lang) },
+          { label: project.city, to: cityHref(lang) },
           { label: project.district },
-          { label: project.name },
         ]}
-        showMasterPlanLink={false}
       />
 
       <MasterPlanStage
@@ -174,16 +202,12 @@ export function MasterPlanPage() {
 
       <BuildingPanel
         project={project}
-        towers={towers}
         selected={selected}
         amenityLinks={amenityLinks}
-        onSelect={(tower) => selectTower(tower.id)}
         onExplore={handleExplore}
         onAmenity={handleAmenity}
         onClear={clearSelection}
       />
-
-      <ViewFilters active={activeFilter} filters={filters} onChange={setActiveFilter} />
     </main>
   )
 }

@@ -5,10 +5,10 @@ import { useTransition } from '../../components/transitions/TransitionProvider'
 import { ErrorState, LoadingScreen } from '../../components/ui/Feedback'
 import { Button } from '../../components/ui/Button'
 import { loadAmenityScene, useProjectBundle, useProjectHref } from '../../lib/projectData'
-import { findTransitionClip, isVideoBase } from '../../lib/transitionClips'
+import { isVideoBase, journeyPoster, journeyText, resolveJourneyClip } from '../../lib/transitionClips'
 import { preloadImage } from '../../lib/preload'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { amenityHref, langFrom, withLang } from '../../lib/projectRoutes'
+import { amenityHref, langFrom, portfolioHref, withLang } from '../../lib/projectRoutes'
 import { PanoramaViewer } from '../tour/PanoramaViewer'
 import { AmenitySidebar } from './AmenitySidebar'
 
@@ -45,12 +45,22 @@ export function AmenityPage() {
     // Warm the clip that leaves this 360°: a cold 5 MB download at click time is
     // what made the cover sit blank before the film started.
     if (!amenity) return
-    const clip = findTransitionClip(transitionClips, 'amenity', 'masterplan', {
+    const journey = resolveJourneyClip(transitionClips, 'amenity', 'masterplan', {
       amenityId: amenity.id,
       towerId: tower?.id ?? null,
     })
-    if (clip && isVideoBase(clip.videoBase)) {
-      preload({ base: clip.videoBase, poster: clip.poster, destination: '', label: clip.label })
+    if (journey && isVideoBase(journey.clip.videoBase)) {
+      preload(
+        {
+          base: journey.clip.videoBase,
+          poster: journeyPoster(journey),
+          destination: '',
+          label: journey.clip.label,
+          sequence: journey.clip.frames,
+          reverse: journey.reverse,
+        },
+        { full: true },
+      )
     }
   }, [amenity, preload, tower?.id, transitionClips])
 
@@ -131,27 +141,33 @@ export function AmenityPage() {
     if (nextAmenity) handleAmenity(nextAmenity.id)
   }
 
-  // Leaving an amenity plays its return clip when the CMS has one; otherwise the
-  // journey simply navigates.
+  // Leaving an amenity plays its return clip — or the clip that entered it, run
+  // backwards — when the CMS has one; otherwise the journey simply navigates.
   const leaveTo = (to: 'tower' | 'masterplan') => {
     const destination =
       to === 'tower' && tower
         ? withLang(`/towers/${tower.id}`, lang)
         : projectHref({ tower: tower?.id ?? null, lang })
-    const clip = findTransitionClip(transitionClips, 'amenity', to, {
+    const journey = resolveJourneyClip(transitionClips, 'amenity', to, {
       amenityId: amenity.id,
       towerId: tower?.id ?? null,
     })
-    if (!clip) {
+    if (!journey) {
       navigate(destination)
       return
     }
+    const text = journeyText(journey, {
+      label: to === 'tower' ? 'Back to the tower' : 'Back to the master plan',
+      caption: 'Amenity view to project view',
+    })
     play({
-      base: clip.videoBase,
-      poster: clip.poster,
+      base: journey.clip.videoBase,
+      poster: journeyPoster(journey),
+      sequence: journey.clip.frames,
+      reverse: journey.reverse,
       destination,
-      label: clip.label,
-      caption: clip.caption,
+      label: text.label,
+      caption: text.caption,
       brand: project.name,
     })
   }
@@ -159,11 +175,9 @@ export function AmenityPage() {
   return (
     <main className="relative h-[100dvh] w-full overflow-hidden bg-ink-950">
       <TopNav
-        showMasterPlanLink={false}
-        masterPlanHref={projectHref({ tower: tower?.id ?? null, lang })}
-        onMasterPlanClick={() => leaveTo('masterplan')}
         crumbs={[
-          { label: project.name, onClick: () => leaveTo('masterplan') },
+          { label: 'Projects Portfolio', to: portfolioHref(lang) },
+          { label: project.district, onClick: () => leaveTo('masterplan') },
           ...(tower ? [{ label: tower.name, onClick: () => leaveTo('tower') }] : []),
           { label: amenity.name },
         ]}

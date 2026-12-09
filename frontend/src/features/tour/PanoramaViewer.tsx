@@ -6,6 +6,7 @@ import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { Scene } from '../../data/types'
 import { debugTransition as debug } from '../../lib/transitionDebug'
+import { isTransitionRunning, whenTransitionIdle } from '../../lib/transitionState'
 import { Button } from '../../components/ui/Button'
 import { Compass, Expand, Help, Minimize, RotateReset, ZoomIn, ZoomOut } from '../../components/ui/Icons'
 
@@ -110,10 +111,9 @@ export function PanoramaViewer({
     let viewer: Viewer | null = null
     let onFullscreen: (() => void) | null = null
     let cancelled = false
+    let cancelWait: (() => void) | null = null
 
-    // Defer creation by one task so React StrictMode's development-only
-    // double effect invocation does not destroy a WebGL viewer mid-load.
-    const timer = window.setTimeout(() => {
+    const create = () => {
       if (cancelled) return
       loadedSceneIdRef.current = current.id
 
@@ -191,11 +191,21 @@ export function PanoramaViewer({
       createdViewer.addEventListener('position-updated', onPositionUpdated)
       createdViewer.getPlugin(MarkersPlugin).addEventListener('select-marker', onMarkerSelect)
       document.addEventListener('fullscreenchange', onFullscreen)
+    }
+
+    // Defer creation by one task so React StrictMode's development-only double
+    // effect invocation does not destroy a WebGL viewer mid-load, and hold it
+    // while a transition is on screen: building the viewer blocks the main
+    // thread long enough to stall the frames of the move.
+    const timer = window.setTimeout(() => {
+      if (isTransitionRunning()) cancelWait = whenTransitionIdle(create)
+      else create()
     }, 0)
 
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      cancelWait?.()
       if (onFullscreen) document.removeEventListener('fullscreenchange', onFullscreen)
       viewer?.destroy()
       viewerRef.current = null
