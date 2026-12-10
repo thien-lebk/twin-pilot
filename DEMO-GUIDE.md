@@ -246,9 +246,11 @@ site's "tap one of these" marker (soft ring, two staggered pulses, bright core �
 `features/masterplan/MasterPlanStage.tsx`), and once a tower is open the others drop back to quiet dots.
 
 Amenities carry two extra fields: **group** (the sub-tab they appear under in the panel, e.g. `Promenade`)
-and **hotspot** (`{ x, y }` in percent of the project aerial, plus an optional label). With a point, the
-amenity is drawn on the plan as a labelled pin — clicking it plays the same masterplan → amenity clip
-as the panel's **View** button — and its card is marked *On the plan*. Without one it stays panel-only.
+and **hotspot** (`{ x, y }` in percent of the project aerial, plus an optional label). The
+plan's pins belong to the amenities panel: collapsing its **Amenities** summary takes them off the plan
+and expanding it puts them back (`amenitiesOpen` in `MasterPlanPage`). With a point, the amenity is
+drawn as a labelled pin — clicking it plays the same masterplan → amenity clip as the panel's **View**
+button — and its card is marked *On the plan*. Without one it stays panel-only.
 Both are edited on the **Plan map** (`/admin/plan`, first entry under Content): pick the project, then
 drag a tower footprint or an amenity pin on the aerial. Towers draw **what the public stage draws** —
 the authored overlay when a tower has one, its hotspot polygon otherwise — so the editor and the site

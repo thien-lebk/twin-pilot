@@ -21,6 +21,9 @@ export function MasterPlanPage() {
   const selected = towers.find((tower) => tower.id === selectedId) ?? null
   // The stage reports where the open tower sits, so its card can point at it.
   const [towerAnchor, setTowerAnchor] = useState<TowerAnchor | null>(null)
+  // The plan's amenity points belong to the Amenities panel: collapsing it takes
+  // them off the plan too.
+  const [amenitiesOpen, setAmenitiesOpen] = useState(true)
 
   const selectTower = (towerId: string) => {
     setSearchParams(
@@ -216,6 +219,7 @@ export function MasterPlanPage() {
         towers={towers}
         markers={planMarkers}
         onMarker={handleMarker}
+        showMarkers={amenitiesOpen}
         selectedId={selectedId}
         onSelect={(tower) => selectTower(tower.id)}
         onPreload={(tower) => preload(towerTransition(tower))}
@@ -230,6 +234,8 @@ export function MasterPlanPage() {
         onExplore={handleExplore}
         onAmenity={handleAmenity}
         onClear={clearSelection}
+        amenitiesOpen={amenitiesOpen}
+        onAmenitiesOpenChange={setAmenitiesOpen}
       />
     </main>
   )

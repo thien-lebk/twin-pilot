@@ -159,6 +159,19 @@ test('an amenity point on the plan enters its 360° with the transition', async 
   await expect(page).toHaveURL(/\/amenities\/promenade\?lang=en$/)
 })
 
+test('collapsing the amenities panel takes its points off the plan', async ({ page }) => {
+  await page.goto(PROJECT_URL)
+  const markers = page.getByTestId('plan-marker')
+  await expect(markers.first()).toBeVisible()
+
+  const summary = page.locator('aside details > summary').first()
+  await summary.click()
+  await expect(markers).toHaveCount(0)
+
+  await summary.click()
+  await expect(markers.first()).toBeVisible()
+})
+
 test('the master plan offers the exterior views that have a transition', async ({ page }) => {
   await page.goto(PROJECT_URL)
 

@@ -66,8 +66,8 @@ export function TopNav({ crumbs = [], className }: TopNavProps) {
 
   return (
     <>
-      <header className={cn('pointer-events-none absolute inset-x-0 top-0 z-40 p-4 md:p-6', className)}>
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
+      <header className={cn('pointer-events-none absolute inset-x-0 top-0 z-40 p-4 md:p-8 md:pt-4', className)}>
+        <div className="flex items-start justify-between gap-2 sm:gap-4">
           <div className="pointer-events-auto hidden shrink-0 items-center md:flex">
             <Logo />
           </div>
@@ -84,7 +84,7 @@ export function TopNav({ crumbs = [], className }: TopNavProps) {
               // label never disappears beneath the neighbour.
               const position = cn(
                 index > 0 && (index === 1 && tightStack ? 'lg:-ml-[34px]' : 'sm:-ml-[34px]'),
-                current ? 'pr-5' : 'pr-[54px]',
+                current ? 'pr-5' : 'pr-5',
                 !current && 'hidden sm:flex',
                 index === 0 && tightStack && 'sm:hidden lg:flex',
               )

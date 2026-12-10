@@ -44,7 +44,7 @@ export function Logo({ className }: { className?: string }) {
       )}
     >
       <ImkanMark className="h-5 w-auto" />
-      <span className="text-sm font-light tracking-[0.55em] text-white md:text-base">IMKAN</span>
+      <span className="text-sm tracking-[0.55em] text-white md:text-base font-medium">IMKAN</span>
     </Link>
   )
 }

@@ -69,15 +69,23 @@ type BuildingPanelProps = {
   onClear: () => void
   /** The selected tower's screen position; the card points at it. */
   anchor?: TowerAnchor | null
+  /** Whether the Amenities panel is expanded; the plan mirrors it. */
+  amenitiesOpen: boolean
+  onAmenitiesOpenChange: (open: boolean) => void
 }
 
 
 function AmenitiesPanel({
   links,
   onAmenity,
+  open,
+  onOpenChange,
 }: {
   links: readonly AmenityLink[]
   onAmenity: (link: AmenityLink) => void
+  /** Controlled by the page: the plan's markers follow this panel. */
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   if (links.length === 0) return null
 
@@ -96,7 +104,8 @@ function AmenitiesPanel({
 
   return (
     <details
-      open
+      open={open}
+      onToggle={(event) => onOpenChange(event.currentTarget.open)}
       className="glass-panel group overflow-hidden rounded-shared text-ink-950"
     >
       <summary className="flex cursor-pointer list-none items-center justify-center gap-2 px-4 py-4 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
@@ -240,6 +249,8 @@ export function BuildingPanel({
   onAmenity,
   onClear,
   anchor,
+  amenitiesOpen,
+  onAmenitiesOpenChange,
 }: BuildingPanelProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -299,7 +310,7 @@ export function BuildingPanel({
         />
       </div>
     ) : null}
-    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:left-0 lg:right-auto lg:top-20 lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
+    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:left-0 lg:right-auto lg:top-24 lg:justify-start lg:px-6 lg:pb-0 xl:px-10">
       <div className="pointer-events-auto w-full lg:max-h-[calc(100dvh-7rem)] lg:w-[288px]">
         <button
           type="button"
@@ -334,7 +345,12 @@ export function BuildingPanel({
             mobileOpen ? "flex max-h-[70dvh] overflow-y-auto pr-1" : "hidden",
           )}
         >
-          <AmenitiesPanel links={amenityLinks} onAmenity={onAmenity} />
+          <AmenitiesPanel
+            links={amenityLinks}
+            onAmenity={onAmenity}
+            open={amenitiesOpen}
+            onOpenChange={onAmenitiesOpenChange}
+          />
 
           {/* Wide screens only ever show the card beside the tower, never in the
               left dock: a card that moves between the two would flash. */}

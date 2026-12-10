@@ -29,6 +29,8 @@ type MasterPlanStageProps = {
   /** Amenity points drawn on the plan; clicking one enters that 360°. */
   markers?: readonly PlanMarker[]
   onMarker?: (id: string) => void
+  /** False while the Amenities panel is collapsed: its points belong to it. */
+  showMarkers?: boolean
   selectedId: string | null
   activeFilter?: FilterId
   onSelect: (tower: Tower) => void
@@ -123,6 +125,7 @@ export function MasterPlanStage({
   towers,
   markers = [],
   onMarker,
+  showMarkers = true,
   selectedId,
   activeFilter='all',
   onSelect,
@@ -399,7 +402,7 @@ export function MasterPlanStage({
         {/* Amenity points: a pin with its label, so a 360° is reachable from the
             plan itself and not only from the panel. Only the pins take clicks —
             the layer stays click-through, or it sits over the tower hotspots. */}
-        {markers.length > 0 ? (
+        {showMarkers && markers.length > 0 ? (
           // Hidden on a phone: the sheet lists the same views, and a pin over the
           // plan only competes with the tower it sits next to.
           <div className="pointer-events-none absolute inset-0 z-[6] hidden lg:block">
