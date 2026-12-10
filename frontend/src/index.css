@@ -1,7 +1,21 @@
 @import 'tailwindcss';
 
+
+@font-face {
+  font-family: 'MoskauGrotesk';
+  src:
+   url("https://db.onlinewebfonts.com/t/83176837d8f3969deb59b0ca08b5cbe1.eot?#iefix")format("embedded-opentype"),
+        url("https://db.onlinewebfonts.com/t/83176837d8f3969deb59b0ca08b5cbe1.woff")format("woff"),
+        url("https://db.onlinewebfonts.com/t/83176837d8f3969deb59b0ca08b5cbe1.woff2")format("woff2"),
+        url("https://db.onlinewebfonts.com/t/83176837d8f3969deb59b0ca08b5cbe1.ttf")format("truetype"),
+        url("https://db.onlinewebfonts.com/t/83176837d8f3969deb59b0ca08b5cbe1.svg#MoskauGrotesk")format("svg");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'MoskauGrotesk', ui-sans-serif, system-ui, sans-serif;
 
   --color-ink-950: #080b10;
   --color-ink-900: #0d1118;
@@ -24,6 +38,7 @@
 
   --primary-gradient: linear-gradient(to bottom right, #141414 0%, #5c1117 28%, #b3121b 65%);
 }
+
 
 @layer base {
   html,

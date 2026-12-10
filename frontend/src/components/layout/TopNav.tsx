@@ -97,7 +97,7 @@ export function TopNav({ crumbs = [], className }: TopNavProps) {
                     aria-current="page"
                     style={{ zIndex: index + 1 }}
                     className={cn(
-                      'primary-gradient-button relative !h-10 shrink-0 cursor-default rounded-full! whitespace-nowrap px-5!',
+                      'primary-gradient-button relative !h-10 shrink-0 cursor-default rounded-full! whitespace-nowrap px-5! font-semibold',
                       position,
                     )}
                   >
@@ -156,7 +156,7 @@ export function TopNav({ crumbs = [], className }: TopNavProps) {
                   className={actionClass}
                 >
                   <Heart className={cn('size-4 shrink-0', favourite && 'fill-current')} />
-                  <span className="hidden translate-y-px text-[13px] lg:inline">Favourites</span>
+                  <span className="hidden translate-y-px text-[14px] lg:inline">Favourites</span>
                 </button>
               </div>
             </div>
@@ -167,7 +167,7 @@ export function TopNav({ crumbs = [], className }: TopNavProps) {
               aria-label="Register Interest"
               className="primary-gradient-button !h-10 !w-10 !p-0 lg:!w-auto lg:!px-6"
             >
-              <span className="hidden translate-y-px lg:inline">Register Interest</span>
+              <span className="hidden translate-y-px lg:inline font-semibold">Register Interest</span>
               <ArrowRight className="hidden size-4 shrink-0 lg:block" />
               <UserPlus className="size-4 shrink-0 lg:hidden" />
             </button>
